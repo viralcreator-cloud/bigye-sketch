@@ -616,8 +616,8 @@ function drawElev(v){
  // 빔클램프
  d.cl.forEach((o,i)=>{if(o.v!==v)return;const x=clX(o),y=Y(o.y),out=x<xs[0]||x>xs[n];
   if(out)s+=L(xs[o.c],y,x,y,'#10202b',2.6);
-  s+=`<circle cx="${x}" cy="${y}" r="${isSel('cl',i)?11:8}" fill="#c01530" ${isSel('cl',i)?'stroke="#ffe08a" stroke-width="4"':''}/>`;
-  if(o.txt)s+=`<text x="${x+(o.c?-12:12)}" y="${y-15}" text-anchor="${o.c?'end':'start'}" font-size="14" fill="#c01530" stroke="#fff" stroke-width="4" paint-order="stroke">${esc(o.txt)}</text>`});
+  s+=`<circle cx="${x}" cy="${y}" r="${isSel('cl',i)?11:8}" fill="${HC.c}" ${isSel('cl',i)?'stroke="#ffe08a" stroke-width="4"':''}/>`;
+  if(o.txt)s+=`<text x="${x+(o.c?-12:12)}" y="${y-15}" text-anchor="${o.c?'end':'start'}" font-size="14" fill="${HC.c}" stroke="#fff" stroke-width="4" paint-order="stroke">${esc(o.txt)}</text>`});
  // 바닥에서 잰 높이
  lv.forEach((y,i)=>{if(i)s+=T(ml-exL-26,Y(y),m(y),'font-size="13" fill="#4d606d"')});
  // 누르는 자리
@@ -1074,7 +1074,7 @@ const K3=Math.sqrt(3)/2,HV={};let htool='pen',face='앞',hcm=0,turn=0,allLn=fals
 const full=()=>tab==='등각'&&(allLn||!!PIC),dim=(s,o)=>full()?s:`<g opacity="${o}">${s}</g>`;
 /* 전체 선일 때 겹친 선이 안 엉키게: 먼 면과 안쪽 선은 짙은 회색, 가까운 면은 굵은 검정에 흰 테두리를 깔아 앞에 있는 것처럼 */
 const backLn=s=>s.replaceAll(HC.p,'#5a6b77').replaceAll(HC.r,'#8b99a3'),
- frontLn=s=>s.replace(/<text.*?<\/text>|<circle[^>]*>/g,'').replace(/stroke="[^"]*"/g,'stroke="#fff"').replace(/stroke-width="([\d.]+)"/g,(_,w)=>`stroke-width="${+w+(w>3?5:2)}"`)+s.replaceAll(HC.r,'#43545f');
+ halo=s=>s.replace(/<text.*?<\/text>|<circle[^>]*>/g,'').replace(/stroke="[^"]*"/g,'stroke="#fff"').replace(/stroke-width="([\d.]+)"/g,(_,w)=>`stroke-width="${+w+(w>3?5:2)}"`);
 /* 등각을 90°씩 돌려 봄 (turn 0~3). 보는 방향만 바뀌고 값(면·칸·DWG)은 그대로. 가까운 두 면: 0 앞·왼쪽, 1 앞·오른쪽, 2 뒤·오른쪽, 3 뒤·왼쪽 */
 const nearF=()=>turn>1?'뒤':'앞',nearS=()=>turn===1||turn===2?'오른쪽':'왼쪽';
 const rot=(x,y)=>[[x,y],[y,-x],[-x,-y],[-y,x]][turn];
@@ -1148,10 +1148,27 @@ function innerDraw(hd){if(!d||d.raw||d.hErr&&d.hErr.length)return'';const X=post
  const V=HV[tab],o=inner(d),mem=new Map,Z=y=>{if(!mem.has(y))mem.set(y,cellZ(hd,y));return mem.get(y)};
  return o.p.map(a=>strokeOf({t:'p',x0:X[a.i],x1:X[a.i],z0:Z(a.lo),z1:Z(a.hi)},proj('앞',V,Y[a.j]).p,.8)).join('')+o.e.map(a=>{const P=a.x?proj('앞',V,Y[a.j]).p:proj('왼쪽',V,X[a.i]).p,G=a.x?X:Y,k=a.x?a.i:a.j;return a.h.map(h=>strokeOf({t:'p',x0:G[k],x1:G[k+1],z0:Z(h),z1:Z(h)},P,.8)).join('')}).join('')}
 const railDraw=(hd,f,k=1)=>handDecks(hd,f).map(o=>o.rails.map(z=>stroke2(f,{t:'r',dz:o.z,x0:o.x0,x1:o.x1,z0:z,z1:z},undefined,k)).join('')).join('');
+/* 등각의 발판 면: 깔린 칸마다 연한 색, 사다리가 올라오는 자리에 해치 (사용자 2026-12-23). 파이프가 잘 보이게 선 밑에 깖. 글자는 크게 볼 때만
+   맨 위는 평면의 해치 그대로, 중간 층은 그 층까지 올라온 사다리 옆. 평면에서 해치를 다 지웠으면 안 그림 */
+function deckFill(hd){if(!d||d.raw||d.hErr&&d.hErr.length)return'';const X=postsIn(hd,'앞'),Y=postsIn(hd,sideOf(hd)),fb=d.bay[F],sb=d.bay[S],nf=fb.length,ns=sb.length;if(X.length!==nf+1||Y.length!==ns+1)return'';
+ const q=solid(d,1),V=HV[tab],P=(x,y,z)=>proj('앞',V,y).p(x,z),pts=a=>a.map(c=>c.map(n=>n.toFixed(1)).join()).join(' '),hs=srt(VS(d).flatMap(v=>decksOf(d,v)).map(o=>o.h)).filter((h,i,a)=>!i||h-a[i-1]>1);
+ const on=(i,j,h)=>{if(q){const c=q.cell(i,j);return!!c&&q.deck({i,j,A:c[0],B:c[1]},h)}return deckCell(d,i,j)&&decksOf(d,F).some(k=>k.b===i&&near(k.h,h))};
+ const T1=d.lads.length?Math.max(...d.lads.map(l=>l.y1)):hs[hs.length-1],mx=cum(fb),my=cum(sb),first=(n,ok,rev)=>{const a=[...Array(n).keys()];return(rev?a.reverse():a).find(ok)};
+ const hat=(o,h)=>{const{rect:[a,b,p,e],dir}=hatPlace({...d,hat:[o]},o),z=cellZ(hd,h),C=(m,n)=>P(along(mx,X,m),along(my,Y,n),z),lx=dir==='x',c=[C(a,p),C(b,p),C(b,e),C(a,e)],w=.12,R=o.side==='R';
+  const bar=lx?(R?[C(b-(b-a)*w,p),C(b,p),C(b,e),C(b-(b-a)*w,e)]:[C(a,p),C(a+(b-a)*w,p),C(a+(b-a)*w,e),C(a,e)]):o.x==='앞'?[C(a,p),C(b,p),C(b,p+(e-p)*w),C(a,p+(e-p)*w)]:[C(a,e-(e-p)*w),C(b,e-(e-p)*w),C(b,e),C(a,e)];
+  // 글자는 해치 긴 쪽을 따라 눕힘
+  const m=C((a+b)/2,(p+e)/2),un=(p,q)=>{const x=q[0]-p[0],y=q[1]-p[1],n=Math.hypot(x,y)||1;return[x/n,y/n,n]};let u=lx?un(c[0],c[1]):un(c[0],c[3]),t=lx?un(c[0],c[3]):un(c[0],c[1]);if(u[0]<0)u=[-u[0],-u[1],u[2]];if(u[0]*t[1]-u[1]*t[0]<0)t=[-t[0],-t[1],t[2]];const fs=Math.min(15,t[2]*.62,u[2]*.3);
+  return`<polygon points="${pts(c)}" fill="#c3e0fa" fill-opacity=".95" stroke="#0b4f8a" stroke-width="2.4" stroke-linejoin="round"/><polygon points="${pts(bar)}" fill="#ff8a1f"/>`
+   +(fs<11?'':`<text transform="matrix(${[u[0],u[1],t[0],t[1],m[0],m[1]].map(n=>n.toFixed(3)).join(' ')})" text-anchor="middle" dominant-baseline="central" font-size="${fs.toFixed(1)}" font-weight="700" fill="#0b4f8a">해치</text>`)};
+ return hs.map(h=>{const z=cellZ(hd,h);let s='',at=[];for(let i=0;i<nf;i++)for(let j=0;j<ns;j++)if(on(i,j,h))s+='M'+pts([P(X[i],Y[j],z),P(X[i+1],Y[j],z),P(X[i+1],Y[j+1],z),P(X[i],Y[j+1],z)]).replaceAll(' ','L')+'Z';
+  if(near(h,T1))at=d.hat;else if(d.hat.length)for(const l of d.lads)if(near(l.y1,h)){
+   if(l.v===F){const j=first(ns,j=>on(l.b,j,h));if(j!=null)at.push({f:l.b,s:j,side:l.side,x:'',dir:d.hat[0].f===l.b?d.hat[0].dir:''})}
+   else{const lt=l.v===LS||sideOf(hd)==='왼쪽',j=l.v===LS?ns-1-l.b:l.b,i=first(nf,i=>on(i,j,h),!lt);if(i!=null)at.push({f:i,s:j,side:lt?'L':'R',x:'',dir:'y',at:(l.side==='L')!==(l.v===LS)?'앞':'뒤'})}}
+  return`<path d="${s}" fill="#f0a04b" fill-opacity=".26"/>`+at.map(o=>hat(o,h)).join('')}).join('')}
 /* 한 면: 난간, 파이프, 정면에서 이어진 발판, 나머지 순서로 겹침. one = 선 하나 그리기 */
 const faceDraw=(hd,f,k,a,one)=>{const ord='pdrlsc',q=a.slice().sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)),n=q.filter(isP).length;
  return railDraw(hd,f,k)+q.slice(0,n).map(one).join('')+handDecks(hd,f).filter(o=>o.auto).map(o=>stroke2(f,{t:'d',auto:1,dz:o.z,x0:o.x0,x1:o.x1,z0:o.z,z1:o.z},undefined,k)).join('')+q.slice(n).map(one).join('')};
-const HC={s:'#6a3d9a',st:'#6a3d9a',p:'#10202b',d:'#d35400',r:'#6d808c',l:'#08734a',c:'#c01530'};
+const HC={s:'#6a3d9a',st:'#6a3d9a',p:'#10202b',d:'#d35400',r:'#6d808c',l:'#08734a',c:'#0a5cff'};
 function strokeOf(l,P,k=1){const[a,b]=P(l.x0,l.z0),[c,e]=P(l.x1,l.z1),cap='stroke-linecap="round"';
  if(l.t==='s'){let s=L(a,b,c,e,HC.s,3.8*k,cap);for(const z of l.st||[]){const x=l.x0+(l.x1-l.x0)*(1-z/l.z0),[q,r]=P(l.x0,z),[u,w]=P(x,z);s+=L(q,r,u,w,HC.s,2.6*k)}return s}
  if(l.t==='c'&&l.px!=null)return L(...P(l.px,l.z0),a,b,HC.p,3.2*k,cap)+strokeOf({...l,px:null},P,k);
@@ -1171,8 +1188,8 @@ function drawHand(){
   }
  const HD=handDecks(hd,f),mine=(k=1)=>faceDraw(hd,f,k,iso?hd.pg[f]:seen(hd,f),l=>(sel&&(sel.t==='hs'||sel.t==='hc')&&hd.pg[f][sel.k[0]]===l?(([a,b],[c,e])=>L(a,b,c+.01,e,'#ffd34d',l.t==='c'?26:14,'stroke-linecap="round"'))(...(P=>[P(l.x0,l.z0),P(l.x1,l.z1)])(proj(f,V,pieces(f,l)[0].at).p)):'')+stroke2(f,l,vis(hd,f,HD,l),k)),other=(g,k)=>(D=>faceDraw(hd,g,k,hd.pg[g],l=>stroke2(g,l,vis(hd,g,D,l),k)))(handDecks(hd,g));
  if(full()){const nr=g=>g===nearF()||g===nearS(),one=(g,k)=>g===f?mine(k):other(g,k);
-  s+=FACES.filter(g=>!nr(g)).map(g=>backLn(one(g,.95))).join('')+backLn(innerDraw(hd))+frontLn(FACES.filter(nr).map(g=>one(g,1.2)).join(''))}
- else{if(iso)s+=dim(innerDraw(hd),.38)+FACES.filter(g=>g!==f).map(g=>dim(other(g,.8),.38)).join('');s+=mine()}
+  s+=FACES.filter(g=>!nr(g)).map(g=>backLn(one(g,.95))).join('')+backLn(innerDraw(hd));const nl=FACES.filter(nr).map(g=>one(g,1.2)).join('');s+=halo(nl)+deckFill(hd)+nl.replaceAll(HC.r,'#43545f')+(nl.match(/<text.*?<\/text>/g)||[]).join('')}
+ else{if(iso)s+=deckFill(hd)+dim(innerDraw(hd),.38)+FACES.filter(g=>g!==f).map(g=>dim(other(g,.8),.38)).join('');s+=mine()}
  if(iso)s+=`<text x="12" y="24" font-size="14" font-weight="700" fill="#0b4f8a" stroke="#fff" stroke-width="4" paint-order="stroke">${nearF()}·${nearS()}에서 본 모습</text>`;
  s+='<g id="live"></g>';
  // 치수: 눌러서 적기. 점선 = 모눈으로 짐작한 값
