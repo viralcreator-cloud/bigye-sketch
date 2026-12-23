@@ -206,7 +206,7 @@ function blank(o){
  const d={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),sent:0,
   loc:'',owner:'',user:'',man:'',sec:'',memo:'',
   bay:{[F]:f,[S]:s},lift,top:{[F]:f.map(()=>null),[S]:s.map(()=>null)},bot:{[F]:f.map(()=>0),[S]:s.map(()=>0)},
-  decks:[],lads:[],br:[],cl:[],outs:[],posts:[],off:[],hat:[],nocell:[],nodeck:[],nopost:[],nomark:[],fs:[],fbr:[],fown:{},iso:false,mode:'tap'};
+  decks:[],lads:[],br:[],cl:[],outs:[],posts:[],off:[],hat:[],nocell:[],nodeck:[],nopost:[],nomark:[],air:[],fs:[],fbr:[],fown:{},iso:false,mode:'tap'};
  if(o.two){d.two=true;d.bay[LS]=[...s];d.top[LS]=s.map(()=>null);d.bot[LS]=s.map(()=>0)}
  if(o.deck){const y=HOf(d)-o.rail;f.forEach((_,b)=>d.decks.push({v:F,b,h:y,rail:null}))}
  return d;
@@ -321,7 +321,7 @@ function tidy(d){
  const nf=d.bay[F].length,ns=d.bay[S].length,cell=a=>uniq(a.filter(([i,j])=>i>=0&&j>=0&&i<nf&&j<ns),String);
  d.hat=uniq(d.hat.filter(o=>o.f>=0&&o.s>=0&&o.f<nf&&o.s<ns),o=>[o.f,o.s]);
  d.nocell=cell(d.nocell);d.nodeck=cell(d.nodeck);
- for(const k of['nopost','nomark'])d[k]=uniq(d[k].filter(([i,j])=>i>=0&&j>=0&&i<=nf&&j<=ns),String);
+ for(const k of['nopost','nomark','air'])d[k]=uniq(d[k].filter(([i,j])=>i>=0&&j>=0&&i<=nf&&j<=ns),String);
 }
 /* 지지대: 바깥 기둥에서 비계 밖 땅으로 받친 비스듬한 파이프. {v, side L/R, w 기둥~발, y1 기둥에 닿는 높이, st 버팀(기둥~지지대 가로 파이프) 높이들, f 등각에서 그 면에만 그린 것} */
 const OUTW={[F]:1400,[S]:1000,[LS]:1000},endBay=(d,v,side)=>side==='L'?0:d.bay[v].length-1;
@@ -351,7 +351,7 @@ function addBay1(d,v,b,side,w){
  const ax=v===F?0:1;
  if(v!==LS){d.hat.forEach(o=>{const k=ax?'s':'f';if(o[k]>=at)o[k]++});
   for(const a of[d.nocell,d.nodeck])a.forEach(p=>{if(p[ax]>=at)p[ax]++});
-  [...d.nopost,...d.nomark].forEach(p=>{if(p[ax]>=post)p[ax]++})}
+  [...d.nopost,...d.nomark,...d.air].forEach(p=>{if(p[ax]>=post)p[ax]++})}
  // 새 칸에도 이웃 칸과 같은 발판
  const nb=side<0?at+1:at-1;
  d.decks.filter(o=>o.v===v&&o.b===nb).forEach(o=>d.decks.push({v,b:at,h:o.h,rail:o.rail}));
@@ -365,7 +365,7 @@ function delBay1(d,v,b){
  const ax=v===F?0:1,k=ax?'s':'f';
  if(v!==LS){d.hat=d.hat.filter(o=>{if(o[k]===b)return false;if(o[k]>b)o[k]--;return true});
   for(const n of['nocell','nodeck'])d[n]=d[n].filter(p=>{if(p[ax]===b)return false;if(p[ax]>b)p[ax]--;return true});
-  [...d.nopost,...d.nomark].forEach(p=>{if(p[ax]>b)p[ax]--})}
+  [...d.nopost,...d.nomark,...d.air].forEach(p=>{if(p[ax]>b)p[ax]--})}
  tidy(d);
 }
 const has=(a,i,j)=>a.some(p=>p[0]===i&&p[1]===j);
@@ -432,10 +432,10 @@ function toJSON(d){
   '짧은기둥':d.posts.flatMap(o=>[...(o.y1!=null?[{'뷰':V(o.v),'기둥':o.c+1,'위':o.y1}]:[]),...(o.y0!=null?[{'뷰':V(o.v),'기둥':o.c+1,'아래':o.y0}]:[])]),
   '바닥띠장_없는칸':group(d.off.filter(o=>near(o.h,botOf(d,o.v,o.b))),o=>o.v,g=>({'뷰':V(g[0].v),'칸':bs(g)})),
   '없는_띠장':group(d.off.filter(o=>!near(o.h,botOf(d,o.v,o.b))),o=>o.v+o.h,g=>({'뷰':V(g[0].v),'칸':bs(g),'높이':[g[0].h]})),
-  '평면_구역':blocks(d),...(d.iso&&(d.bay[F].length>1||d.bay[S].length>1)?{'등각_안쪽선':true}:{}),'평면_없는기둥':d.nopost.map(([i,j])=>[i+1,j+1]),...(d.nomark.length?{'평면_표시없는기둥':d.nomark.map(([i,j])=>[i+1,j+1])}:{}),
+  '평면_구역':blocks(d),...(d.iso&&(d.bay[F].length>1||d.bay[S].length>1)?{'등각_안쪽선':true}:{}),'평면_없는기둥':d.nopost.map(([i,j])=>[i+1,j+1]),...(d.nomark.length?{'평면_표시없는기둥':d.nomark.map(([i,j])=>[i+1,j+1])}:{}),...(d.air.length?{'평면_공기둥':d.air.map(([i,j])=>[i+1,j+1])}:{}),
   '평면_발판없는칸':d.nodeck.map(([i,j])=>({'정면_칸':[i+1],'측면_칸':[j+1]})),
   ...(d.iso?{'면':facesJSON(d)}:{}),
-  '확인필요':d.memo.split('\n').map(x=>x.trim()).filter(Boolean)};
+  '확인필요':[...d.memo.split('\n').map(x=>x.trim()).filter(Boolean),...(d.air.length?['평면 공기둥(속 빈 동그라미) 자리: '+d.air.map(([i,j])=>`정면 ${i+1}번째·앞 ${j+1}번째`).join(', ')]:[])]};
 }
 function outText(d){return'비계 스케치 '+d.loc.replace(/[{}]/g,'')+'\n'+JSON.stringify(toJSON(d))}
 /* 현장 기준을 넘는 곳 (사용자 2026-12-23). 띠장 = 정면 칸 폭, 장선 = 측면 칸 폭, 난간대 = 맨 위 발판에서 비계 꼭대기까지,
@@ -529,7 +529,7 @@ const HINT={size:'폭이나 높이 숫자를 누르면 고쳐요. 칸 안을 누
  off:'실제로 없는 가로 파이프를 누르면 빠져요. 다시 누르면 돌아와요.',
  post:'지면에 안 닿거나 중간에서 끝나는 수직재를 누르세요.',
  hat:'해치를 누르면 돌리거나 앞·중간·뒤로 옮기고 지울 수 있어요. 다른 칸을 누르면 더 놓여요. 그림 아래쪽이 정면이에요.',
- nocell:'ㄱ자·T자 모양이면 비계가 없는 칸을 누르세요.',nodeck:'비계는 있는데 발판이 없는 칸을 누르세요.',nopost:'바닥지점을 누르면 점만 빼거나 바닥수직재를 없앨 수 있어요.'};
+ nocell:'ㄱ자·T자 모양이면 비계가 없는 칸을 누르세요.',nodeck:'비계는 있는데 발판이 없는 칸을 누르세요.',nopost:'바닥지점을 누르면 수직재 없음이나 공기둥으로 바꿀 수 있어요.'};
 function go(t){
  if(document.activeElement)document.activeElement.blur();
  tab=t;sel=null;const ed=isE(t)||t==='평면'||t==='등각';
@@ -676,8 +676,8 @@ function drawPlan(){
  for(let i=0;i<=nf;i++)for(let j=0;j<=ns;j++){
   const live=[[i-1,j-1],[i,j-1],[i-1,j],[i,j]].some(([a,b])=>a>=0&&b>=0&&a<nf&&b<ns&&!has(d.nocell,a,b));if(!live)continue;
   if(isSel('np',i,j))s+=`<circle cx="${xs[i]}" cy="${Y(j)}" r="14" fill="#ffd34d" stroke="#10202b" stroke-width="1.5"/>`;
-  // 점만 없는 자리: 그릴 때는 점선 동그라미, 사진과 도면에는 선만
-  s+=has(d.nopost,i,j)?T(xs[i],Y(j),'×','font-size="24" font-weight="700" fill="#c01530"'):has(d.nomark,i,j)?PIC?'':`<circle cx="${xs[i]}" cy="${Y(j)}" r="8" fill="#fff" stroke="#4d606d" stroke-width="1.8" stroke-dasharray="3 3"/>`:`<circle cx="${xs[i]}" cy="${Y(j)}" r="6" fill="#10202b"/>`}
+  // 수직재 없음: 그릴 때만 작은 회색 ×, 사진과 도면에는 선만. 공기둥: 속이 빈 검은 동그라미 (사용자 2026-12-23)
+  s+=has(d.nopost,i,j)?T(xs[i],Y(j),'×','font-size="24" font-weight="700" fill="#c01530"'):has(d.nomark,i,j)?PIC?'':T(xs[i],Y(j),'×','font-size="22" font-weight="700" fill="#4d606d" stroke="#fff" stroke-width="4" paint-order="stroke"'):has(d.air,i,j)?`<circle cx="${xs[i]}" cy="${Y(j)}" r="8" fill="none" stroke="#10202b" stroke-width="2.6"/>`:`<circle cx="${xs[i]}" cy="${Y(j)}" r="6" fill="#10202b"/>`}
  if(tool==='hat')d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),g=Math.max(0,(40-Math.min(w,hh))/2);s+=hit('hatsel|'+q,x-g,y-g,w+2*g,hh+2*g)});
  if(tool==='nopost'||tool==='size')for(let i=0;i<=nf;i++)for(let j=0;j<=ns;j++)if([[i-1,j-1],[i,j-1],[i-1,j],[i,j]].some(([a,b])=>a>=0&&b>=0&&a<nf&&b<ns&&!has(d.nocell,a,b)))s+=hit(`nopost|${i}|${j}`,xs[i]-22,Y(j)-22,44,44,tool==='size'?undefined:GHOST);
  s+=`<g id="gB"><rect x="0" y="${base+8}" width="${xs[nf]+mr}" height="${mb}" fill="#ffffffe6"/>`;
@@ -879,7 +879,7 @@ function widen(hd,v,k){const add=FACES.filter(f=>hd.pg[f].length).map(f=>[f,seen
 /* 손그림에서 칸이 늘거나 줄면 평면 값(없는 칸·발판 없음·바닥지점·해치)도 제자리로. p = 고치기 전 수직재 자리 */
 function movePlan(d,p,n){const mv=v=>{const a=p[v],b=n[v],same=a.length===b.length;return{bay:same?i=>[i]:i=>b.slice(1).flatMap((x,k)=>{const q=(b[k]+x)/2;return q>a[i]&&q<a[i+1]?[k]:[]}),post:same?i=>[i]:i=>b.flatMap((x,k)=>x===a[i]?[k]:[])}},X=mv(F),Y=mv(S);
  for(const k of['nocell','nodeck'])d[k]=d[k].flatMap(([i,j])=>X.bay(i).flatMap(a=>Y.bay(j).map(b=>[a,b])));
- for(const k of['nopost','nomark'])d[k]=d[k].flatMap(([i,j])=>X.post(i).flatMap(a=>Y.post(j).map(b=>[a,b])));
+ for(const k of['nopost','nomark','air'])d[k]=d[k].flatMap(([i,j])=>X.post(i).flatMap(a=>Y.post(j).map(b=>[a,b])));
  d.hat=d.hat.flatMap(o=>{const a=X.bay(o.f)[0],b=Y.bay(o.s)[0];return a==null||b==null?[]:[{...o,f:a,s:b}]})}
 /* 모서리 기둥은 두 면이 같이 씀: 이 면에 안 그렸으면 이웃 면 것을 */
 function corner(hd,f,end){return AX[f]===F?{f:end?'오른쪽':'왼쪽',x:f==='앞'?0:extOf(hd,end?S:ax(hd,'왼쪽'))}:{f:end?'뒤':'앞',x:f==='왼쪽'?0:extOf(hd,F)}}
@@ -1374,11 +1374,12 @@ INSP.hw=(k,i)=>{const r=rulers(d.hand)[k],g=r.gap[i];if(!g)return null;const key
 /* 등각 옆면은 왼쪽·오른쪽이 헷갈려서 앞쪽·뒤쪽으로 */
 const outNm=(iso,f,L)=>iso&&AX[f]===S?(L?'앞쪽':'뒤쪽'):SN[L?'L':'R'];
 /* 손그림에서 고른 빔클램프 / 지지대 */
-/* 평면의 바닥지점: 있음 / 점만 없음(선은 그대로, 값 평면_표시없는기둥) / 바닥수직재 없음(그 자리 선도 줄어듦, 평면_없는기둥) */
-INSP.np=(i,j)=>{if(i>d.bay[F].length||j>d.bay[S].length)return null;const now=has(d.nopost,i,j)?2:has(d.nomark,i,j)?1:0,un=k=>d[k].filter(p=>p[0]!==i||p[1]!==j);
- const set=k=>commit(()=>{d.nopost=un('nopost');d.nomark=un('nomark');if(k===2)d.nopost.push([i,j]);if(k===1)d.nomark.push([i,j])});
- return[ttl(`바닥지점: 왼쪽 ${i+1}번째, 앞 ${j+1}번째`),tight('표기',...['있음','점만 없음','바닥수직재 없음'].map((t,k)=>btn(t,()=>set(k),now===k?'on':''))),
-  h('small',{class:'hint'},['도면에 점이 나와요.','점만 빼고 선은 그대로 지나가요.','점을 빼고, 끝에 있으면 선도 짧아져요.'][now])]};
+/* 평면의 바닥지점: 있음 / 수직재 없음(점만 빼고 선은 그대로, 값 평면_표시없는기둥) / 공기둥(속 빈 동그라미, 평면_공기둥).
+   예전 [바닥수직재 없음](평면_없는기둥)은 고르는 단추만 없앴고, 저장된 것은 그대로 읽음 */
+INSP.np=(i,j)=>{if(i>d.bay[F].length||j>d.bay[S].length)return null;const K=[,'nomark','air','nopost'],now=Math.max(0,K.findIndex(k=>k&&has(d[k],i,j)));
+ const set=n=>commit(()=>{for(const k of K)if(k)d[k]=d[k].filter(p=>p[0]!==i||p[1]!==j);if(n)d[K[n]].push([i,j])});
+ return[ttl(`바닥지점: 왼쪽 ${i+1}번째, 앞 ${j+1}번째`),tight('표기',...['있음','수직재 없음','공기둥'].map((t,k)=>btn(t,()=>set(k),now===k?'on':''))),
+  h('small',{class:'hint'},['도면에 점이 나와요.','점을 빼고 선은 그대로 지나가요.','속이 빈 검은 동그라미로 나와요.','예전에 [바닥수직재 없음]으로 둔 자리예요. 바꾸려면 위에서 고르세요.'][now])]};
 INSP.hc=i=>{const hd=d.hand,f=hf(),l=hd.pg[f][i];if(!l||l.t!=='c')return null;const cx=()=>d.hand.pg[f][i],P=postsIn(hd,f),rx=rulers(hd)[ri(hd,f)],g=uS(hd,f),mx=cumW(rx.ps,rx.w),X=q=>conv(rx.ps,mx,q),rz=rulers(hd)[2],y=l.e&&l.e.y0!=null?l.e.y0:conv(rz.ps,cumW(rz.ps,rz.w),l.z0);
  const pn=P.length-1,near0=P.reduce((a,p)=>Math.abs(p-l.x0)<Math.abs(a-l.x0)?p:a,P[0]),off=pn<0||Math.abs(l.x0-near0)<.6&&!(l.e&&l.e.off)?0:l.e&&l.e.off||X(l.x0)-X(near0);
  const set=v=>hc(()=>{const o=cx(),p=v<0?P[0]:v>0?P[pn]:near0,e={...o.e};delete e.cu;delete e.off;o.x0=o.x1=v?p+Math.sign(v)*Math.max(1,Math.abs(v)/CELL):p;o.e=v?{...e,cu:p,off:v}:e});
@@ -1478,7 +1479,7 @@ const when=t=>{const x=new Date(t);return`${x.getMonth()+1}월 ${x.getDate()}일
 let gone=[];
 function revive(a){for(const x of a){all[x.id]=x;ids.push(x.id);store.set('d:'+x.id,x)}ids.sort((p,q)=>all[q].at-all[p].at);gone=gone.filter(x=>!a.includes(x));store.set('list',ids);go('목록')}
 function open(x){d=x;undo=[];redo=[];zoom=1;tool='size';for(const k in HV)delete HV[k];face='앞';turn=0;
- x.outs=x.outs||[];x.nomark=x.nomark||[];x.fs=x.fs||[];x.fbr=x.fbr||[];x.fown=x.fown||{};x.mode=x.mode||'tap';
+ x.outs=x.outs||[];x.nomark=x.nomark||[];x.air=x.air||[];x.fs=x.fs||[];x.fbr=x.fbr||[];x.fown=x.fown||{};x.mode=x.mode||'tap';
  if(x.hand){x.hand.link=x.hand.link||{[F]:true,[S]:true};for(const f of FACES)x.hand.pg[f]=x.hand.pg[f].filter(l=>l.t!=='r');if(!x.raw&&!x.hOld&&!(x.hErr&&x.hErr.length)&&healCorner(x.hand))derive(x)}
  go(x.home||F)}
 const fileName=()=>'폰스케치_'+(d.loc.trim().replace(/[\\/:*?"<>|]/g,'_')||'이름없음')+'_'+(()=>{const x=new Date,p=n=>String(n).padStart(2,'0');return`${x.getFullYear()}${p(x.getMonth()+1)}${p(x.getDate())}_${p(x.getHours())}${p(x.getMinutes())}`})()+'.txt';
