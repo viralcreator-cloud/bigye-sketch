@@ -118,7 +118,7 @@ nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-w
 .step input{width:92px;text-align:right;font-weight:600;font-size:17px}
 /* 보내기 */
 .half{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.shot{display:block;width:100%;height:auto;margin:12px auto 16px;background:#eef2f5;border-radius:14px;box-shadow:var(--card)}
+.shot{display:block;width:100%;height:auto;margin:0 auto 16px;background:#eef2f5;color:transparent}@media(max-width:592px){.page>.shot{width:calc(100% + 32px);max-width:none;margin:-16px -16px 16px}}
 ul.chk{padding:0;list-style:none;margin:14px auto}
 ul.chk li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 14px;margin:8px 0;border-radius:12px;background:#fff1cf;font-size:15px}
 ul.chk li button{flex:none;min-height:40px;font-size:14px;font-weight:600;color:var(--blue);border-color:#e6d3a0}
@@ -654,8 +654,10 @@ function draw(){
  if(tab==='평면'&&d.hErr&&d.hErr.length){$('#paper').innerHTML=`<p style="padding:24px 20px;margin:0">손그림이 도면이 되면 평면이 나와요.<br>${esc(d.hErr[0])}</p>`;return}
  if(isE(tab))drawElev(tab);else if(tab==='평면')drawPlan();
 }
+/* 보내는 그림에서만: 칸이 많으면 이어진 같은 치수를 "1.829 × 15칸" 하나로 크게 (숫자가 서로 겹치지 않게). [[처음, 끝, 치수]] */
+const sameRuns=(a,max=6)=>{const o=[];a.forEach((q,i)=>{const l=o[o.length-1];if(PIC&&a.length>max&&l&&near(l[2],q))l[1]=i;else o.push([i,i,q])});return o},runT=([a,b,q],u='칸')=>m(q)+(b>a?` × ${b-a+1}${u}`:'');
 function label(a,x,y,w,hh,t,on){return`<rect x="${x+3}" y="${y+5}" width="${w-6}" height="${hh-10}" rx="8" fill="${on?'#ffe08a':'#edf2f6'}"/>`+
- T(x+w/2,y+hh/2,t,'font-size="16" font-weight="700" fill="#10202b"')+hit(a,x,y,w,hh)}
+ T(x+w/2,y+hh/2,t,`font-size="${PIC?Math.max(11,Math.min(20,(w-8)/[...t].reduce((q,c)=>q+(c>'\u00ff'?1:c==='.'||c===' '?.3:.58),0))).toFixed(1):16}" font-weight="${PIC?800:700}" fill="#10202b"`)+hit(a,x,y,w,hh)}
 /* 지시선과 글자: (x,y) 에서 비스듬히 위로. 다른 글자·지시선과 겹치거나 화면 밖이면 더 멀리, 반대쪽, 곧게 위로. B = 이미 놓은 자리, r = 점의 반지름만큼 띄움, tip = 글자 쪽 화살촉(스케치처럼) */
 function lead(B,x,y,t,c,lim,r,tip){const w=[...t].reduce((a,q)=>a+(q>'\u00ff'?14:8),0),at=(h,g)=>{const X=x+g*(12+Math.abs(h)*.55),Y=y-h,l=g>0?X+3:g<0?X-3-w:X-w/2,v=g?Y:Y-Math.sign(h)*10;return{g,X,Y,v,b:[l,v-10,l+w,v+10]}};
  const sd=(p,q,o)=>(q[0]-p[0])*(o[1]-p[1])-(q[1]-p[1])*(o[0]-p[0]),cross=(a,b,e,f)=>sd(a,b,e)*sd(a,b,f)<0&&sd(e,f,a)*sd(e,f,b)<0,inB=(o,p,q)=>[0,.25,.5,.75,1].some(k=>{const u=p[0]+(q[0]-p[0])*k,v=p[1]+(q[1]-p[1])*k;return u>o[0]-2&&u<o[2]+2&&v>o[1]&&v<o[3]});
@@ -672,8 +674,8 @@ function drawElev(v){
  const box=sheet(),W=box.clientWidth,Hh=box.clientHeight,bay=d.bay[v],lv=lvOf(d),H=HOf(d),n=bay.length;
  const cT=tool==='cl'||tool==='dome'&&domeBy==='cl',pT=tool==='dome'&&domeBy==='pil',LB=[],tx=[];let lb='';
  const ext=sd=>cT||pT||tool==='out'||d.pil.some(o=>o.v===v&&o.side===sd&&pilOut(d,o))||d.outs.some(o=>o.v===v&&o.side===sd)||d.cl.some(o=>o.v===v&&(sd==='L'?o.off<0&&!o.c:o.off>0&&o.c===n))?58:0,exL=ext('L'),exR=ext('R');
- const mr=64+exR,mt=34,mb=52,k0=Math.min((W-48-exL-mr)*.86/sum(bay),(Hh-mt-mb-4)*.92/H)*zoom;   // 폭과 높이를 같은 비율로, 둘레는 비워 둠
- const bw=fit(bay,sum(bay)*k0,46*zoom),k=sum(bw)/sum(bay),lh=fit(d.lift,H*k0,50*zoom),ml=48+exL;
+ const mr=64+exR,mt=34,mb=52,k0=Math.min((W-48-exL-mr)*(PIC?1:.86)/sum(bay),(Hh-mt-mb-4)*(PIC?1:.92)/H)*zoom;   // 폭과 높이를 같은 비율로, 둘레는 비워 둠
+ const bw=fit(bay,sum(bay)*k0,PIC?8:46*zoom),k=sum(bw)/sum(bay),lh=fit(d.lift,H*k0,PIC?34:50*zoom),ml=48+exL;
  const xs=cum(bw).map(x=>x+ml),yp=cum(lh),base=mt+yp[yp.length-1];
  const Y=y=>base-along(lv,yp,y),w=xs[n]+mr,hh=base+mb;
  G={v,xs,Y,base,lv,yp,k};
@@ -717,7 +719,7 @@ function drawElev(v){
   if(o.txt)tx.push([x,y,o.txt,HC.c,xs[n]+exR+8,8])});
  tx.sort((a,b)=>b[0]-a[0]).forEach(a=>lb+=lead(LB,...a));s+=lb;
  // 바닥에서 잰 높이
- lv.forEach((y,i)=>{if(i)s+=T(ml-exL-26,Y(y),m(y),'font-size="13" fill="#4d606d"')});
+ lv.forEach((y,i)=>{if(i)s+=T(ml-exL-26,Y(y),m(y),PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="13" fill="#4d606d"')});
  // 누르는 자리
  if(tool==='size')bay.forEach((_,b)=>s+=hit('bay|'+b,xs[b],mt,bw[b],base-mt));
  if(tool==='deck')bay.forEach((_,b)=>deckYs(v,b).forEach(y=>{const on=dk.some(o=>o.b===b&&near(o.h,y));
@@ -741,7 +743,7 @@ function drawElev(v){
   s+=hit(`off|${b}|${y}`,xs[b]+4,Y(y)-13,bw[b]-8,26,gone?'fill="#c0153018" stroke="#c01530" stroke-width="1.5" stroke-dasharray="4 4" rx="8"':GHOST)+hit(`off|${b}|${y}`,xs[b],Y(y)-23,bw[b],46)}));
  // 폭·높이 숫자는 그림을 옆으로 밀어도 늘 화면 끝에 보이게 (stick)
  s+=`<g id="gB"><rect x="0" y="${base+5}" width="${w}" height="${mb}" fill="#ffffffe6"/>`;
- bay.forEach((q,b)=>s+=label('bay|'+b,xs[b],base+5,bw[b],44,m(q),isSel('bay',b)));
+ sameRuns(bay).forEach(g=>s+=label('bay|'+g[0],xs[g[0]],base+5,xs[g[1]+1]-xs[g[0]],44,runT(g),isSel('bay',g[0])));
  s+=`</g><g id="gR"><rect x="${xs[n]+exR+10}" y="0" width="${mr}" height="${hh}" fill="#ffffffe6"/>`;
  d.lift.forEach((q,i)=>s+=label('lift|'+i,xs[n]+exR+12,Y(lv[i+1])+(lh[i]-44)/2,52,44,m(q),isSel('lift',i)));s+='</g>';
  paint(w,hh,s);
@@ -764,8 +766,8 @@ function hatArt(x,y,w,hh,end,on){x+=2;y+=2;w-=4;hh-=4;const v=end==='t'||end==='
   +(z<8?'':row?T(cx,cy,'해치',f):T(cx,cy-z*.55,'해',f)+T(cx,cy+z*.55,'치',f))}
 function drawPlan(){
  const W=sheet().clientWidth,Hh=sheet().clientHeight,fb=d.bay[F],sb=d.bay[S],nf=fb.length,ns=sb.length;
- const mr=70,mt=30,mb=78,k0=Math.min((W-22-mr)*.9/sum(fb),(Hh-mt-mb-4)*.92/sum(sb))*zoom;
- const bw=fit(fb,sum(fb)*k0,48*zoom),bh=fit(sb,sum(sb)*k0,54*zoom),ml=22;
+ const mr=70,mt=30,mb=78,k0=Math.min((W-22-mr)*(PIC?1:.9)/sum(fb),(Hh-mt-mb-4)*(PIC?1:.92)/sum(sb))*zoom;
+ const bw=fit(fb,sum(fb)*k0,PIC?8:48*zoom),bh=fit(sb,sum(sb)*k0,PIC?36:54*zoom),ml=22;
  const xs=cum(bw).map(x=>x+ml),yy=cum(bh),base=mt+yy[ns],Y=j=>base-yy[j];planB=base+mb;
  let s='';
  const each=f=>{for(let j=0;j<ns;j++)for(let i=0;i<nf;i++)f(i,j,xs[i],Y(j+1),bw[i],bh[j])};
@@ -783,7 +785,7 @@ function drawPlan(){
  if(tool==='hat')d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),g=Math.max(0,(40-Math.min(w,hh))/2);s+=hit('hatsel|'+q,x-g,y-g,w+2*g,hh+2*g)});
  if(tool==='nopost'||tool==='size')for(let i=0;i<=nf;i++)for(let j=0;j<=ns;j++)if([[i-1,j-1],[i,j-1],[i-1,j],[i,j]].some(([a,b])=>a>=0&&b>=0&&a<nf&&b<ns&&!has(d.nocell,a,b)))s+=hit(`nopost|${i}|${j}`,xs[i]-22,Y(j)-22,44,44,tool==='size'?undefined:GHOST);
  s+=`<g id="gB"><rect x="0" y="${base+8}" width="${xs[nf]+mr}" height="${mb}" fill="#ffffffe6"/>`;
- fb.forEach((q,b)=>s+=label('bay|'+b,xs[b],base+8,bw[b],44,m(q),isSel('bay',b)));
+ sameRuns(fb).forEach(g=>s+=label('bay|'+g[0],xs[g[0]],base+8,xs[g[1]+1]-xs[g[0]],44,runT(g),isSel('bay',g[0])));
  s+=T((xs[0]+xs[nf])/2,base+64,'▲ 정면 쪽','font-size="14" fill="#4d606d"')+`</g><g id="gR"><rect x="${xs[nf]+(sel&&sel.t==='np'?16:10)}" y="0" width="${mr}" height="${base+mb}" fill="#ffffffe6"/>`;
  sb.forEach((q,b)=>s+=label('sbay|'+b,xs[nf]+12,Y(b+1)+(bh[b]-44)/2,56,44,m(q),isSel('sbay',b)));
  s+='</g>';
@@ -1266,7 +1268,7 @@ function fitHand(){const W=sheet().clientWidth,Hh=sheet().clientHeight,iso=tab==
  {const P=proj(iso?'앞':hf(),U).p;pt.push(P(0,0));if(pt.length<4){pt.push(P(9,0),P(0,9));if(iso)pt.push(proj('왼쪽',U).p(6,0))}}
  if(iso){pt.push(...faceBox(face,U));if(!d.hand.pg[nearS()].length)pt.push(...faceBox(nearS(),U))}   // 옆면을 아직 안 그렸으면 그을 자리도
  const x0=Math.min(...pt.map(p=>p[0])),x1=Math.max(...pt.map(p=>p[0])),y0=Math.min(...pt.map(p=>p[1])),y1=Math.max(...pt.map(p=>p[1]));
- const ml=iso?46:22,mr=iso?74:84,mt=iso?42:22,mb=iso?74:66,s=Math.max(7,Math.min(34,(W-ml-mr)/Math.max(1,x1-x0),(Hh-mt-mb)/Math.max(1,y1-y0)));
+ const ml=iso?46:22,mr=iso?74:84,mt=iso?42:22,mb=iso?74:PIC?90:66,s=Math.max(PIC?1.5:7,Math.min(PIC?90:34,(W-ml-mr)/Math.max(1,x1-x0),(Hh-mt-mb)/Math.max(1,y1-y0)));
  HV[tab]={s,x:ml+((W-ml-mr)-(x1-x0)*s)/2-x0*s,y:Hh-mb-y1*s}}
 /* 등각에서 네모가 아닐 때(solid) 면의 선을 실제로 선 자리(벽)에 나눠 놓음. HU[면] = 벽들 {b,x0,x1,z0,z1(드러난 높이),A,B,at(벽 자리)} 모두 칸 수. 네모면 HU = null */
 let HU=null,HS=null;
@@ -1377,8 +1379,15 @@ function drawHand(){
  s+='<g id="live"></g>';
  // 치수: 눌러서 적기. 점선 = 모눈으로 짐작한 값
  const thru=htool==='c'||htool==='s'||htool==='k';   // 비계 밖을 누르는 도구일 때는 치수가 손가락을 막지 않게
-  const lab=(a,x,y,g,on)=>`${thru?'<g opacity=".4">':''}<rect x="${x-23}" y="${y-15}" width="46" height="30" rx="8" fill="${on?'#ffe08a':g.typed?'#dfe9f1':'#fff'}" ${g.typed?'':'stroke="#4d606d" stroke-dasharray="3 3"'}/>`+T(x,y,m(g.mm),`font-size="15" font-weight="700" fill="${g.typed?'#10202b':'#4d606d'}"`)+(thru?'</g>':hit(a,x-25,y-20,50,40));
- const place=(k,at,out,gapMin)=>{const last=[];R[k].gap.forEach((g,i)=>{const c=at((g.a+g.b)/2);let t=0;while(t<3&&last[t]&&Math.hypot(c[0]-last[t][0],c[1]-last[t][1])<gapMin)t++;last[t]=c;
+  const lw=g=>PIC?Math.max(52,[...(g.t||m(g.mm))].reduce((q,c)=>q+(c>'\u00ff'?19:c===' '||c==='.'?6:11.5),12)):46;
+ const lab=(a,x,y,g,on)=>`${thru?'<g opacity=".4">':''}<rect x="${x-lw(g)/2}" y="${y-(PIC?16:15)}" width="${lw(g)}" height="${PIC?32:30}" rx="8" fill="${on?'#ffe08a':g.typed?'#dfe9f1':'#fff'}" ${g.typed?'':'stroke="#4d606d" stroke-dasharray="3 3"'}/>`+T(x,y,g.t||m(g.mm),`font-size="${PIC?20:15}" font-weight="${PIC?800:700}" fill="${g.typed?'#10202b':'#4d606d'}"`)+(thru?'</g>':hit(a,x-25,y-20,50,40));
+ const put=[];const place=(k,at,out,gapMin)=>{const last=[],G2=k===2?R[k].gap:sameRuns(R[k].gap.map(g=>g.mm)).map(q=>({a:R[k].gap[q[0]].a,b:R[k].gap[q[1]].b,mm:q[2],typed:R[k].gap[q[0]].typed,t:runT(q),n:q[1]-q[0]}));
+  // 보내는 그림: 높이는 세로 한 줄로 벌려 놓고, 폭은 상자끼리 안 겹치는 첫 줄에
+  if(PIC){const P=G2.map(g=>{const c=at((g.a+g.b)/2),[x,y]=out(c,0);return{g,c,x,y}});
+   if(k===2){P.sort((a,b)=>a.y-b.y);const y0=P.reduce((q,o)=>q+o.y,0);P.forEach((o,i)=>{if(i)o.y=Math.max(o.y,P[i-1].y+35)});const df=P.length?(P.reduce((q,o)=>q+o.y,0)-y0)/P.length:0;P.forEach(o=>o.y-=df);const lo=P.length?18-P[0].y:0,hi=P.length?Hh-18-P[P.length-1].y:0;P.forEach(o=>o.y+=lo>0?lo:Math.min(0,hi))}
+   else for(const o of P){const w=lw(o.g)/2+2;for(let t=0;t<5;t++){let[x,y]=out(o.c,t);x=Math.max(w+2,Math.min(W-w-2,x));o.x=x;o.y=y;o.b=[x-w,y-15.9,x+w,y+15.9];if(!put.some(q=>o.b[0]<q[2]&&o.b[2]>q[0]&&o.b[1]<q[3]&&o.b[3]>q[1]))break}put.push(o.b)}
+   P.forEach(o=>s+=lab('',o.x,o.y,o.g));return}
+  G2.forEach((g,i)=>{const c=at((g.a+g.b)/2);let t=0;while(t<3&&last[t]&&Math.hypot(c[0]-last[t][0],c[1]-last[t][1])<gapMin+(PIC?6:0))t++;last[t]=c;
   const[x,y]=out(c,t);s+=lab(`hw|${k}|${i}`,x,y,g,isSel('hw',k,i))})};
  if(!iso){const k=ri(hd,f),Hh=box.clientHeight-(PIC?0:cov);
   if(R[k].gap.length)s+=`<rect y="${Hh-40}" width="${W}" height="40" fill="#ffffffd8"/>`;if(R[2].gap.length)s+=`<rect x="${W-56}" width="56" height="${Hh}" fill="#ffffffd8"/>`;
@@ -1802,25 +1811,34 @@ function snap(t,md,w,hh){const was=[tab,tool,sel,zoom,htool,face,d.mode],hv={...
  try{for(const k in HV)delete HV[k];tab=t;tool='';sel=null;zoom=1;htool='pen';face=t==='등각'&&d.hand.pg[nearF()].length?nearF():'앞';d.mode=md;draw()}
  finally{[tab,tool,sel,zoom,htool,face,d.mode]=was;for(const k in HV)delete HV[k];Object.assign(HV,hv);G=g;PIC=null}
  return p.innerHTML}
-/* 스케치 전체를 사진 한 장으로: 위에 현장 정보, 아래에 평면(·등각), 그 밑에 정면·측면 (사용자 2026-12-23) */
+/* 스케치 전체를 사진 한 장으로: 위에 현장 정보, 아래에 평면·등각·정면·측면을 하나씩 폭 가득 크게 (사용자 2026-12-24) */
 /* 등각은 늘 같이 보냄 (사용자 2026-12-24). 정면·측면만 그린 스케치는 뒷면·맞은편 옆면을 같은 모양으로 채움.
    옆면을 아직 안 그렸거나 ㄱ자인데 좌·우측면 칸이 다르면 등각을 못 만드니 뺌 */
 function withIso(){if(d.raw||d.hErr&&d.hErr.length)return;const was=JSON.stringify([d.iso,d.fs]);ensureHand();const q=d.hand;
  if(d.home!=='등각'&&!d.iso){let ch=false;for(const[a,b]of[['앞','뒤'],['오른쪽','왼쪽'],['왼쪽','오른쪽']])if(q.pg[a].length&&!q.pg[b].length&&!(q.two&&AX[a]===S)){q.pg[b]=q.pg[a].filter(frameL).map(l=>({...l}));ch=true}if(ch)derive(d)}
  d.iso=(d.home==='등각'||d.fs.some(f=>AX[f]===F)&&d.fs.some(f=>AX[f]===S))&&!(d.nocell.length&&d.two&&!twin(d,S));if(JSON.stringify([d.iso,d.fs])!==was)save()}
+const sameRuns0=a=>{const p=PIC;PIC=PIC||1;try{return sameRuns(a).length}finally{PIC=p}};
 function sheetSVG(){
- const bad=!!(d.hErr&&d.hErr.length),hand=bad||d.mode==='hand'&&d.hand&&!d.hOld,md=hand?'hand':'tap',a=[];if(d.iso&&!bad)ensureHand();
- for(const v of d.two?[LS,F,S]:[F,S])if(!hand||d.hand.pg[v===F?'앞':v===LS?'왼쪽':sideOf(d.hand)].length)a.push([vn(v,d),snap(v,md,d.two&&v!==F?360:560,d.two?540:480),d.two&&v!==F?1:d.two?1.45:1]);
- const up=[],iso=d.iso&&d.hand&&FACES.some(f=>d.hand.pg[f].length),flat=!iso&&sum(d.bay[S])<sum(d.bay[F])*.5;
- if(!bad)up.push(['평면',iso?snap('평면',md,560,480):snap('평면',md,980,flat?300:480)]);if(iso)up.push(['등각',snap('등각',md,560,480)]);
- const W=1600,rows=[[up,flat?540:720],[a,720]].filter(r=>r[0].length),top=280,H0=top+rows.reduce((q,r)=>q+r[1]+40,0)+(d.memo.trim()?90:20),cutT=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
+ const bad=!!(d.hErr&&d.hErr.length),hand=bad||d.mode==='hand'&&d.hand&&!d.hOld,md=hand?'hand':'tap';if(d.iso&&!bad)ensureHand();
+ const W=1600,top=230,iso=d.iso&&d.hand&&FACES.some(f=>d.hand.pg[f].length),wF=sum(d.bay[F]),HH=Math.max(1000,HOf(d)),rows=[],PW=W-24;
+ // 그림마다 화면 폭을 다 씀. 폰에서 숫자가 잘 보이게 작은 화면(폭 V)에 그려서 크게 늘림. V = 칸이 많으면 넓게
+ const N=v=>sameRuns0(d.bay[v]),V=(n,x=430,b=0)=>Math.min(1000,Math.max(x,n*60+130,b*28+130)),hOf=(v,w,h,a,mx=1.3)=>Math.round(Math.max(200,Math.min(v*mx,(v-a)*h/w+a+16))),one=(n,t,v,h)=>rows.push([[n,t,v,h]]);
+ if(!bad){const v=V(N(F),430,d.bay[F].length);one('평면','평면',v,hOf(v,wF,sum(d.bay[S]),100))}
+ if(iso){const v=V(N(F)+N(S),430,d.bay[F].length+d.bay[S].length),q=(wF+sum(d.bay[S]));one('등각','등각',v,hOf(v,q*K3,q/2+HH,120))}
+ // 정면·측면은 나란히 놓아도 그림이 거의 안 작아질 때만 나란히
+ {const vs=(d.two?[F,LS,S]:[F,S]).filter(v=>!hand||d.hand.pg[v===F?'앞':v===LS?'왼쪽':sideOf(d.hand)].length),w=v=>Math.max(600,sum(d.bay[v])||600),n=N;
+  while(vs.length){const a=vs.shift(),b=vs[0],va=V(n(a),430,d.bay[a].length),vb=b&&V(n(a)+n(b),460);
+   if(b&&!bad&&HH>1.4*(w(a)+w(b))){vs.shift();const u=(vb-240)/(w(a)+w(b)),h=hOf(vb,w(a)+w(b),HH,240),x=Math.round(120+Math.max(n(a)*60,Math.min(vb-240-n(b)*60,u*w(a))));rows.push([[vn(a,d),a,x,h],[vn(b,d),b,vb-x,h]])}
+   else one(vn(a,d),a,va,hOf(va,w(a),HH,110))}}
+ for(const r of rows){const q=r.reduce((q,c)=>q+c[2],0),k=(PW-12*(r.length-1))/q;r.k=k;r.h=Math.round(r[0][3]*k)+64;for(const c of r)c.g=snap(c[1],md,c[2],c[3])}
+ const H0=top+rows.reduce((q,r)=>q+r.h+14,0)+(d.memo.trim()?90:6),cutT=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
  const tx=(x,y,t,z,c,w=700,an='start')=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${c}" text-anchor="${an}">${esc(t)}</text>`,t1=d.loc.trim()||'비계 스케치',D=new Date(d.at||Date.now());
- let s=`<rect width="${W}" height="${H0}" fill="#eef2f5"/><rect width="${W}" height="240" fill="#0b4f8a"/>`+tx(40,84,cutT(t1,44),Math.min(58,Math.floor(1440/Math.max(1,Math.min(44,t1.length))*1.15)),'#fff',800);
+ let s=`<rect width="${W}" height="${H0}" fill="#eef2f5"/><rect width="${W}" height="${top-14}" fill="#0b4f8a"/>`+tx(40,78,cutT(t1,44),Math.min(58,Math.floor(1440/Math.max(1,Math.min(44,t1.length))*1.15)),'#fff',800);
  const who=[d.owner.trim()&&'원청사 '+d.owner.trim(),d.man.trim()&&'담당자 '+d.man.trim(),bad?'':`${m(sum(d.bay[F]))} × ${m(sum(d.bay[S]))} × ${m(HOf(d))} m`].filter(Boolean).join('  ·  ');
- s+=tx(40,148,cutT(who,60),34,'#d3e5f4',500)+tx(W-40,148,`${D.getFullYear()}.${D.getMonth()+1}.${D.getDate()}`,34,'#d3e5f4',500,'end')+(bad?'':tx(40,206,countText(d),34,'#fff',600).replace(/[^\s>]+ 0[곳단]/g,'<tspan fill="#ffd54a" font-weight="800" text-decoration="underline">$&</tspan>'));
- let y=top,i=0;for(const[r,ch]of rows){const Q=r.reduce((q,c)=>q+(c[2]||1),0),U=W-60-20*(r.length-1);let x=30;r.forEach(([n,g,q=1])=>{const w=U*q/Q;i++;
-  s+=`<rect x="${x}" y="${y}" width="${w}" height="${ch}" rx="20" fill="#fff" stroke="#d5dde3" stroke-width="2"/>`+tx(x+26,y+50,n,36,'#0f1d28',800)
-   +g.replace(/id="gd"/,`id="gd${i}"`).replace(/url\(#gd\)/,`url(#gd${i})`).replace(/^<svg width="([\d.]+)" height="([\d.]+)"/,`<svg x="${x+10}" y="${y+70}" width="${w-20}" height="${ch-84}" preserveAspectRatio="xMidYMid meet"`);x+=w+20});y+=ch+40}
+ s+=tx(40,134,cutT(who,60),38,'#d3e5f4',500)+tx(W-40,134,`${D.getFullYear()}.${D.getMonth()+1}.${D.getDate()}`,34,'#d3e5f4',500,'end')+(bad?'':(t=>tx(40,190,t,Math.min(46,Math.floor(1520/[...t].reduce((q,c)=>q+(c>'\u00ff'?.95:.52),0))),'#fff',600))(countText(d)).replace(/[^\s>]+ 0[곳단]/g,'<tspan fill="#ffd54a" font-weight="800" text-decoration="underline">$&</tspan>'));
+ let y=top,i=0;for(const r of rows){const ch=r.h;let x=12;r.forEach(c=>{const n=c[0],g=c.g,w=c[2]*r.k;i++;
+  s+=`<rect x="${x}" y="${y}" width="${w}" height="${ch}" rx="16" fill="#fff" stroke="#d5dde3" stroke-width="2"/>`+tx(x+22,y+54,n,46,'#0f1d28',800)
+   +g.replace(/id="gd"/,`id="gd${i}"`).replace(/url\(#gd\)/,`url(#gd${i})`).replace(/^<svg width="([\d.]+)" height="([\d.]+)"/,`<svg x="${x+4}" y="${y+60}" width="${w-8}" height="${ch-64}" preserveAspectRatio="xMidYMid meet"`);x+=w+12});y+=ch+14}
  if(d.memo.trim())s+=tx(40,H0-40,cutT('메모: '+d.memo.trim().replace(/\s+/g,' '),58),32,'#0f1d28',500);
  return{w:W,h:H0,s:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H0}" viewBox="0 0 ${W} ${H0}" font-family="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif">${s}</svg>`}}
 async function photo(o=sheetSVG()){const im=new Image;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(o.s);await im.decode();
@@ -1930,7 +1948,7 @@ const PAGES={
    h('p',{class:'hint'},'메모는 도면에 안 찍히고, PC 프로그램의 "확인필요" 칸에 나와요.'),book]},
  '보내기':()=>{withIso();const c=check(d),bad=c.some(x=>x.bad),img=h('img',{class:'shot',alt:'스케치 사진 미리보기'});let ph=null;
   try{const o=sheetSVG();img.width=o.w;img.height=o.h;photo(o).then(p=>{ph=p;img.src=p.url}).catch(()=>{img.hidden=true})}catch{img.hidden=true}
-  return[h('h1',{},'PC로 보내기'),img,
+  return[img,
    h('ul',{class:'chk'},c.length?c.map(x=>h('li',{class:x.bad?'bad':''},h('span',{},x.t),x.to?btn('고치기',()=>{const[t,k]=x.to;if(!k||k==='loc'){go(t);const e=k&&$('#iloc');if(e)e.focus();return}tool=k;htool={deck:'d',lad:'l',br:'pen',cl:'c'}[k]||'pen';go(t)}):null)):h('li',{class:'ok'},'빠진 것 없이 준비됐어요.')),
    h('button',{type:'button',class:'main big',disabled:bad,onclick:()=>askSend('보내기',share)},'보내기'),
    bad?h('p',{class:'hint'},'위의 빨간 줄을 고치면 보내기, 값 복사, 파일로 저장이 켜져요.'):null,
