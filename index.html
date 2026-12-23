@@ -1995,12 +1995,15 @@ function withIso(){if(d.raw||d.hErr&&d.hErr.length)return;const was=JSON.stringi
  if(d.home!=='등각'&&!d.iso){let ch=false;for(const[a,b]of[['앞','뒤'],['오른쪽','왼쪽'],['왼쪽','오른쪽']])if(q.pg[a].length&&!q.pg[b].length&&!(q.two&&AX[a]===S)){q.pg[b]=q.pg[a].filter(frameL).map(l=>({...l}));ch=true}if(ch)derive(d)}
  d.iso=(d.home==='등각'||d.fs.some(f=>AX[f]===F)&&d.fs.some(f=>AX[f]===S))&&!(d.nocell.length&&d.two&&!twin(d,S));if(JSON.stringify([d.iso,d.fs])!==was)save()}
 function sheetSVG(){const w=d;d=cutEnds(d);try{return sheetSVG0()}finally{d=w}}
+/* 메모를 사진 폭에 맞춰 줄로 나눔: 쓴 줄바꿈은 그대로, 긴 줄은 낱말에서 */
+function memoLines(t,w,z){const o=[],wd=q=>txW(q,z)+q.replace(/[^A-Z]/g,'').length*z*.2;for(const p of t.trim().split('\n').map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean)){let l='';for(const q of p.split(' ')){let a=l?l+' '+q:q;if(l&&wd(a)>w){o.push(l);a=q}
+   while(wd(a)>w){let k=[...a].length;const c=[...a];while(k>1&&wd(c.slice(0,k).join(''))>w)k--;o.push(c.slice(0,k).join(''));a=c.slice(k).join('')}l=a}if(l)o.push(l)}return o}
 function sheetSVG0(){
  const bad=!!(d.hErr&&d.hErr.length),hand=bad||d.mode==='hand'&&d.hand&&!d.hOld,md=hand?'hand':'tap';if(d.iso&&!bad)ensureHand();
  const vs=(d.two?[LS,F,S]:[F,S]).filter(v=>!hand||d.hand.pg[v===F?'앞':v===LS?'왼쪽':sideOf(d.hand)].length),up=[],iso=d.iso&&d.hand&&FACES.some(f=>d.hand.pg[f].length),flat=!iso&&sum(d.bay[S])<sum(d.bay[F])*.5;
  if(!bad)up.push(['평면','평면',1]);if(iso)up.push(['등각','등각',1]);
  // 그림은 작은 화면에 그려 K 배로 늘림 = 숫자가 커짐
- const W=1600,rows=[[up,flat?600:720],[vs.map(v=>[vn(v,d),v,d.two&&v===F?1.45:1]),720]].filter(r=>r[0].length),top=300,H0=top+rows.reduce((q,r)=>q+r[1]+24,0)+(d.memo.trim()?96:0),cutT=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t,fs=(t,w,x)=>Math.min(x,Math.floor(w/txW(t,1)));
+ const W=1600,rows=[[up,flat?600:720],[vs.map(v=>[vn(v,d),v,d.two&&v===F?1.45:1]),720]].filter(r=>r[0].length),top=300,ML=memoLines(d.memo,W-72-140,50),MH=ML.length*68+40,H0=top+rows.reduce((q,r)=>q+r[1]+24,0)+(ML.length?MH+24:0),cutT=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t,fs=(t,w,x)=>Math.min(x,Math.floor(w/txW(t,1)));
  const tx=(x,y,t,z,c,w=700,an='start')=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${c}" text-anchor="${an}">${esc(t)}</text>`,t1=d.loc.trim()||'비계 스케치',D=new Date(d.at||Date.now());
  let s=`<rect width="${W}" height="${H0}" fill="#eef2f5"/><rect width="${W}" height="${top-20}" fill="#0b4f8a"/>`+tx(36,88,cutT(t1,44),fs(cutT(t1,44),1520,76),'#fff',800);
  const who=[d.owner.trim()&&'원청사 '+d.owner.trim(),d.man.trim()&&'담당자 '+d.man.trim(),bad?'':`${m(sum(d.bay[F]))} × ${m(sum(d.bay[S]))} × ${m(HOf(d))} m`].filter(Boolean).join('  ·  '),day=`${D.getFullYear()}.${D.getMonth()+1}.${D.getDate()} (${WD[D.getDay()]})`;
@@ -2010,7 +2013,8 @@ function sheetSVG0(){
    let b=-2;for(let k=K0;k>1.15;k-=.1){if(k<2&&b>=0)break;const q=sc(k);if(q>b){b=q;K=k}}}else{const n=k=>{const v=(w-12)/k,p=PIC;PIC=1;try{return picPack(a,a.map(o=>o*(v-128)/sum(a)),-12,v-20).n}finally{PIC=p}};while(K>1.15&&n(K)>2)K-=.1}
   s+=`<rect x="${x}" y="${y}" width="${w}" height="${ch}" rx="20" fill="#fff" stroke="#d5dde3" stroke-width="2"/>`+tx(x+20,y+54,n,52,'#0f1d28',800)
    +snap(t,md,Math.round((w-12)/K),Math.round((ch-76)/K),1.2/K).replace(/id="gd"/,`id="gd${i}"`).replace(/url\(#gd\)/,`url(#gd${i})`).replace(/^<svg width="([\d.]+)" height="([\d.]+)"/,`<svg x="${x+6}" y="${y+70}" width="${w-12}" height="${ch-76}" preserveAspectRatio="xMidYMid meet"`);x+=w+16});y+=ch+24}
- if(d.memo.trim())s+=tx(36,H0-34,cutT('메모: '+d.memo.trim().replace(/\s+/g,' '),40),46,'#0f1d28',500);
+ // 현장 정보의 메모: 도면 밑에 쓴 그대로 다 (사용자 2026-12-24)
+ if(ML.length){s+=`<rect x="16" y="${y}" width="${W-32}" height="${MH}" rx="20" fill="#fff" stroke="#d5dde3" stroke-width="2"/>`+tx(36,y+71,'메모',50,'#0b4f8a',800);ML.forEach((t,i)=>s+=tx(176,y+71+i*68,t,50,'#0f1d28',600))}
  return{w:W,h:H0,s:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H0}" viewBox="0 0 ${W} ${H0}" font-family="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif">${s}</svg>`}}
 async function photo(o=sheetSVG()){const im=new Image;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(o.s);await im.decode();
  const c=h('canvas',{width:o.w,height:o.h});c.getContext('2d').drawImage(im,0,0);return{url:c.toDataURL('image/png'),blob:await new Promise(r=>c.toBlob(r,'image/png'))}}
@@ -2115,7 +2119,7 @@ const PAGES={
   const file=h('input',{type:'file',accept:'.txt,.json,text/plain,application/json',hidden:'',onchange:()=>file.files[0]&&readBook(file.files[0])});
   const has=BK&&BK.man.length,book=h('div',{class:'row'},file,btn(has?'도각 정보 새로 불러오기':'도각 정보 불러오기',()=>file.click()),has?btn('불러온 정보 지우기',()=>{store.del('book');loadBK();go('정보')},'del'):null);
   return[h('h1',{},'현장 정보'),...f('loc','설치위치','예: V1L 2F 3bay A5'),...f('owner','원청사'),...f('user','사용업체','비우면 원청사와 같아요'),...f('man','업체 담당자'),...f('sec','SEC 담당자','비워도 돼요'),
-   h('label',{for:'imemo'},'메모'),h('textarea',{id:'imemo',rows:3,value:d.memo,onchange:e=>{const v=e.target.value;commit(()=>{d.memo=v},1)}}),
+   h('label',{for:'imemo'},'메모'),h('textarea',{id:'imemo',rows:3,placeholder:'예시) 철거제설치, 수정비계, 긴급 사용',value:d.memo,onchange:e=>{const v=e.target.value;commit(()=>{d.memo=v},1)}}),
    h('p',{class:'hint'},'메모는 도면에 안 찍히고, PC 프로그램의 "확인필요" 칸에 나와요.'),book]},
  '보내기':()=>{withIso();const c=check(d),bad=c.some(x=>x.bad),img=h('img',{class:'shot',alt:'스케치 사진 미리보기'});let ph=null;
   try{const o=sheetSVG();img.width=o.w;img.height=o.h;photo(o).then(p=>{ph=p;img.src=p.url}).catch(()=>{img.hidden=true})}catch{img.hidden=true}
