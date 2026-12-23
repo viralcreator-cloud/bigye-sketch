@@ -64,7 +64,7 @@ nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-w
 #tools.hd{grid-template-columns:minmax(76px,1.35fr) repeat(4,1fr)}
 #pe{grid-row:span 2;display:flex;flex-direction:column;margin-right:6px;border:2px solid var(--blue);border-radius:14px;overflow:hidden;background:#fff}
 #tools #pe button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:0;background:#fff;color:var(--blue);font-size:14px;font-weight:700}
-#tools #pe button+button{border-top:1px solid var(--line)}#tools #pe button.on{background:var(--blue);color:#fff}#tools #pe .ic{display:block;margin:0;flex:none}#tools #pe button:has(.pn){flex-wrap:wrap;align-content:center;gap:1px 4px}#tools #pe .pn{display:contents}#tools #pe .pn small{flex:0 0 100%;text-align:center;font-size:11px;font-weight:600;letter-spacing:-.05em;line-height:1.1;white-space:nowrap}
+#tools #pe button+button{border-top:1px solid var(--line)}#tools #pe button.on{background:var(--blue);color:#fff}#tools #pe .ic{display:block;margin:0;flex:none}#tools #pe button:has(.pn){flex:1.7;flex-wrap:wrap;align-content:center;gap:1px 4px;padding:2px 0}#tools #pe .pn{display:contents}#tools #pe .pn small{flex:0 0 100%;text-align:center;font-size:11px;font-weight:600;letter-spacing:-.05em;line-height:1.1;white-space:nowrap}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .row>span{flex:0 0 58px;color:var(--sub);font-size:15px}
 .row.tight button{padding:6px 9px;font-size:15px}
@@ -684,7 +684,7 @@ IC.out='M8 3v18M8 5l12 16M8 13h6M3 21h18';IC.s=IC.out;IC.d=IC.deck;IC.l=IC.lad;I
 const tb=(k,n,f,c)=>{const b=btn('',f,c);b.innerHTML=`<svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;b.append(n);return b};
 function toolbar(){
  $('#tools').classList.toggle('c4',tab==='평면');$('#tools').classList.toggle('hd',isHand());
- if(isHand()){const B=HTOOLS.map(([k,n])=>tb(k,k==='pen'?h('span',{class:'pn'},'펜',h('small',{},'띠장·장선·기둥')):n,()=>{htool=k;sel=null;wideInfo=false;toolbar();draw();inspect()},htool===k?'on':'')),pe=HTOOLS.map(([k])=>k==='pen'||k==='del');
+ if(isHand()){const B=HTOOLS.map(([k,n])=>tb(k,k==='pen'?h('span',{class:'pn'},'펜',h('small',{},'띠장·장선',h('br'),'기둥·가새')):n,()=>{htool=k;sel=null;wideInfo=false;toolbar();draw();inspect()},htool===k?'on':'')),pe=HTOOLS.map(([k])=>k==='pen'||k==='del');
   $('#tools').replaceChildren(h('div',{id:'pe',role:'group','aria-label':'펜과 지우개'},...B.filter((_,i)=>pe[i])),...B.filter((_,i)=>!pe[i]),tb('fit','화면 맞춤',()=>{fitHand();draw()}),
   h('div',{id:'zoom'},...[['작게','－',1/1.3],['크게','＋',1.3]].map(([l,t,k])=>h('button',{type:'button','aria-label':l,onclick:()=>{const p=$('#paper');zoomAt(k,p.clientWidth/2,p.clientHeight/2);draw()}},t))));return}
  $('#tools').replaceChildren(...TOOLS[tab].map(([k,n])=>tb(k,n,()=>{tool=k;sel=null;wideInfo=false;toolbar();draw();inspect()},tool===k?'on':'')),h('div',{id:'zoom'},h('button',{type:'button','aria-label':'작게',onclick:()=>{zoom=zoom/1.35;if(zoom<1.05)zoom=1;draw()}},'－'),h('button',{type:'button','aria-label':'크게',onclick:()=>{zoom=Math.min(4,zoom*1.35);draw()}},'＋')))}
@@ -1809,7 +1809,7 @@ INSP.hs=i=>{const hd=d.hand,f=hf(),l=hd.pg[f][i];if(!l||l.t!=='s'||postsIn(hd,f)
 function setGap(k,key,v){const hd=d.hand,R=rulers(hd),q=i=>JSON.stringify(R[i].gap.map(g=>[g.a,g.b,g.mm])),t=hd.two&&{1:3,3:1}[k];
  for(const i of t&&q(k)===q(t)?[k,t]:[k]){const w=hd.w[[F,S,'z',LS][i]];if(v==null)delete w[key];else w[key]=v}}
 const HTOOLS=[['pen','펜'],['d','발판'],['l','사다리'],['r','난간'],['c','빔클램프'],['k',DOME],['s','지지대'],['del','지우개']];
-const HHINT={pen:'띠장, 장선, 기둥을 그으세요. 수직재 사이를 비스듬히 그으면 가새, 바깥 수직재에서 비계 밖 지면으로 그으면 지지대예요. 두 손가락으로 옮기고 키워요.',
+const HHINT={pen:'띠장, 장선, 기둥, 가새를 그으세요. 수직재 사이를 비스듬히 그으면 가새, 바깥 수직재에서 비계 밖 지면으로 그으면 지지대예요. 두 손가락으로 옮기고 키워요.',
  d:'발판이 깔린 높이를 따라 그으세요. 난간대와 사다리도 따라 바뀌어요.',l:'칸을 콕 누르면 위 발판까지 새 사다리가 놓여요. 중간난간에서 그으면 중간난간까지만 걸려요. 지울 때는 지우개를 쓰세요.',
  r:'난간대는 발판마다 미리 그려져 있어요. 더 있으면 그 칸에 긋고, 없으면 지우개로 지우세요.',c:'빔클램프 자리를 콕 누르세요. 비계 밖을 누르면 수직재에서 파이프를 이어서 그 끝에 넣어요.',s:'지지대가 있는 쪽의 비계 바깥을 콕 누르세요. 지지대 안쪽에 가로로 그으면 가로선이 생겨요.',del:'지울 선을 누르거나 문지르세요. 만나는 선 사이 토막만 지워져요.'};
 function handInfo(){const f=hf(),hd=d.hand,o=[];
