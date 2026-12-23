@@ -220,7 +220,37 @@ function bayLv(d,v,b){
 }
 const KEEPD='맞은편 측면도에 따로 깔린 발판이 있어서 남아 있어요. 그쪽도 지워 주세요.';
 /* 측면 발판: 적은 것 + 정면에만 있는 높이는 자동 (sketch._side_from_front 와 같은 규칙) */
-function decksOf(d,v){
+/* 평면의 없는 칸·발판 없음·기둥지점이 정면·측면·등각에 따라감 (사용자 2026-12-24). 저장된 발판·파이프 값은 그대로 두고 그릴 때만 빼서, 평면에서 되돌리면 살아남.
+   칸과 발판: 정면은 그 칸의 앞뒤 줄이 다 빠졌을 때, 측면은 그 줄의 칸이 다 빠졌을 때 안 보임 (하나라도 남으면 뒤로 보임) */
+const sideOk=d=>!d.two||!!twin(d,S);
+/* 입면에서 통째로 빈 칸들 [칸마다 true/false], 없으면 null. 측면 줄은 앞에서부터 */
+function gapRow(d,fr){if(!d.nocell.length||!fr&&!sideOk(d))return null;const A=d.bay[fr?F:S],B=d.bay[fr?S:F],a=A.map((_,p)=>B.every((_,q)=>has(d.nocell,fr?p:q,fr?q:p)));return a.some(Boolean)&&!a.every(Boolean)?a:null}
+const gapB=(d,v)=>{const a=gapRow(d,v===F);return a&&v===LS?a.reverse():a};
+/* 그 높이의 발판이 입면의 그 칸(측면은 앞에서부터)에 보이는지 */
+function deckVis(d){const nf=[...d.bay[F].keys()],ns=[...d.bay[S].keys()],fk=rawDecks(d,F),sk=d.two?[]:rawDecks(d,S),on=(a,h,b)=>{const g=a.filter(o=>near(o.h,h));return!g.length||g.some(o=>o.b===b)},ok=(i,j)=>!has(d.nocell,i,j)&&!has(d.nodeck,i,j);
+ return(fr,b,h)=>fr?ns.some(j=>ok(b,j)&&on(sk,h,j)):!sideOk(d)||nf.some(i=>ok(i,b)&&on(fk,h,i))}
+function decksOf(d,v){const a=rawDecks(d,v);if(!d.nocell.length&&!d.nodeck.length)return a;const ok=deckVis(d),n=d.bay[S].length;return a.filter(o=>ok(v===F,v===LS?n-1-o.b:o.b,o.h))}
+/* 기둥지점 (i, j) 의 기둥이 시작하는 높이: 보통 -1, 수직재 없음 Infinity, 공기둥 = 맨 위 단만. y1 = 그 기둥 꼭대기 */
+const ptLo=(d,i,j,y1)=>has(d.nomark,i,j)?Infinity:has(d.air,i,j)?Math.max(0,...lvOf(d).filter(y=>y<y1-1)):-1;
+const liveP=(d,i,j)=>[[i-1,j-1],[i,j-1],[i-1,j],[i,j]].some(([a,b])=>a>=0&&b>=0&&a<d.bay[F].length&&b<d.bay[S].length&&!has(d.nocell,a,b));
+/* 입면의 c 번째 기둥: 정면은 맨 앞에 선 것, 측면은 맨 바깥(오른쪽, 좌측면은 왼쪽)에 선 것. row = 측면이면 앞에서부터 */
+function postLo(d,v,c,y1){if(!d.nomark.length&&!d.air.length||v!==F&&!sideOk(d))return-1;const nf=d.bay[F].length,ns=d.bay[S].length;if(v===F){for(let j=0;j<=ns;j++)if(liveP(d,c,j))return ptLo(d,c,j,y1);return-1}
+ const j=v===LS?ns-c:c,lt=v===LS||!d.two&&d.sf==='왼쪽';for(let k=0;k<=nf;k++){const i=lt?k:nf-k;if(liveP(d,i,j))return ptLo(d,i,j,y1)}return-1}
+/* 끝에서부터 통째로 빈 칸은 비계가 아님: 실제로 선 칸의 처음과 끝(다음) 번호. 가운데가 빈 것은 그대로 둠 (사용자 2026-12-24) */
+function liveR(d,v){const g=gapB(d,v),n=d.bay[v].length;if(!g||d.fown&&Object.keys(d.fown).length)return[0,n];return[g.indexOf(false),g.lastIndexOf(false)+1]}
+const liveW=(d,v)=>sum(d.bay[v].slice(...liveR(d,v)));
+/* 보내는 사진과 값: 빈 끝 칸을 아예 뺀 비계로. 네 그림과 전체 치수가 똑같이 맞음 */
+function cutEnds(d){if(d.raw||d.hErr&&d.hErr.length||!d.nocell.length)return d;const R=Object.fromEntries(VS(d).map(v=>[v,liveR(d,v)]));if(VS(d).every(v=>R[v][1]-R[v][0]===d.bay[v].length))return d;
+ const x=JSON.parse(JSON.stringify(d)),[a,b]=R[F],[c,e]=R[S],A=o=>R[o.v][0],N=o=>R[o.v][1]-R[o.v][0],
+  bays=k=>x[k]=x[k].map(o=>({...o,b:o.b-A(o)})).filter(o=>o.b>=0&&o.b<N(o)),posts=k=>x[k]=x[k].map(o=>({...o,c:o.c-A(o)})).filter(o=>o.c>=0&&o.c<=N(o)),
+  brs=k=>x[k]=(x[k]||[]).map(o=>({...o,b:o.b-A(o),b2:o.b2-A(o)})).filter(o=>o.b>=0&&o.b2<N(o)),cells=k=>x[k]=x[k].filter(([i,j])=>i>=a&&i<b&&j>=c&&j<e).map(([i,j])=>[i-a,j-c]),pts=k=>x[k]=x[k].filter(([i,j])=>i>=a&&i<=b&&j>=c&&j<=e).map(([i,j])=>[i-a,j-c]);
+ for(const v of VS(d))for(const k of['bay','top','bot'])x[k][v]=x[k][v].slice(...R[v]);
+ ['decks','off','lads'].forEach(bays);['posts','cl','pil'].forEach(posts);['br','fbr'].forEach(brs);['nocell','nodeck'].forEach(cells);['nopost','nomark','air'].forEach(pts);
+ x.hat=x.hat.filter(o=>o.f>=a&&o.f<b&&o.s>=c&&o.s<e).map(o=>({...o,f:o.f-a,s:o.s-c}));
+ x.ov=x.ov.map(o=>({...o,i:o.i-a,j:o.j-c})).filter(o=>o.i>=0&&o.j>=0&&o.i<=b-a-(o.a==='x'?1:0)&&o.j<=e-c-(o.a==='y'?1:0));
+ if(d.hand){x.cut={[F]:a,[S]:c,...(d.two?{[LS]:R[LS][0]}:{})};x.hand=toHand(x);x.hOld=false;delete x.cut}
+ return x}
+function rawDecks(d,v){
  const own=d.decks.filter(k=>k.v===v);
  if(v===F)return own;
  const out=[...own];
@@ -251,7 +281,7 @@ function ladTop(d,o){const nt=bayLv(d,o.v,o.b).find(y=>y>o.y1+1),k=decksOf(d,o.v
  return nt==null?o.y1:ladEnd(o.y1,nt,k?railsOf(d,k):[],o.mid&&!!k)}
 /* 사다리 미리 그리기: 발판이 여러 층이면 왼쪽·오른쪽 번갈아(지그재그), 맨 위 하나면 한 줄로 */
 function autoLads(d){
- const ds=d.decks.filter(o=>o.v===F);if(!ds.length)return[];
+ const ds=decksOf(d,F);if(!ds.length)return[];
  const T=Math.max(...ds.map(o=>o.h)),hs=b=>srt(ds.filter(o=>o.b===b).map(o=>o.h));
  const rank=b=>[botOf(d,F,b)?0:1,d.bay[F][b]>=800?1:0,hs(b).length];
  const b=d.bay[F].map((_,b)=>b).filter(b=>hs(b).some(h=>near(h,T))).reduce((p,q)=>{const x=rank(p),y=rank(q),i=x.findIndex((n,k)=>n!==y[k]);return i>=0&&y[i]>x[i]?q:p});
@@ -422,7 +452,7 @@ function flipO(k,o,n){o={...o};if(k==='cl'||k==='posts'||k==='pil')o.c=n-o.c;els
 function mirL(d){if(!d.two)return d;const n=d.bay[LS].length,o={...d};for(const k of['bay','top','bot'])o[k]={...d[k],[LS]:[...d[k][LS]].reverse()};
  for(const k of GK)o[k]=d[k].map(x=>x.v===LS?flipO(k,x,n):x);return o}
 /* 평면에서 발판이 있는 줄(앞에서부터) */
-const rowDk=d=>{const s=new Set(decksOf(d,S).map(k=>k.b));if(twin(d,S))decksOf(d,LS).forEach(k=>s.add(d.bay[LS].length-1-k.b));return s};
+const rowDk=d=>{const s=new Set(rawDecks(d,S).map(k=>k.b));if(twin(d,S))rawDecks(d,LS).forEach(k=>s.add(d.bay[LS].length-1-k.b));return s};
 /* 기둥도메: 수직재 바로 옆에 선 건물 기둥. {v, c 수직재 번호, side 수직재의 왼쪽 L / 오른쪽 R, y0, y1, w 폭}
    pilBay = 기둥이 든 칸 번호 (-1 과 칸 수는 비계 밖), pilOut = 비계 밖에 선 것 */
 const DOME='기둥도메',PILW=600,pilBay=o=>o.side==='R'?o.c:o.c-1,pilOut=(d,o)=>pilBay(o)<0||pilBay(o)>=d.bay[o.v].length,isDome=o=>(o.txt||'').includes(DOME);
@@ -459,7 +489,7 @@ function delBay1(d,v,b){
 }
 const has=(a,i,j)=>a.some(p=>p[0]===i&&p[1]===j);
 function deckCell(d,i,j){
- return!has(d.nocell,i,j)&&!has(d.nodeck,i,j)&&decksOf(d,F).some(k=>k.b===i)&&(r=>r.has(j)||!r.size)(rowDk(d));
+ return!has(d.nocell,i,j)&&!has(d.nodeck,i,j)&&rawDecks(d,F).some(k=>k.b===i)&&(r=>r.has(j)||!r.size)(rowDk(d));
 }
 /* 빠진 칸이 있으면 평면을 사각형 구역들로 나눔 */
 function blocks(d){
@@ -482,7 +512,7 @@ function solid(d,all){
  const sd=(i,j)=>{const r=R(S,j);if(!d.two)return r;const l=R(LS,ns-1-j);return nf>1&&!i?l:nf>1&&i===nf-1?r:[Math.min(l[0],r[0]),Math.max(l[1],r[1])]};
  const C=d.bay[F].map((_,i)=>d.bay[S].map((_,j)=>{if(has(d.nocell,i,j))return null;const a=R(F,i),b=sd(i,j),lo=Math.max(a[0],b[0]),hi=Math.min(a[1],b[1]);return hi>lo+1?[lo,hi]:null}));
  if(!C.flat().some(Boolean))return null;
- const cell=(i,j)=>C[i]&&C[i][j]||null,skin={},fd=decksOf(d,F),sk=decksOf(d,S);
+ const cell=(i,j)=>C[i]&&C[i][j]||null,skin={},fd=rawDecks(d,F),sk=rawDecks(d,S);
  for(const f of FACES){const a=[],fr=AX[f]===F,back=f==='뒤'||f==='오른쪽',nb=fr?nf:ns,nd=fr?ns:nf;
   for(let e=0;e<nd;e++){const q=back?nd-1-e:e,o=back?q+1:q-1;for(let b=0;b<nb;b++){const c=fr?cell(b,q):cell(q,b),p=fr?cell(b,o):cell(o,b);if(!c)continue;
    for(const[lo,hi]of p?[[c[0],Math.min(c[1],p[0])],[Math.max(c[0],p[1]),c[1]]]:[c])if(hi>lo+1)a.push({b,k:back?q+1:q,lo,hi,A:c[0],B:c[1],i:fr?b:q,j:fr?q:b})}}
@@ -517,7 +547,7 @@ function inner(d){const q=solid(d,1),o={e:[],p:[]};if(!q)return o;const nf=d.bay
   const z=Math.max(...h);up(i,j,z);x?up(i+1,j,z):up(i,j+1,z);if(!(x?['앞','뒤']:['왼쪽','오른쪽']).some(f=>q.skin[f].some(s=>s.b===(x?i:j)&&s.k===(x?j:i))))o.e.push({x,i,j,h})};
  for(let j=0;j<ns;j++)for(let i=1;i<nf;i++)put(false,i,j,[i-1,j],[i,j],bayLv(d,S,j));
  for(let i=0;i<nf;i++)for(let j=1;j<ns;j++)put(true,i,j,[i,j-1],[i,j],bayLv(d,F,i));
- for(let i=1;i<nf;i++)for(let j=1;j<ns;j++){const c=[[i-1,j-1],[i,j-1],[i-1,j],[i,j]].map(a=>q.cell(...a));if(c.some(a=>!a)||has(d.nopost,i,j))continue;const lo=Math.max(...c.map(a=>a[0])),hi=Math.min(top.get(i+','+j)??0,...c.map(a=>a[1]));if(hi>lo+1)o.p.push({i,j,lo,hi})}
+ for(let i=1;i<nf;i++)for(let j=1;j<ns;j++){const c=[[i-1,j-1],[i,j-1],[i-1,j],[i,j]].map(a=>q.cell(...a));if(c.some(a=>!a)||has(d.nopost,i,j))continue;const lo=Math.max(...c.map(a=>a[0]),ptLo(d,i,j,Math.min(...c.map(a=>a[1])))),hi=Math.min(top.get(i+','+j)??0,...c.map(a=>a[1]));if(hi>lo+1)o.p.push({i,j,lo,hi})}
  for(const w of d.ov||[]){if(w.k!=='p')continue;let e=o.e.find(e=>e.x===(w.a==='x')&&e.i===w.i&&e.j===w.j);if(w.n){if(!e)o.e.push(e={x:w.a==='x',i:w.i,j:w.j,h:[]});if(!e.h.some(h=>near(h,w.h)))e.h=[...e.h,w.h]}else if(e)e.h=e.h.filter(h=>!near(h,w.h))}
  return o}
 /* 벽 하나에 통째로 놓을 것(가새·지지대·사다리)의 자리: 그 높이가 다 들어가는 가장 바깥 벽 */
@@ -528,9 +558,12 @@ function partNote(d){const E=edges(d)||[],t=[...E.filter(e=>!e.ext&&e.z.length).
   ...d.ov.filter(o=>o.k!=='r').map(o=>`${ovAt(o)} ${m(o.h)}${o.h2?'~'+m(o.h2):''} m ${o.k==='h'?'파이프 없음':o.k==='m'?'발판 표시 없음':'안쪽 수평재 '+(o.n?'있음':'없음')}`)];return t.length?['등각 부분: '+t.join(' / ')]:[]}
 /* PC 프로그램은 측면 난간 수를 정면에 적힌 수(보통인 칸은 뺌)로 정함. 그 값과 화면이 다르면 측면 수를 적어 보냄 */
 const sideRails=(d,dk)=>VS(d).filter(v=>v!==F).flatMap(v=>decksOf(d,v)).filter(o=>!dk.some(k=>k.v===o.v&&k.b===o.b&&near(k.h,o.h)&&k.rail!=null)).flatMap(o=>{const ks=d.decks.filter(k=>k.v===F&&near(k.h,o.h)&&k.rail!=null).map(k=>k.rail),n=railsOf(d,o).length;return ks.length&&n&&Math.max(...ks)!==n?[{...o,rail:n}]:[]});
+/* 공기둥이라 맨 위만 보이는 입면 기둥 {v, c, y0}, 수직재 없음으로 안 보이는 기둥 {v, c} */
+const viewPosts=d=>VS(d).flatMap(v=>[...Array(d.bay[v].length+1).keys()].map(c=>({v,c,y0:postLo(d,v,c,Math.max(...[c-1,c].filter(b=>b>=0&&b<d.bay[v].length).map(b=>topOf(d,v,b))))}))),airPosts=d=>viewPosts(d).filter(o=>o.y0>0&&isFinite(o.y0)&&!d.posts.some(p=>p.v===o.v&&p.c===o.c&&p.y0!=null));
+function planNote(d){const g=VS(d).flatMap(v=>(gapB(d,v)||[]).map((x,b)=>x?`${vn(v,d)} ${b+1}번 칸`:'').filter(Boolean)),q=viewPosts(d).filter(o=>o.y0===Infinity).map(o=>`${vn(o.v,d)} 왼쪽에서 ${o.c+1}번째`);return[...(g.length?['비계가 없는 칸: '+g.join(', ')]:[]),...(q.length?['기둥 없음(수직재 없음): '+q.join(', ')]:[])]}
 function toJSON(d){
  const H=HOf(d),group=(a,key,mk)=>{const g=new Map;for(const o of a){const k=key(o);g.has(k)?g.get(k).push(o):g.set(k,[o])}return[...g.values()].map(mk)};
- const bs=a=>a.map(o=>o.b+1).sort((x,y)=>x-y),V=v=>vn(v,d),dk=VS(d).flatMap(v=>d.two?decksOf(d,v):d.decks.filter(k=>k.v===v)).map(k=>{const n=projN(d,k.v,k.b,k.h);return n==null?k:{...k,rail:n}}),rd=rowDk(d);
+ const bs=a=>a.map(o=>o.b+1).sort((x,y)=>x-y),V=v=>vn(v,d),dk=VS(d).flatMap(v=>d.two||v===S&&d.nodeck.length+d.nocell.length&&decksOf(d,S).length<rawDecks(d,S).length?decksOf(d,v):decksOf(d,v).filter(k=>!k.auto)).map(k=>{const n=projN(d,k.v,k.b,k.h);return n==null?k:{...k,rail:n}}),rd=rowDk(d);
  return{
   '만든곳':'폰스케치 '+VER,'설치위치':d.loc.trim(),'원청사':d.owner.trim(),'사용업체':d.user.trim()||d.owner.trim(),
   '담당자':d.man.trim(),'SEC담당자':d.sec.trim(),
@@ -548,18 +581,18 @@ function toJSON(d){
   ...(d.pil.some(o=>!pilOut(d,o))?{'기둥도메_안쪽':d.pil.filter(o=>!pilOut(d,o)).map(o=>({'뷰':V(o.v),'기둥':o.c+1,'쪽':SN[o.side],'아래':o.y0,'위':o.y1,'폭':o.w}))}:{}),
   ...(!d.iso&&d.outs.length?{'지지대':group(d.outs,o=>[o.v,o.side,o.w,o.y1,o.st].join('/'),([o])=>({'뷰':V(o.v),'쪽':SN[o.side],'폭':o.w,'위':o.y1,'버팀':o.st}))}:{}),
   '슬라이딩해치':d.hat.map(o=>({'정면_칸':o.f+1,'측면_칸':o.s+1,'쪽':SN[o.side],...(o.x&&o.x!=='왼쪽'?{'X쪽':o.x}:{}),...(o.dir?{'방향':o.dir==='x'?'가로':'세로'}:{}),...(o.at?{'앞뒤':o.at}:{}),...(o.mx?{'좌우':'중간'}:{})})),
-  '짧은기둥':d.posts.flatMap(o=>[...(o.y1!=null?[{'뷰':V(o.v),'기둥':o.c+1,'위':o.y1}]:[]),...(o.y0!=null?[{'뷰':V(o.v),'기둥':o.c+1,'아래':o.y0}]:[])]),
+  '짧은기둥':d.posts.flatMap(o=>[...(o.y1!=null?[{'뷰':V(o.v),'기둥':o.c+1,'위':o.y1}]:[]),...(o.y0!=null?[{'뷰':V(o.v),'기둥':o.c+1,'아래':o.y0}]:[])]).concat(airPosts(d).map(o=>({'뷰':V(o.v),'기둥':o.c+1,'아래':o.y0}))),
   '바닥띠장_없는칸':group(d.off.filter(o=>near(o.h,botOf(d,o.v,o.b))),o=>o.v,g=>({'뷰':V(g[0].v),'칸':bs(g)})),
   '없는_띠장':group(d.off.filter(o=>!near(o.h,botOf(d,o.v,o.b))),o=>o.v+o.h,g=>({'뷰':V(g[0].v),'칸':bs(g),'높이':[g[0].h]})),
-  '평면_구역':blocks(d),...(d.iso&&(d.bay[F].length>1||d.bay[S].length>1)?{'등각_안쪽선':true}:{}),'평면_없는기둥':d.nopost.map(([i,j])=>[i+1,j+1]),...(d.nomark.length?{'평면_표시없는기둥':d.nomark.map(([i,j])=>[i+1,j+1])}:{}),...(d.air.length?{'평면_공기둥':d.air.map(([i,j])=>[i+1,j+1])}:{}),
+  '평면_구역':blocks(d),...(d.iso&&(d.bay[F].length>1||d.bay[S].length>1)?{'등각_안쪽선':true}:{}),'평면_없는기둥':d.nopost.map(([i,j])=>[i+1,j+1]),...(d.nomark.length?{'평면_표시없는기둥':d.nomark.map(([i,j])=>[i+1,j+1])}:{}),...(d.air.length&&!d.airDot?{'평면_공기둥':d.air.map(([i,j])=>[i+1,j+1])}:{}),
   '평면_발판없는칸':d.nodeck.map(([i,j])=>({'정면_칸':[i+1],'측면_칸':[j+1]})),
   ...(d.iso?{'면':facesJSON(d)}:{}),...(d.iso&&d.ov.length?{'등각_부분고침':d.ov.map(o=>({'종류':{m:'발판표시',r:'난간',p:'안쪽수평재',h:'바깥파이프'}[o.k],'방향':o.a==='x'?'정면쪽':o.a==='y'?'앞뒤':'세로','왼쪽부터':o.i+1,'앞부터':o.j+1,'높이':o.h,...(o.h2?{'위':o.h2}:{}),...('mh'.includes(o.k)?{'지움':true}:o.k==='r'?{'개수':o.n}:o.n?{}:{'지움':true})}))}:{}),
-  '확인필요':[...d.memo.split('\n').map(x=>x.trim()).filter(Boolean),...(d.air.length?['평면 공기둥(속 빈 동그라미) 자리: '+d.air.map(([i,j])=>`정면 ${i+1}번째·앞 ${j+1}번째`).join(', ')]:[]),
+  '확인필요':[...d.memo.split('\n').map(x=>x.trim()).filter(Boolean),...(d.air.length?[(d.airDot?'공기둥(평면에는 보통 검은 점으로) 자리: ':'평면 공기둥(속 빈 동그라미) 자리: ')+d.air.map(([i,j])=>`정면 ${i+1}번째·앞 ${j+1}번째`).join(', ')]:[]),
    ...(a=>a.length?['발판이 더 낮은 구간의 해치 자리: '+a.map(o=>`정면 ${o.f+1}번 칸·측면 ${o.s+1}번 칸 ${SN[o.side]}(발판 ${m(topDeck(d)(o.f,o.s))} m)`).join(', ')]:[])(lowHats(d)),
-   ...(d.iso?partNote(d):[]),
+   ...(d.iso?partNote(d):[]),...planNote(d),
    ...(a=>a.length?['칸 안 기둥도메 자리: '+a.map(o=>`${V(o.v)} 왼쪽에서 ${o.c+1}번 수직재 ${SN[o.side]}(${m(o.y0)}~${m(o.y1)} m, 폭 ${m(o.w)} m)`).join(', ')]:[])(d.pil.filter(o=>!pilOut(d,o)))]};
 }
-function outText(d){return'비계 스케치 '+d.loc.replace(/[{}]/g,'')+'\n'+JSON.stringify(toJSON(d))}
+function outText(d){return'비계 스케치 '+d.loc.replace(/[{}]/g,'')+'\n'+JSON.stringify(toJSON(cutEnds(d)))}
 /* 현장 기준을 넘는 곳 (사용자 2026-12-23). 띠장 = 정면 칸 폭, 장선 = 측면 칸 폭, 난간대 = 맨 위 발판에서 비계 꼭대기까지,
    단 높이 = 맨 위 발판 아래의 가로선 사이, 사다리 = 사다리 하나가 올라가는 높이(발판까지) */
 const LIM={band:1850,joist:1500,lift:2000,rail:1200,lad:3000};
@@ -569,7 +602,7 @@ function limits(d){const o=[],say=(n,lim,a,to)=>{if(a.length)o.push({t:`${n} ${m
  const ks=VS(d).flatMap(v=>decksOf(d,v)),T=ks.length?Math.max(...ks.map(k=>k.h)):Infinity,g=new Map,r=new Map;
  for(const v of VS(d))d.bay[v].forEach((_,b)=>{const a=bayLv(d,v,b);for(let i=1;i<a.length;i++)if(a[i-1]<T-1&&over(a[i]-a[i-1],LIM.lift))g.set(a[i-1]+'_'+a[i],`지면에서 ${m(a[i-1])}~${m(a[i])} m 사이 ${m(a[i]-a[i-1])} m`);
   const top=topOf(d,v,b);if(near(T,Math.max(-1,...ks.filter(k=>k.v===v&&k.b===b).map(k=>k.h)))&&over(top-T,LIM.rail))r.set(top,`발판 위로 ${m(top-T)} m`)});
- say('단 높이가',LIM.lift,[...g.values()],[F,'size']);say('맨 위 난간대 높이가',LIM.rail,[...r.values()],[F,'size']);
+ say('단 높이가',LIM.lift,[...g.values()],[F,'size']);say('최상단 난간대 높이가',LIM.rail,[...r.values()],[F,'size']);
  say('한 번에 올라가는 사다리가',LIM.lad,d.lads.filter(l=>over(l.y1-l.y0,LIM.lad)).map(l=>`${vn(l.v,d)} ${l.b+1}번 칸 ${m(l.y1-l.y0)} m`),[F,'lad']);
  return o}
 /* 보내기 전 확인: bad = PC 가 못 그림 */
@@ -760,21 +793,23 @@ function drawElev(v){
  const xs=cum(bw).map(x=>x+ml),yp=cum(lh),base=mt+yp[yp.length-1];
  const Y=y=>base-along(lv,yp,y),w=xs[n]+mr,hh=base+mb;
  G={v,xs,Y,base,lv,yp,k};
- let s='';const bl=bay.map((_,b)=>bayLv(d,v,b));
+ const gp=gapB(d,v)||[],go=[...bay.keys()].filter(b=>!gp[b]),cx=c=>[c-1,c].some(j=>go.includes(j)),[g0,g9]=liveR(d,v),lb9=b=>b>=g0&&b<g9,x0=xs[g0],x9=xs[g9];
+ let s='';const bl=bay.map((_,b)=>gp[b]?[]:bayLv(d,v,b));
  // 고른 칸·단
  if(sel&&sel.t==='bay')s+=`<rect x="${xs[sel.k[0]]}" y="${mt}" width="${bw[sel.k[0]]}" height="${base-mt}" fill="#ffe08a66"/>`;
  if(sel&&sel.t==='lift')s+=`<rect x="${ml}" y="${Y(lv[sel.k[0]+1])}" width="${xs[n]-ml}" height="${lh[sel.k[0]]}" fill="#ffe08a66"/>`;
- s+=L(ml-exL-26,base+2,xs[n]+exR+20,base+2,'#8a9aa5',lw(3.6));
+ s+=L(x0-exL-26,base+2,x9+exR+20,base+2,'#8a9aa5',lw(3.6));
  // 기둥도메 (파이프 뒤에)
  if(d.pil.some(o=>o.v===v))s+=DOMEP;
- d.pil.forEach((o,i)=>{if(o.v!==v)return;const[x,w]=pilX(o),y=Y(o.y1),z=isSel('pil',i);s+=`<rect x="${x}" y="${y}" width="${w}" height="${Y(o.y0)-y}" fill="${z?'#ffe08a':'#fff'}"/><rect x="${x}" y="${y}" width="${w}" height="${Y(o.y0)-y}" fill="url(#dm)" stroke="${HC.k}" stroke-width="${z?3.4:lw(2.4)}"/>`;
+ d.pil.forEach((o,i)=>{if(o.v!==v||!cx(o.c))return;const[x,w]=pilX(o),y=Y(o.y1),z=isSel('pil',i);s+=`<rect x="${x}" y="${y}" width="${w}" height="${Y(o.y0)-y}" fill="${z?'#ffe08a':'#fff'}"/><rect x="${x}" y="${y}" width="${w}" height="${Y(o.y0)-y}" fill="url(#dm)" stroke="${HC.k}" stroke-width="${z?3.4:lw(2.4)}"/>`;
   tx.push([x+w/2,y,DOME,HC.k,xs[n]+exR+8,0,1])});
  // 기둥
  for(let c=0;c<=n;c++){
-  const adj=[c-1,c].filter(j=>j>=0&&j<n),p=d.posts.find(o=>o.v===v&&o.c===c);
+  const adj=[c-1,c].filter(j=>j>=0&&j<n&&!gp[j]),p=d.posts.find(o=>o.v===v&&o.c===c);if(!adj.length)continue;
   const up=Math.max(0,...d.cl.filter(o=>o.v===v&&o.c===c&&!o.off).map(o=>o.y));
   let y0=Math.min(...adj.map(j=>botOf(d,v,j))),y1=Math.max(up,...adj.map(j=>topOf(d,v,j)));
   if(p){if(p.y0!=null)y0=Math.max(y0,p.y0);if(p.y1!=null)y1=Math.min(y1,p.y1)}
+  y0=Math.max(y0,postLo(d,v,c,y1));if(y0>=y1)continue;
   s+=L(xs[c],Y(y0),xs[c],Y(y1),isSel('post',c)?'#e08a00':'#10202b',isSel('post',c)?6:lw(3.6),'stroke-linecap="round"');
  }
  // 가로선·난간·발판
@@ -785,48 +820,48 @@ function drawElev(v){
   s+=`<rect x="${xs[o.b]+3}" y="${Y(o.h)-lw(4.4)}" width="${bw[o.b]-6}" height="${lw(8.8)}" rx="${lw(2)}" fill="#d35400" ${isSel('deck',o.b,o.h)?'stroke="#10202b" stroke-width="3"':''}/>`;
  }
  // 가새
- d.br.forEach((o,i)=>{if(o.v!==v)return;const a=xs[o.b],b=xs[o.b2+1],p=Y(o.y0),q=Y(o.y1),z=isSel('br',i)?5:lw(3.2);
+ d.br.forEach((o,i)=>{if(o.v!==v||!go.some(b=>b>=o.b&&b<=o.b2))return;const a=xs[o.b],b=xs[o.b2+1],p=Y(o.y0),q=Y(o.y1),z=isSel('br',i)?5:lw(3.2);
   if(o.k!=='\\')s+=L(a,p,b,q,'#1565c0',z);if(o.k!=='/')s+=L(a,q,b,p,'#1565c0',z)});
  // 사다리
- d.lads.forEach((o,i)=>{if(o.v!==v)return;const wl=Math.min(18,bw[o.b]*.3),x=o.side==='R'?xs[o.b+1]-wl-8:xs[o.b]+8,p=Y(o.y0)-3,q=Y(ladTop(d,o)),c='#08734a',z=isSel('lad',i)?4.5:lw(2.8);
+ d.lads.forEach((o,i)=>{if(o.v!==v||gp[o.b])return;const wl=Math.min(18,bw[o.b]*.3),x=o.side==='R'?xs[o.b+1]-wl-8:xs[o.b]+8,p=Y(o.y0)-3,q=Y(ladTop(d,o)),c='#08734a',z=isSel('lad',i)?4.5:lw(2.8);
   s+=L(x,p,x,q,c,z)+L(x+wl,p,x+wl,q,c,z);for(let y=p-8;y>q;y-=11)s+=L(x,y,x+wl,y,c,lw(1.8))});
  // 지지대
- d.outs.forEach((o,i)=>{if(o.v!==v)return;const R=o.side==='R',x=R?xs[n]:xs[0],X=x+(R?1:-1)*Math.max(26,Math.min(48,o.w*k)),q=Y(o.y1),z=isSel('out',i)?6:lw(3.8);
+ d.outs.forEach((o,i)=>{if(o.v!==v)return;const R=o.side==='R',x=R?x9:x0,X=x+(R?1:-1)*Math.max(26,Math.min(48,o.w*k)),q=Y(o.y1),z=isSel('out',i)?6:lw(3.8);
   s+=L(x,q,X,base,HC.s,z,'stroke-linecap="round"');for(const y of o.st)s+=L(x,Y(y),x+(X-x)*(Y(y)-q)/(base-q),Y(y),HC.s,isSel('out',i)?4.4:lw(2.6))});
  // 빔클램프
- d.cl.forEach((o,i)=>{if(o.v!==v)return;const x=clX(o),y=Y(o.y),out=x<xs[0]||x>xs[n];
+ d.cl.forEach((o,i)=>{if(o.v!==v||!cx(o.c))return;const x=clX(o),y=Y(o.y),out=x<xs[0]||x>xs[n];
   if(out)s+=L(xs[o.c],y,x,y,'#10202b',lw(3.2));
   s+=`<circle cx="${x}" cy="${y}" r="${isSel('cl',i)?11:8}" fill="${HC.c}" ${isSel('cl',i)?'stroke="#ffe08a" stroke-width="4"':''}/>`;
   if(o.txt)tx.push([x,y,o.txt,HC.c,xs[n]+exR+8,8])});
  tx.sort((a,b)=>b[0]-a[0]).forEach(a=>lb+=lead(LB,...a));s+=lb;
  // 바닥에서 잰 높이
- lv.forEach((y,i)=>{if(i&&!(PIC&&lv.slice(i+1).some(z=>Y(y)-Y(z)<17&&z===lv[lv.length-1]||z===lv[i+1]&&Y(y)-Y(z)<17)))s+=T(ml-exL-26,Y(y),m(y),PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="13" fill="#4d606d"')});
+ lv.forEach((y,i)=>{if(i&&!(PIC&&lv.slice(i+1).some(z=>Y(y)-Y(z)<17&&z===lv[lv.length-1]||z===lv[i+1]&&Y(y)-Y(z)<17)))s+=T(x0-exL-26,Y(y),m(y),PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="13" fill="#4d606d"')});
  // 누르는 자리
- if(tool==='size')bay.forEach((_,b)=>s+=hit('bay|'+b,xs[b],mt,bw[b],base-mt));
- if(tool==='deck')bay.forEach((_,b)=>deckYs(v,b).forEach(y=>{const on=dk.some(o=>o.b===b&&near(o.h,y));
+ if(tool==='size')bay.forEach((_,b)=>!lb9(b)?0:s+=hit('bay|'+b,xs[b],mt,bw[b],base-mt));
+ if(tool==='deck')go.forEach(b=>deckYs(v,b).forEach(y=>{const on=dk.some(o=>o.b===b&&near(o.h,y));
   s+=hit(`deck|${b}|${y}`,xs[b]+4,Y(y)-(on?23:13),bw[b]-8,on?46:26,on?undefined:GHOST);if(!on)s+=hit(`deck|${b}|${y}`,xs[b],Y(y)-26,bw[b],52)}));
- if(tool==='lad'||tool==='br')bay.forEach((_,b)=>d.lift.forEach((_,i)=>{const y0=lv[i],y1=lv[i+1];if(y0<botOf(d,v,b)-1&&tool==='lad'||y1>topOf(d,v,b)+1)return;
+ if(tool==='lad'||tool==='br')go.forEach(b=>d.lift.forEach((_,i)=>{const y0=lv[i],y1=lv[i+1];if(y0<botOf(d,v,b)-1&&tool==='lad'||y1>topOf(d,v,b)+1)return;
   s+=hit(`${tool}|${b}|${i}`,xs[b],Y(y1),bw[b],lh[i])+hit(`${tool}|${b}|${i}`,xs[b]+5,Y(y1)+5,bw[b]-10,lh[i]-10,GHOST)}));
- if(cT||tool==='post')xs.forEach((x,c)=>s+=hit(`${cT?'cl':tool}|${c}`,x-Math.min(20,Math.min(...bw)/2),cT?0:mt,Math.min(40,Math.min(...bw)),base-(cT?0:mt),GHOST));
+ if(cT||tool==='post')xs.forEach((x,c)=>!cx(c)?0:s+=hit(`${cT?'cl':tool}|${c}`,x-Math.min(20,Math.min(...bw)/2),cT?0:mt,Math.min(40,Math.min(...bw)),base-(cT?0:mt),GHOST));
  // 기둥도메 자리: 칸의 왼쪽 절반은 왼쪽 수직재 옆, 오른쪽 절반은 오른쪽 수직재 옆, 비계 밖은 바깥 수직재 옆
- if(pT){bay.forEach((_,b)=>[1,0].forEach(R=>{const w=bw[b]/2;s+=hit(`pil|${b+1-R}|${R}`,xs[b]+(R?0:w),0,w,base+20)+hit(`pil|${b+1-R}|${R}`,xs[b]+(R?4:w+2),mt+4,w-6,base-mt-8,GHOST)}));
+ if(pT){go.forEach(b=>[1,0].forEach(R=>{const w=bw[b]/2;s+=hit(`pil|${b+1-R}|${R}`,xs[b]+(R?0:w),0,w,base+20)+hit(`pil|${b+1-R}|${R}`,xs[b]+(R?4:w+2),mt+4,w-6,base-mt-8,GHOST)}));
   [0,1].forEach(R=>{const c=R?n:0,x=xs[c];if(!d.pil.some(o=>o.v===v&&o.c===c&&o.side===(R?'R':'L')))s+=hit(`pil|${c}|${R}`,R?x+8:x-exL+4,mt,exL-12,base-mt,GHOST)+T(x+(R?31:-29),(mt+base)/2,'＋','font-size="24" fill="#0b4f8a"');s+=hit(`pil|${c}|${R}`,R?x+4:x-exL,0,exL-4,base+20)});
   d.pil.forEach((o,i)=>{if(o.v===v){const[x,w]=pilX(o),p=Math.max(0,(30-w)/2);s+=hit('pilsel|'+i,x-p,Y(o.y1)-6,w+2*p,Y(o.y0)-Y(o.y1)+16)}})}
  // 비계 밖: 파이프를 이어서 끝에 빔클램프 / 지지대 자리
  if(cT)[0,1].forEach(R=>{const x=R?xs[n]:xs[0],g=R?1:-1,X=x+g*Math.max(24,Math.min(44,350*k));bl[R?n-1:0].forEach(y=>{if(!y||d.cl.some(o=>o.v===v&&(R?o.off>0&&o.c===n:o.off<0&&!o.c)&&near(o.y,y)))return;
    s+=L(x,Y(y),X-g*9,Y(y),'#0b4f8a',1.6,'stroke-dasharray="4 4"')+`<circle cx="${X}" cy="${Y(y)}" r="9" fill="#fff" stroke="#0b4f8a" stroke-width="1.4"/>`+T(X,Y(y),'＋','font-size="13" fill="#0b4f8a"')});
   s+=hit('clx|'+R,R?x+20:x-exL,0,exL-20,base)});
- if(tool==='out')[0,1].forEach(R=>{const x=R?xs[n]:xs[0],y=Y(topOf(d,v,R?n-1:0)),on=d.outs.some(o=>o.v===v&&o.side===(R?'R':'L'));
+ if(tool==='out')[0,1].forEach(R=>{const x=R?x9:x0,y=Y(topOf(d,v,R?g9-1:g0)),on=d.outs.some(o=>o.v===v&&o.side===(R?'R':'L'));
   if(!on)s+=hit('out|'+R,R?x+8:x-exL+4,y,exL-12,base-y,GHOST)+T(x+(R?31:-29),(y+base)/2,'＋','font-size="24" fill="#0b4f8a"');s+=hit('out|'+R,R?x-20:x-exL,0,exL+20,base+22)});
  if(cT)d.cl.forEach((o,i)=>{if(o.v===v)s+=hit('clsel|'+i,clX(o)-20,Y(o.y)-20,40,40)});
- if(tool==='off')bay.forEach((_,b)=>[...new Set([...bl[b],...d.off.filter(o=>o.v===v&&o.b===b).map(o=>o.h)])].forEach(y=>{
+ if(tool==='off')go.forEach(b=>[...new Set([...bl[b],...d.off.filter(o=>o.v===v&&o.b===b).map(o=>o.h)])].forEach(y=>{
   if(near(y,topOf(d,v,b)))return;const gone=!bl[b].some(q=>near(q,y));
   s+=hit(`off|${b}|${y}`,xs[b]+4,Y(y)-13,bw[b]-8,26,gone?'fill="#c0153018" stroke="#c01530" stroke-width="1.5" stroke-dasharray="4 4" rx="8"':GHOST)+hit(`off|${b}|${y}`,xs[b],Y(y)-23,bw[b],46)}));
  // 폭·높이 숫자는 그림을 옆으로 밀어도 늘 화면 끝에 보이게 (stick)
  s+=`<g id="gB"><rect x="0" y="${base+5}" width="${w}" height="${mb}" fill="#ffffffe6"/>`;
- if(PIC)s+=picWid(xs.map(x=>[x,base]),bay,41,8,w);else bay.forEach((q,b)=>s+=label('bay|'+b,xs[b],base+5,bw[b],44,m(q),isSel('bay',b)));
- s+=`</g><g id="gR"><rect ${PIC?'display="none"':''} x="${xs[n]+exR+10}" y="0" width="${mr}" height="${hh}" fill="#ffffffe6"/>`;
- if(PIC)s+=picHgt(lv.map(Y),d.lift,xs[n]+exR,xs[n]+exR+24,hh);else d.lift.forEach((q,i)=>s+=label('lift|'+i,xs[n]+exR+12,Y(lv[i+1])+(lh[i]-44)/2,52,44,m(q),isSel('lift',i)));s+='</g>';
+ if(PIC)s+=picWid(xs.map(x=>[x,base]),bay,41,8,w);else bay.forEach((q,b)=>!lb9(b)?0:s+=label('bay|'+b,xs[b],base+5,bw[b],44,m(q),isSel('bay',b)));
+ s+=`</g><g id="gR" data-e="${xs[n]-x9}"><rect ${PIC?'display="none"':''} x="${x9+exR+10}" y="0" width="${mr+xs[n]-x9}" height="${hh}" fill="#ffffffe6"/>`;
+ if(PIC)s+=picHgt(lv.map(Y),d.lift,xs[n]+exR,xs[n]+exR+24,hh);else d.lift.forEach((q,i)=>s+=label('lift|'+i,x9+exR+12,Y(lv[i+1])+(lh[i]-44)/2,52,44,m(q),isSel('lift',i)));s+='</g>';
  paint(w,hh,s);
 }
 const clX=o=>{const{xs}=G,n=xs.length-1;if(!o.off)return xs[o.c];
@@ -864,16 +899,18 @@ function drawPlan(){
   const live=[[i-1,j-1],[i,j-1],[i-1,j],[i,j]].some(([a,b])=>a>=0&&b>=0&&a<nf&&b<ns&&!has(d.nocell,a,b));if(!live)continue;
   if(isSel('np',i,j))s+=`<circle cx="${xs[i]}" cy="${Y(j)}" r="14" fill="#ffd34d" stroke="#10202b" stroke-width="1.5"/>`;
   // 수직재 없음: 그릴 때만 작은 회색 ×, 사진과 도면에는 선만. 공기둥: 속이 빈 검은 동그라미 (사용자 2026-12-23)
-  s+=has(d.nopost,i,j)?T(xs[i],Y(j),'×','font-size="24" font-weight="700" fill="#c01530"'):has(d.nomark,i,j)?PIC?'':T(xs[i],Y(j),'×','font-size="22" font-weight="700" fill="#4d606d" stroke="#fff" stroke-width="4" paint-order="stroke"'):has(d.air,i,j)?`<circle cx="${xs[i]}" cy="${Y(j)}" r="7" fill="none" stroke="#10202b" stroke-width="${lw(3.2)}"/>`:`<circle cx="${xs[i]}" cy="${Y(j)}" r="${PIC?Math.min(5,lw(8)):5}" fill="#10202b"/>`}
+  s+=has(d.nopost,i,j)?T(xs[i],Y(j),'×','font-size="24" font-weight="700" fill="#c01530"'):has(d.nomark,i,j)?PIC?'':T(xs[i],Y(j),'×','font-size="22" font-weight="700" fill="#4d606d" stroke="#fff" stroke-width="4" paint-order="stroke"'):has(d.air,i,j)&&!d.airDot?`<circle cx="${xs[i]}" cy="${Y(j)}" r="7" fill="none" stroke="#10202b" stroke-width="${lw(3.2)}"/>`:`<circle cx="${xs[i]}" cy="${Y(j)}" r="${PIC?Math.min(5,lw(8)):5}" fill="#10202b"/>`}
  if(tool==='hat')d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),g=Math.max(0,(40-Math.min(w,hh))/2);s+=hit('hatsel|'+q,x-g,y-g,w+2*g,hh+2*g)});
  if(tool==='nopost'||tool==='size')for(let i=0;i<=nf;i++)for(let j=0;j<=ns;j++)if([[i-1,j-1],[i,j-1],[i-1,j],[i,j]].some(([a,b])=>a>=0&&b>=0&&a<nf&&b<ns&&!has(d.nocell,a,b)))s+=hit(`nopost|${i}|${j}`,xs[i]-22,Y(j)-22,44,44,tool==='size'?undefined:GHOST);
  // [해치] 단추를 안 골라도 해치를 바로 눌러 고침 (사용자 2026-12-24). 기둥지점 자리는 비켜서, 얇으면 가까운 기둥 줄의 반대쪽으로 넓힘
  if(tool==='nopost'||tool==='size')d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),X=w>=hh,c=X?y+hh/2:x+w/2,e=Math.max(0,34-Math.min(w,hh)),i=Math.min(16,Math.max(w,hh)*.25),g=(X?yy.map((_,j)=>Y(j)):xs).reduce((a,b)=>Math.abs(b-c)<Math.abs(a-c)?b:a),b=g>c?e:0;
   s+=X?hit('hatsel|'+q,x+i,y-b,w-2*i,hh+e):hit('hatsel|'+q,x-b,y+i,w+e,hh-2*i)});
- s+=`<g id="gB"><rect x="0" y="${base+8}" width="${xs[nf]+mr}" height="${mb}" fill="#ffffffe6"/>`;
- if(PIC)s+=picWid(xs.map(x=>[x,base]),fb,45,11,xs[nf]+mr);else fb.forEach((q,b)=>s+=label('bay|'+b,xs[b],base+8,bw[b],44,m(q),isSel('bay',b)));
- s+=T((xs[0]+xs[nf])/2,base+64+28*rw,'▲ 정면 쪽',PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="14" fill="#4d606d"')+`</g><g id="gR"><rect ${PIC?'display="none"':''} x="${xs[nf]+(sel&&sel.t==='np'?16:10)}" y="0" width="${mr}" height="${base+mb}" fill="#ffffffe6"/>`;
- if(PIC)s+=picHgt(yy.map((_,j)=>Y(j)),sb,xs[nf]+4,xs[nf]+28,base+30,'칸');else sb.forEach((q,b)=>s+=label('sbay|'+b,xs[nf]+12,Y(b+1)+(bh[b]-44)/2,56,44,m(q),isSel('sbay',b)));
+ // 끝 칸이 빠졌으면 치수를 남은 칸 바로 옆에. [없는 칸]을 고르는 동안에는 빈 자리를 눌러야 해서 제자리에
+ const[i0,i1]=tool==='nocell'?[0,nf]:liveR(d,F),[j0,j1]=tool==='nocell'||!sideOk(d)?[0,ns]:liveR(d,S),eR=xs[nf]-xs[i1],eB=yy[j0],bz=base-eB;
+ s+=`<g id="gB" data-e="${eB}"><rect x="0" y="${bz+8}" width="${xs[nf]+mr}" height="${mb+eB}" fill="#ffffffe6"/>`;
+ if(PIC)s+=picWid(xs.map(x=>[x,base]),fb,45,11,xs[nf]+mr);else fb.forEach((q,b)=>b<i0||b>=i1?0:s+=label('bay|'+b,xs[b],bz+8,bw[b],44,m(q),isSel('bay',b)));
+ s+=T((xs[i0]+xs[i1])/2,bz+64+28*rw,'▲ 정면 쪽',PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="14" fill="#4d606d"')+`</g><g id="gR" data-e="${eR}"><rect ${PIC?'display="none"':''} x="${xs[i1]+(sel&&sel.t==='np'?16:10)}" y="0" width="${mr+eR}" height="${base+mb}" fill="#ffffffe6"/>`;
+ if(PIC)s+=picHgt(yy.map((_,j)=>Y(j)),sb,xs[nf]+4,xs[nf]+28,base+30,'칸');else sb.forEach((q,b)=>b<j0||b>=j1?0:s+=label('sbay|'+b,xs[i1]+12,Y(b+1)+(bh[b]-44)/2,56,44,m(q),isSel('sbay',b)));
  s+='</g>';
  paint(xs[nf]+mr,base+mb,s);
 }
@@ -881,8 +918,8 @@ let PIC=null;const sheet=()=>PIC||$('#paper');
 function paint(w,hh,s){if(PIC){PIC.innerHTML=`<svg width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}">${s}</svg>`;return}const p=$('#paper'),x=p.scrollLeft,y=p.scrollTop;
  p.innerHTML=`<svg width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}" font-family="inherit">${s}</svg>`;p.scrollLeft=x;p.scrollTop=y;stick()}
 function stick(){const p=$('#paper'),v=p.firstElementChild;if(!v||!$('#gR'))return;
- $('#gR').setAttribute('transform',`translate(${Math.min(0,p.scrollLeft+p.clientWidth-v.width.baseVal.value)} 0)`);
- $('#gB').setAttribute('transform',`translate(0 ${Math.min(0,p.scrollTop+p.clientHeight-cov-v.height.baseVal.value)})`)}
+ $('#gR').setAttribute('transform',`translate(${Math.min(0,p.scrollLeft+p.clientWidth-v.width.baseVal.value+(+$('#gR').dataset.e||0))} 0)`);
+ $('#gB').setAttribute('transform',`translate(0 ${Math.min(0,p.scrollTop+p.clientHeight-cov-v.height.baseVal.value+(+$('#gB').dataset.e||0))})`)}
 $('#paper').onscroll=stick;
 
 /* ---------------------------------------------------------------- 누르기 */
@@ -897,6 +934,8 @@ const pick=(t,...k)=>{sel={t,k};draw();inspect()};
 const TAP={
  bay:b=>pick('bay',b),sbay:b=>pick('sbay',b),lift:i=>pick('lift',i),
  deck(b,y){const v=tab;
+  // 평면에서 [발판 없음]으로 비운 칸: 누르면 그 칸의 발판을 다시 깖
+  if(d.nodeck.length&&!decksOf(d,v).some(o=>o.b===b&&near(o.h,y))){const q=v===F?0:1,k=v===LS?d.bay[S].length-1-b:b;if(d.nodeck.some(p=>p[q]===k)){sel=null;const had=rawDecks(d,v).some(o=>o.b===b&&near(o.h,y));commit(()=>{d.nodeck=d.nodeck.filter(p=>p[q]!==k);if(!had)d.decks.push({v,b,h:y,rail:null})});return toast('평면의 [발판 없음]도 풀었어요.')}}
   if(d.decks.some(o=>o.v===v&&o.b===b&&near(o.h,y)))return pick('deck',b,y);
   const auto=decksOf(d,v).filter(o=>o.auto&&near(o.h,y));sel={t:'deck',k:[b,y]};
   commit(()=>{auto.forEach(o=>d.decks.push({v,b:o.b,h:o.h,rail:o.rail}));if(!auto.some(o=>o.b===b))d.decks.push({v,b,h:y,rail:null})});
@@ -939,7 +978,9 @@ const TAP={
  nocell(i,j){flip('nocell',i,j)},nodeck(i,j){flip('nodeck',i,j)},nopost(i,j){pick('np',i,j)}
 };
 function flip(k,i,j){commit(()=>{d[k]=has(d[k],i,j)?d[k].filter(p=>p[0]!==i||p[1]!==j):[...d[k],[i,j]];
- if(k==='nocell')d.hat=d.hat.filter(o=>!has(d.nocell,o.f,o.s))})}
+
+ // 빠진 칸의 해치, 통째로 빈 칸의 사다리도 같이 빠짐
+ if(k==='nocell'||k==='nodeck')d.hat=d.hat.filter(o=>!has(d[k],o.f,o.s));if(k==='nocell')d.lads=d.lads.filter(o=>!(gapB(d,o.v)||[])[o.b])})}
 
 /* ---------------------------------------------------------------- 고른 것 고치기 */
 function inspect(){const e=$('#insp');if(sel&&!INSP[sel.t](...sel.k))sel=null;e.replaceChildren(...(sel?INSP[sel.t](...sel.k)||[]:isHand()?handInfo():[tool==='lad'?ladRow():tool==='dome'&&tab!=='평면'?domePick():null,h('p',{},tool==='dome'&&tab!=='평면'?domeHint():tab==='평면'&&tool==='size'?'폭 숫자, 해치, 기둥지점을 누르면 고칠 수 있어요.':HINT[tool])].filter(Boolean)));e.scrollTop=0;sheetFit()}
@@ -997,7 +1038,7 @@ const INSP={
  bay:b=>bayInsp(isE(tab)?tab:F,b,'bay'),sbay:b=>bayInsp(S,b,'sbay'),
  lift(i){const n=d.lift.length,lv=lvOf(d);
   const next=()=>{if(i<n-1){pick('lift',i+1);$('#l'+(i+1)).focus()}else document.activeElement.blur()};
-  return[ttl(`아래에서 ${i+1}번째 단`+(i===n-1?' (맨 위 난간)':''),n>1?()=>{sel=null;commit(()=>delLift(d,i))}:null),
+  return[ttl(`아래에서 ${i+1}번째 단`+(i===n-1?' (최상단 난간)':''),n>1?()=>{sel=null;commit(()=>delLift(d,i))}:null),
    row('높이',num('l'+i,d.lift[i],100,20000,x=>commit(()=>setLift(d,i,x),1),next),btn('↓ 단 추가',()=>commit(()=>addLift(d,i,d.lift[i]))),btn('단 추가 ↑',()=>{sel={t:'lift',k:[i+1]};commit(()=>addLift(d,i+1,d.lift[i]))})),
    h('p',{},`지면에서 ${m(lv[i])} ~ ${m(lv[i+1])} m. 정면과 측면이 같이 바뀌어요.`)]},
  deck(b,y){const o=d.decks.find(o=>o.v===tab&&o.b===b&&near(o.h,y));if(!o)return null;
@@ -1195,14 +1236,14 @@ function derive(d){
 function toHand(d0){
  const d=mirL(d0),hd=newHand(d.two),old=d.hand,sf=d.sf||'오른쪽',H=HOf(d),zl=lvOf(d),og=old?rulers(old).map(r=>r.gap):[];
  if(old){hd.o={...old.o};hd.iso=old.iso;hd.link={...old.link}}else{hd.iso=d.iso;for(const f in d.fown||{})hd.link[AX[f]]=false}
- const lay=(mm,w,g)=>{let a=0;const o=[0];mm.forEach((v,i)=>{a+=v;const c=Math.max(o[i]+1,Math.round(a/CELL)),q=g&&g[i];
+ const lay=(mm,w,g,k=0)=>{let a=0;const o=[0];mm.forEach((v,i)=>{a+=v;const c=Math.max(o[i]+1,Math.round(a/CELL)),q=g&&g[i+k];
   if(!(q&&!q.typed&&q.mm===v&&v===(c-o[i])*CELL))w[o[i]+'_'+c]=v;o.push(c)});return o};
  const back=(mm,ce,y)=>{const i=mm.findIndex(q=>near(q,y));if(i>=0)return ce[i];const n=mm.length-1,r=v=>Math.round(v*100)/100;
   if(y<mm[0])return r(ce[0]+(y-mm[0])/CELL);if(y>mm[n])return r(ce[n]+(y-mm[n])/CELL);let k=0;while(mm[k+1]<y)k++;return r(ce[k]+(y-mm[k])*(ce[k+1]-ce[k])/(mm[k+1]-mm[k]))};
  const zc=lay(d.lift,hd.w.z,og[2]),ZC=y=>back(zl,zc,y),ex=(...ys)=>{const e={};ys.forEach((y,i)=>{if(!zl.some(q=>near(q,y)))e['y'+i]=y});return Object.keys(e).length?{e}:{}};
  VS(d).forEach((v,ai)=>{if(v===LS)ai=3;
   const vf=v===F?'앞':v===LS?'왼쪽':sf,own=(d.fs||[]).filter(f=>ax(hd,f)===v&&f!==vf),cums=[cum(d.bay[v]),...own.filter(f=>d.fown[f]).map(f=>cum(d.fown[f].bay))];
-  const U=srt(cums.flat()).filter((q,i,a)=>!i||q-a[i-1]>=1),uc=lay(U.slice(1).map((q,i)=>q-U[i]),hd.w[v],og[ai]),XC=q=>back(U,uc,q);
+  const U=srt(cums.flat()).filter((q,i,a)=>!i||q-a[i-1]>=1),uc=lay(U.slice(1).map((q,i)=>q-U[i]),hd.w[v],og[ai],d0.cut?d0.cut[v]:0),XC=q=>back(U,uc,q);
   const brs=(out,xs,a)=>a.forEach(o=>{const l=k=>{const[p,q]=k==='/'?[o.y0,o.y1]:[o.y1,o.y0];out.push({t:'p',x0:xs[o.b],x1:xs[o.b2+1],z0:ZC(p),z1:ZC(q),...ex(p,q)})};if(o.k!=='\\')l('/');if(o.k!=='/')l('\\')});
   const runs=(n,on,put)=>{for(let b=0;b<n;b++)if(on(b)){let e=b;while(e+1<n&&on(e+1)&&put.same(b,e+1))e++;put(b,e);b=e}};
   const n=d.bay[v].length,xs=cums[0].map(XC),out=hd.pg[vf],bl=d.bay[v].map((_,b)=>bayLv(d,v,b));
@@ -1259,10 +1300,11 @@ function handDecks(hd,f){
  const Ls=seen(hd,f),P=postsIn(hd,f),r=rulers(hd)[2],zs=r.ps,mm=cumW(zs,r.w),Z=q=>conv(zs,mm,q),v=AX[f],own=new Set(hd.pg[f].filter(l=>l.t==='d').map(l=>l.z0)),fz=new Map,out=[];
  const inv=y=>{let k=0;while(k<mm.length-2&&mm[k+1]<y)k++;return zs[k]+(y-mm[k])*(zs[k+1]-zs[k])/(mm[k+1]-mm[k])};
  if(v===S){const a=handDecks(hd,'앞');for(const l of hd.pg['앞'])if(l.t==='d'&&!own.has(l.z0))fz.set(l.z0,endN(a.filter(o=>o.z===l.z0)))}
+ const vz=hd===d?.hand&&!d.raw&&!d.hOld&&!(d.hErr&&d.hErr.length)&&d.nocell.length+d.nodeck.length&&P.length-1===d.bay[v].length?deckVis(d):null;
  for(let b=0;b<P.length-1;b++){const q=(P[b]+P[b+1])/2,on=z=>Ls.find(l=>l.t==='d'&&l.x0<q&&l.x1>q&&l.z0===z);
   const lv=zs.filter(z=>on(z)||Ls.some(l=>isP(l)&&isH(l)&&l.x0<q&&l.x1>q&&l.z0===z)),top=lv[lv.length-1];
   for(const z of zs){const l=on(z),auto=!l&&fz.has(z)&&z>=lv[0]&&z<top;if(!l&&!auto||z<=0||z>=top)continue;
-   const n=l?l.n??null:fz.get(z)??null,nx=lv.find(t=>t>z);const pn=hd===d?.hand&&!(d.hErr&&d.hErr.length)&&!d.raw?projN(d,f==='왼쪽'&&hd.two?LS:v,f==='왼쪽'&&hd.two?P.length-2-b:b,Z(z)):null,rl=railH(Z(z),Z(nx),nx===top,pn??n);
+   if(vz&&!vz(v===F,b,Z(z)))continue;const n=l?l.n??null:fz.get(z)??null,nx=lv.find(t=>t>z);const pn=hd===d?.hand&&!(d.hErr&&d.hErr.length)&&!d.raw?projN(d,f==='왼쪽'&&hd.two?LS:v,f==='왼쪽'&&hd.two?P.length-2-b:b,Z(z)):null,rl=railH(Z(z),Z(nx),nx===top,pn??n);
    out.push({b,z,nx,x0:P[b],x1:P[b+1],n,auto,rails:rl.map(inv),lt:inv(ladEnd(Z(z),Z(nx),rl)),lm:inv(ladEnd(Z(z),Z(nx),rl,true))})}}
  return out}
 /* 화면의 사다리는 발판을 지나 상부난간까지 (값은 발판 높이 그대로) */
@@ -1386,7 +1428,25 @@ function hatIso(hd){if(tab!=='등각'||!d||d.raw||d.hErr&&d.hErr.length||!d.hat.
 /* 사다리 선의 등각 자리. 해치가 가로면 x 가, 세로면 y 가 해치 끝. 정면·측면 어느 그림의 선이든 */
 function ladIso(f,l){if(!HL||!HL.length)return null;const v=ax(d.hand,f),P=postsIn(d.hand,f),b=P.findIndex((q,i)=>l.x0>q&&l.x0<P[i+1]);if(b<0)return null;const R=l.x0>(P[b]+P[b+1])/2,n=P.length-2,q=v===LS?[n-b,R?'L':'R']:[b,R?'R':'L'];
  const h=HL.find(h=>h.l.v===v&&h.l.b===q[0]&&h.l.side===q[1]&&(h.l.f||'')===(l.f||'')&&Math.abs(h.z0-l.z0)<.02&&Math.abs(h.z1-l.z1)<.02);if(!h)return null;const X=h.dir==='x',fr=v===F;return fr===X?{x:h.x,at:h.at}:{x:h.at,at:h.x}}
-function pieces(f,l,v=l){if(l.t==='l'){const q=ladIso(f,l);if(q)return[{...v,x0:q.x,x1:q.x,at:q.at}];if(l.f&&l.f!==f)return[{...v,at:plane0(d.hand,l.f)}]}const a=pieces0(f,l,v);if(!HS||!isP(l)||isD(l))return a;const w=isV(l),[A,B]=w?['z0','z1']:['x0','x1'];
+/* 평면에서 빠진 칸·발판·기둥을 손그림과 등각에서도 뺌. 다 빠지면 no 표시 하나 (자리는 알 수 있게) */
+let HG=null;
+function maskOf(hd){if(!d||hd!==d.hand||d.raw||d.hErr&&d.hErr.length||!(d.nocell.length+d.nodeck.length+d.nomark.length+d.air.length))return null;
+ const X=postsIn(hd,'앞'),Y=postsIn(hd,sideOf(hd)),r=rulers(hd)[2],mm=cumW(r.ps,r.w),o={X,Y,Z1:z=>conv(r.ps,mm,z),vis:d.nocell.length+d.nodeck.length?deckVis(d):null,f:{}};if(X.length!==d.bay[F].length+1||Y.length!==d.bay[S].length+1)return null;
+ for(const f of FACES){const fr=AX[f]===F,P=postsIn(hd,f),n=d.bay[fr?F:S].length;if(!hd.pg[f].length||d.fown[f]||P.length!==n+1)continue;const g=gapRow(d,fr);o.f[f]={fr,P,g,gone:c=>!!g&&[c-1,c].every(b=>b<0||b>=n||g[b])}}
+ return o}
+const ptTop=(i,j)=>Math.max(0,...[[i-1,j-1],[i,j-1],[i-1,j],[i,j]].filter(([a,b])=>a>=0&&b>=0&&a<d.bay[F].length&&b<d.bay[S].length&&!has(d.nocell,a,b)).map(([a,b])=>Math.min(topOf(d,F,a),topOf(d,S,b))));
+function maskG(m,f,g){const q=m.f[f];if(!q)return[g];const{P,g:gap,fr}=q,n=P.length-1,bay=x=>Math.max(0,Math.min(n-1,P.findIndex((p,i)=>i<n&&x<P[i+1])<0?n-1:P.findIndex((p,i)=>i<n&&x<P[i+1]))),post=x=>P.reduce((a,p,i)=>Math.abs(p-x)<Math.abs(P[a]-x)?i:a,0);
+ if(isP(g)&&isV(g)){const c=P.indexOf(g.x0);if(c<0)return[g];if(q.gone(c))return[];if(!d.nomark.length&&!d.air.length)return[g];
+  let lo;if(tab==='등각'){const O=fr?m.Y:m.X,at=g.at??plane0(d.hand,f),k=O.reduce((a,p,i)=>Math.abs(p-at)<Math.abs(O[a]-at)?i:a,0),[i,j]=fr?[c,k]:[k,c];lo=ptLo(d,i,j,ptTop(i,j))}
+  else lo=postLo(d,fr?F:f==='왼쪽'&&d.two?LS:S,f==='왼쪽'&&d.two?n-c:c,m.Z1(Math.max(g.z0,g.z1)));
+  if(lo<0)return[g];if(lo===Infinity)return[];const z=cellZ(d.hand,lo);return g.z1<=z+.01?[]:[{...g,z0:Math.max(g.z0,z)}]}
+ const dk=g.t==='d'||g.t==='r'&&g.dz!=null;if(!gap&&!(dk&&m.vis))return[g];
+ if(isP(g)&&isH(g)||g.t==='d'||g.t==='r'){const h=dk?m.Z1(g.t==='d'?g.dz??g.z0:g.dz):0,cut=srt([g.x0,...P.filter(p=>p>g.x0&&p<g.x1),g.x1]),out=[];
+  cut.slice(1).forEach((b,i)=>{const a=cut[i],k=bay((a+b)/2);if(gap&&gap[k]||dk&&m.vis&&!m.vis(fr,k,h))return;const p=out[out.length-1];p&&p.x1===a?p.x1=b:out.push({...g,x0:a,x1:b})});return out}
+ if(g.t==='l'||isD(g))return gap&&gap[bay((g.x0+g.x1)/2)]?[]:[g];
+ return q.gone(post(g.x0))?[]:[g]}
+function pieces(f,l,v=l){const a=piecesA(f,l,v);if(!HG)return a;const b=a.flatMap(g=>l.t==='l'&&!(HG.f[f]&&HG.f[f].g)?[g]:maskG(HG,f,g));return b.length?b:[{...(a[0]||v),no:1}]}
+function piecesA(f,l,v){if(l.t==='l'){const q=ladIso(f,l);if(q)return[{...v,x0:q.x,x1:q.x,at:q.at}];if(l.f&&l.f!==f)return[{...v,at:plane0(d.hand,l.f)}]}const a=pieces0(f,l,v);if(!HS||!isP(l)||isD(l))return a;const w=isV(l),[A,B]=w?['z0','z1']:['x0','x1'];
  return a.flatMap(g=>{const at=g.at??HS.D[f];let q=[[g[A],g[B]]];for(const h of HS[AX[f]])if(!!h.v===w&&Math.abs(h.c-(w?g.x0:g.z0))<.02&&Math.abs(h.at-at)<.02)q=q.flatMap(([a,b])=>h.b<=a+.01||h.a>=b-.01?[[a,b]]:[[a,h.a],[h.b,b]].filter(([x,y])=>y-x>.01));return q.map(([a,b])=>({...g,[A]:a,[B]:b}))})}
 function pieces0(f,l,v){const K=HU&&HU[f];if(!K||!K.length)return[v];const e=.02,has1=(s,z)=>s.dk.some(q=>Math.abs(q-z)<e),n=Math.max(...K.map(s=>s.b)),mid=(l.x0+l.x1)/2;
  const near1=x=>{const a=K.filter(s=>x>=s.x0-e&&x<=s.x1+e);return a.length?a:K.filter(s=>s.b===(x<Math.min(...K.map(s=>s.x0))+e?0:n))},one=(a,lo,hi,ok)=>({...v,at:(a.find(s=>s.A<=lo+e&&s.B>=hi-e&&(!ok||ok(s)))||a.find(s=>s.A<=lo+e&&s.B>=hi-e)||a[0]||K[0]).at});
@@ -1402,7 +1462,7 @@ function pieces0(f,l,v){const K=HU&&HU[f];if(!K||!K.length)return[v];const e=.02
   const done=new Set;for(const s of vis1){const t=l.t==='d'&&!vis1.some(o=>o.at===s.at&&has1(o,z))?'p':l.t;if(!done.has(s.at)){done.add(s.at);seg(s.at,{t})}}
   if(!vis1.length&&!inn.length)seg((near1(ver?l.x0:q)[0]||K[0]).at);else for(const s of inn)if(!done.has(s.at)){done.add(s.at);seg(s.at,{t:'p',in:1})}});
  return out}
-const stroke2=(f,l,v,k=1)=>pieces(f,l,v).map(g=>{const s=strokeOf(g,proj(f,HV[tab],g.at).p,k);return g.in?dim(s,.3):s}).join('');
+const stroke2=(f,l,v,k=1)=>pieces(f,l,v).map(g=>{if(g.no)return'';const s=strokeOf(g,proj(f,HV[tab],g.at).p,k);return g.in?dim(s,.3):s}).join('');
 /* 누른 자리가 어느 벽인지: 두 점이 가장 잘 들어가는 벽, 같으면 바깥 벽 */
 function planeAt(f,...pts){const K=HU&&HU[f];if(!K||!K.length)return;let best,bc=1e9;for(const at of new Set(K.map(s=>s.at))){const{q}=proj(f,HV[tab],at),c=pts.reduce((a,p)=>{const[u,z]=q(...p);return a+Math.min(...K.filter(s=>s.at===at).map(s=>Math.hypot(Math.max(s.x0-u,0,u-s.x1),Math.max(s.z0-z,0,z-s.z1))))},0);if(c<bc-.15){bc=c;best=at}}return best}
 const projAt=(f,...pts)=>proj(f,HV[tab],planeAt(f,...pts));
@@ -1461,7 +1521,7 @@ function strokeOf(l,P,k=1){const[a,b]=P(l.x0,l.z0),[c,e]=P(l.x1,l.z1),cap='strok
  return L(a,b,c,e,isD(l)?'#1565c0':HC[l.t],lw((l.t==='d'?8:l.t==='r'?2:isD(l)?3.2:3.6)*k),cap)}
 function drawHand(){
  const box=sheet(),W=box.clientWidth,Hh=box.clientHeight,hd=d.hand,iso=tab==='등각',f=hf();
- if(!HV[tab])fitHand();HU=hull();HS=hidOf(isoCtx(hd));HL=hatIso(hd);const V=HV[tab],{p}=proj(f),R=rulers(hd),s0=V.s;let s='';
+ if(!HV[tab])fitHand();HU=hull();HS=hidOf(isoCtx(hd));HL=hatIso(hd);HG=maskOf(hd);const V=HV[tab],{p}=proj(f),R=rulers(hd),s0=V.s;let s='';
  const tw=iso?2*K3*s0:s0,th=s0;
  s+=DOMEP+`<defs><pattern id="gd" width="${tw}" height="${th}" patternUnits="userSpaceOnUse" patternTransform="translate(${V.x} ${V.y})"><path d="${iso?`M0 0V${th}M${tw/2} 0V${th}M${tw} 0V${th}M0 ${th}L${tw} 0M0 0L${tw} ${th}`:`M0 0V${th}M0 0H${tw}`}" fill="none" stroke="${iso?'#a9cfe0':'#c3dbe8'}" stroke-width="1"/></pattern></defs><rect width="${W}" height="${Hh}" fill="url(#gd)" ${full()?'opacity=".45"':''}/>`;
  const ex=extOf(hd,ax(hd,f)),far=Math.max(ex,6);
@@ -1478,24 +1538,26 @@ function drawHand(){
   s+=FACES.filter(g=>!nr(g)).map(g=>backLn(one(g,.95))).join('')+backLn(innerDraw(hd))+inEdge();const nl=FACES.filter(nr).map(g=>one(g,1.1)).join('');s+=halo(nl)+deckFill(hd)+nl.replaceAll(HC.r,'#43545f')}
  else{if(iso)s+=deckFill(hd)+dim(innerDraw(hd),.38)+dim(inEdge(),.7)+FACES.filter(g=>g!==f).map(g=>dim(other(g,.8,l=>l.t!=='l'),.38)+dim(ladsOf(g),.85)).join('');s+=mine()}
  // 빔클램프 글·기둥도메의 지시선과 글자는 모든 선 위에
- const LB=[],lab2=g=>{const t=[],D=handDecks(hd,g);hd.pg[g].forEach(l=>{if(l.t!=='k'&&!(l.t==='c'&&l.txt))return;const o=pieces(g,l,vis(hd,g,D,l))[0];t.push([...proj(g,V,o.at).p(l.t==='k'?domeC(o):l.x0,l.z1),l.t==='k'?DOME:l.txt,HC[l.t],W-(iso?6:60),l.t==='k'?0:8,l.t==='k'])});return t.sort((a,b)=>b[0]-a[0]).map(a=>lead(LB,...a)).join('')};
+ const LB=[],lab2=g=>{const t=[],D=handDecks(hd,g);hd.pg[g].forEach(l=>{if(l.t!=='k'&&!(l.t==='c'&&l.txt))return;const o=pieces(g,l,vis(hd,g,D,l))[0];if(o.no)return;t.push([...proj(g,V,o.at).p(l.t==='k'?domeC(o):l.x0,l.z1),l.t==='k'?DOME:l.txt,HC[l.t],W-(iso?6:60),l.t==='k'?0:8,l.t==='k'])});return t.sort((a,b)=>b[0]-a[0]).map(a=>lead(LB,...a)).join('')};
  s+=lab2(f)+(iso?FACES.filter(g=>g!==f).map(g=>dim(lab2(g),.38)).join(''):'');
  if(iso)s+=`<text x="${PIC?6:12}" y="${PIC?16:24}" font-size="${PIC?16:14}" font-weight="700" fill="#0b4f8a" stroke="#fff" stroke-width="4" paint-order="stroke">${nearF()}·${nearS()}에서 본 모습</text>`;
  s+='<g id="live"></g>';
  // 치수: 눌러서 적기. 점선 = 모눈으로 짐작한 값
  const thru=htool==='c'||htool==='s'||htool==='k';   // 비계 밖을 누르는 도구일 때는 치수가 손가락을 막지 않게
  const lab=(a,x,y,g,on)=>`${thru?'<g opacity=".4">':''}<rect x="${x-23}" y="${y-15}" width="46" height="30" rx="8" fill="${on?'#ffe08a':g.typed?'#dfe9f1':'#fff'}" ${g.typed?'':'stroke="#4d606d" stroke-dasharray="3 3"'}/>`+T(x,y,m(g.mm),`font-size="15" font-weight="700" fill="${g.typed?'#10202b':'#4d606d'}"`)+(thru?'</g>':hit(a,x-25,y-20,50,40));
- const place=(k,at,out,gapMin)=>{const last=[],G2=R[k].gap;
+ const cutR=k=>{const v=k===3?LS:k===2?0:[F,S][k],P=v&&HG&&R[k].gap.length===d.bay[v].length?liveR(d,v):null;return P&&P[1]-P[0]<d.bay[v].length?v===LS?[d.bay[v].length-P[1],d.bay[v].length-P[0]]:P:null},
+  liveX=k=>{const c=cutR(k),g=R[k].gap;return c&&[g[c[0]].a,g[c[1]-1].b]};
+ const place=(k,at,out,gapMin)=>{const last=[],G2=R[k].gap,ct=cutR(k);
   // 보내는 그림: 캐드 치수선으로. 높이는 비계 옆에 세로로, 폭은 비계 아래 선을 따라
   if(PIC){if(!G2.length)return;const P=[at(G2[0].a),...G2.map(g=>at(g.b))],mm=G2.map(g=>g.mm),ds=G2.map(g=>!g.typed);if(k===2){const c=iso?P[0][0]:HV[tab].r,g=iso?Math.sign(out(P[0],0)[0]-c):1;s+=picHgt(P.map(q=>q[1]),mm,c,c+g*24,Hh,'단',ds)}
    else s+=picWid(iso?P:P.map(q=>[q[0],p(0,0)[1]]),mm,41,8,W,iso,ds,Hh);return}
-  G2.forEach((g,i)=>{const c=at((g.a+g.b)/2);let t=0;while(t<3&&last[t]&&Math.hypot(c[0]-last[t][0],c[1]-last[t][1])<gapMin)t++;last[t]=c;
+  G2.forEach((g,i)=>{if(ct&&(i<ct[0]||i>=ct[1]))return;const c=at((g.a+g.b)/2);let t=0;while(t<3&&last[t]&&Math.hypot(c[0]-last[t][0],c[1]-last[t][1])<gapMin)t++;last[t]=c;
   const[x,y]=out(c,t);s+=lab(`hw|${k}|${i}`,x,y,g,isSel('hw',k,i))})};
  if(!iso){const k=ri(hd,f),Hh=box.clientHeight-(PIC?0:cov);
   if(R[k].gap.length&&!PIC)s+=`<rect y="${Hh-40}" width="${W}" height="40" fill="#ffffffd8"/>`;if(R[2].gap.length&&!PIC)s+=`<rect x="${W-56}" width="56" height="${Hh}" fill="#ffffffd8"/>`;
   place(k,q=>[p(q,0)[0],0],(c,t)=>[c[0],Hh-20-t*32],47);place(2,z=>[0,p(0,z)[1]],(c,t)=>[W-28-t*49,Math.min(c[1],Hh-58)],31)}
- else{const A=proj(nearF()).p,B=proj(nearS()).p,Lx=extOf(hd,F),Dp=dep(hd),g=turn%2?-1:1;   // 가까운 두 면의 아래에 폭, 화면 오른쪽 끝에 높이
-  const ends=[[A,Lx],[B,Dp],[A,0],[B,0]],lend=[[B,Dp],[A,0],[B,0],[A,Lx]],[rx,lx]=turn%2?[Dp,Lx]:[Lx,Dp],r=rx||!lx,[E,u]=(r?ends:lend)[turn];
+ else{const[X0,Lx]=liveX(0)||[0,extOf(hd,F)],[Y0,Dp]=liveX(1)||[0,dep(hd)],cu=cutR(0)||cutR(1),A=proj(nearF(),V,cu?nearF()==='뒤'?Dp:Y0:undefined).p,B=proj(nearS(),V,cu?nearS()==='오른쪽'?Lx:X0:undefined).p,g=turn%2?-1:1;   // 가까운 두 면의 아래에 폭, 화면 오른쪽 끝에 높이
+  const ends=[[A,Lx],[B,Dp],[A,X0],[B,Y0]],lend=[[B,Dp],[A,X0],[B,Y0],[A,Lx]],[rx,lx]=turn%2?[Dp,Lx]:[Lx,Dp],r=rx||!lx,[E,u]=(r?ends:lend)[turn];
   place(0,q=>A(q,0),(c,t)=>[c[0]+g*(13+17*t),c[1]+24+29*t],46);place(hd.two&&hd.pg['왼쪽'].length&&(nearS()==='왼쪽'||!hd.pg['오른쪽'].length)?3:1,q=>B(q,0),(c,t)=>[c[0]-g*(13+17*t),c[1]+24+29*t],46);
   place(2,z=>E(u,z),(c,t)=>[c[0]+(r?1:-1)*(34+49*t),c[1]],31)}
  box.innerHTML=`<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" font-family="inherit">${s}</svg>`;
@@ -1582,7 +1644,14 @@ function mkTie(f,a,b,n){if(Math.abs(b[1]-a[1])>.35*Math.abs(b[0]-a[0])||n.own.le
  for(let i=0;i<g.length;i++){const l=g[i];if(l.t!=='s'||z0>l.z0-.2||z0<-.6)continue;const s=l.x1<l.x0?-1:1,u=[a[0],b[0]].map(x=>(x-l.x0)*s),W=Math.abs(l.x1-l.x0)*(1-Math.max(0,z0)/l.z0);   // 그 높이의 비스듬한 파이프까지. 더 나가면 이은 파이프
   if(Math.min(...u)<-.9||Math.max(...u)<.4||Math.max(...u)>W+.6)continue;const z=n.L(z0)??Math.max(0,Math.round(z0*2)/2);return z<l.z0-.1?{...tieSeg(l,z),i}:null}
  return null}
-function addLine(f,l){const hd=d.hand;
+/* 평면에서 빼 둔 칸·발판·기둥 자리에 다시 그으면 평면에서도 살아남 */
+function wake(f,l){const m=maskOf(d.hand),q=m&&m.f[f];if(!q)return;const{fr,P,g}=q,iso=tab==='등각',n=P.length-1,N=d.bay[fr?S:F].length,far=f==='뒤'||f==='오른쪽',cell=(b,k)=>fr?[b,k]:[k,b],ord=[...Array(N+1).keys()];if(far)ord.reverse();let t='';
+ if(isP(l)&&isV(l)){const c=P.indexOf(l.x0);if(c<0)return;const k=ord.find(k=>liveP(d,...cell(c,k)));if(k==null)return;const[i,j]=cell(c,k),no=a=>a.filter(p=>p[0]!==i||p[1]!==j);if(!has(d.nomark,i,j)&&!has(d.air,i,j)||ptLo(d,i,j,ptTop(i,j))<=m.Z1(l.z0)+1)return;d.nomark=no(d.nomark);d.air=no(d.air);t='평면의 기둥지점도 [있음]으로 바꿨어요.'}
+ else if('pdlr'.includes(l.t))for(let b=0;b<n;b++){const x=(P[b]+P[b+1])/2;if(l.t==='l'?!(l.x0>P[b]&&l.x0<P[b+1]):!(x>Math.min(l.x0,l.x1)&&x<Math.max(l.x0,l.x1)))continue;
+  if(g&&g[b]){d.nocell=d.nocell.filter(p=>p[fr?0:1]!==b);t='평면의 [없는 칸]도 풀었어요.'}
+  if(l.t==='d'){const ks=[...Array(N).keys()].filter(k=>!has(d.nocell,...cell(b,k)));if(far)ks.reverse();const a=iso?ks.slice(0,1):ks,off=a.filter(k=>has(d.nodeck,...cell(b,k)));if(off.length&&(iso||off.length===a.length)){d.nodeck=d.nodeck.filter(p=>!off.some(k=>{const[i,j]=cell(b,k);return p[0]===i&&p[1]===j}));t=t||'평면의 [발판 없음]도 풀었어요.'}}}
+ if(t)setTimeout(()=>toast(t),0)}
+function addLine(f,l){const hd=d.hand;wake(f,l);
  if(l.t==='st'){const o=hd.pg[f][l.i];o.st=srt([...stOf(hd,f,o).filter(z=>Math.abs(z-l.z0)>.05),l.z0]);return}
  if(l.t==='r'){for(const o of railBays(hd,f,l))setDeck(hd,f,o.z,a=>a[o.b]=o.rails.length+1);return}
  if(l.t==='d'){const P=postsIn(hd,f);setDeck(hd,f,l.z0,a=>P.slice(1).forEach((x,b)=>{const q=(P[b]+x)/2;if(q>l.x0&&q<l.x1&&a[b]===undefined)a[b]=null}));return}
@@ -1607,7 +1676,7 @@ function cutAt(hd,f,best,u,z){
    hd.pg[c.f].filter(l=>isP(l)&&isV(l)&&l.x0===c.x&&l.z0<=z&&l.z1>=z).forEach(l=>cut(hd.pg[c.f],l))})}}}
 /* 지우개: 닿은 선에서 이웃한 선 사이 토막만 지움 */
 function eraseAt(f,X,Y,rc){const hd=d.hand,P=postsIn(hd,f);let[u,z]=proj(f).q(X,Y),best=null,bd=20,at=null;
- const far=(o,v=o)=>pieces(f,o,v).reduce((m1,l)=>{if(l.in)return m1;const{p}=proj(f,HV[tab],l.at),[a,b]=p(l.x0,l.z0),[c,e]=p(l.x1,l.z1),n=(c-a)**2+(e-b)**2,t=n?Math.max(0,Math.min(1,((X-a)*(c-a)+(Y-b)*(e-b))/n)):0,r=Math.hypot(X-a-t*(c-a),Y-b-t*(e-b));if(r<m1&&HU)at=[l.x0+t*(l.x1-l.x0),l.z0+t*(l.z1-l.z0)];return Math.min(m1,r)},1e9);
+ const far=(o,v=o)=>pieces(f,o,v).reduce((m1,l)=>{if(l.in||l.no)return m1;const{p}=proj(f,HV[tab],l.at),[a,b]=p(l.x0,l.z0),[c,e]=p(l.x1,l.z1),n=(c-a)**2+(e-b)**2,t=n?Math.max(0,Math.min(1,((X-a)*(c-a)+(Y-b)*(e-b))/n)):0,r=Math.hypot(X-a-t*(c-a),Y-b-t*(e-b));if(r<m1&&HU)at=[l.x0+t*(l.x1-l.x0),l.z0+t*(l.z1-l.z0)];return Math.min(m1,r)},1e9);
  const w={c:-7,l:-4,s:-4,r:-3,d:-2,p:0,k:-8};
  for(const l of seen(hd,f)){const v=l.t==='k'?vis(hd,f,rc.D,l):upLad(rc.D,l),x=l.t==='k'&&domeC(v),k=far(l,l.t==='k'?{...v,x0:x,x1:x}:v)+w[l.t];if(k<bd){bd=k;best=l;if(at)[u,z]=at}}
  // 지지대 가로선 하나만
@@ -1635,7 +1704,7 @@ function isoSegs(C){const hd=d.hand,o=[],V=HV[tab],near2=g=>g===nearF()||g===nea
  for(const a of I.p){const P=proj('앞',V,C.Y[a.j]).p;o.push({k:'iv',i:a.i,j:a.j,w:3,p:[P(C.X[a.i],C.Z(a.lo)),P(C.X[a.i],C.Z(a.hi))]})}
  for(const f of FACES){const HD=handDecks(hd,f),Ps=postsIn(hd,f),g=hd.pg[f],pf=proj(f,V).p;for(const e of bareIso(hd,C,f))o.push({k:'m',e,w:bias(f)-3,p:[pf(e.l.x0,e.l.z0),pf(e.l.x1,e.l.z0)]});
   for(const l of g){if(l.t==='d'&&C.hs.some(h=>near(h,C.Z1(l.z0))))continue;
-   const push=(s,v=s,k='pg',x)=>pieces(f,s,v).filter(q=>!q.in).slice(0,s.t==='p'?9:1).forEach(q=>{const P=proj(f,V,q.at).p,c=v.t==='k'?domeC(v):null;o.push({k,f,l,q,x,at:q.at??(f==='앞'?C.Y[0]:f==='뒤'?C.Y[C.Y.length-1]:f==='왼쪽'?C.X[0]:C.X[C.X.length-1]),w:bias(l.f||f)+({c:-6,k:-6,l:-3,s:-3}[l.t]||0),p:[P(c??q.x0,q.z0),P(c??q.x1,q.z1)]})});
+   const push=(s,v=s,k='pg',x)=>pieces(f,s,v).filter(q=>!q.in&&!q.no).slice(0,s.t==='p'?9:1).forEach(q=>{const P=proj(f,V,q.at).p,c=v.t==='k'?domeC(v):null;o.push({k,f,l,q,x,at:q.at??(f==='앞'?C.Y[0]:f==='뒤'?C.Y[C.Y.length-1]:f==='왼쪽'?C.X[0]:C.X[C.X.length-1]),w:bias(l.f||f)+({c:-6,k:-6,l:-3,s:-3}[l.t]||0),p:[P(c??q.x0,q.z0),P(c??q.x1,q.z1)]})});
    if(isP(l)&&!isD(l)){const v=isV(l),[a,b]=v?['z0','z1']:['x0','x1'],c=v?srt(seen(hd,f).filter(o=>(isP(o)||o.t==='d')&&isH(o)&&o.x0<=l.x0&&o.x1>=l.x0).map(o=>o.z0)):Ps,k=[l[a],...c.filter(y=>y>l[a]&&y<l[b]),l[b]];k.slice(1).forEach((y,i)=>push({...l,[a]:k[i],[b]:y}))}
    else{push(l,l.t==='l'||l.t==='k'?vis(hd,f,HD,l):l);if(l.t==='s'&&Ps.length>1)for(const q of stOf(hd,f,l))push(tieSeg(l,q),undefined,'tie',q)}}}
  return o}
@@ -1786,7 +1855,9 @@ const outNm=(iso,f,L)=>iso&&AX[f]===S?(L?'앞쪽':'뒤쪽'):SN[L?'L':'R'];
 INSP.np=(i,j)=>{if(i>d.bay[F].length||j>d.bay[S].length)return null;const K=[,'nomark','air','nopost'],now=Math.max(0,K.findIndex(k=>k&&has(d[k],i,j)));
  const set=n=>commit(()=>{for(const k of K)if(k)d[k]=d[k].filter(p=>p[0]!==i||p[1]!==j);if(n)d[K[n]].push([i,j])});
  return[ttl(`기둥지점: 왼쪽 ${i+1}번째, 앞 ${j+1}번째`),tight('표기',...['있음','수직재 없음','공기둥'].map((t,k)=>btn(t,()=>set(k),now===k?'on':''))),
-  h('small',{class:'hint'},['도면에 점이 나와요.','점을 빼고 선은 그대로 지나가요.','속이 빈 검은 동그라미로 나와요.','예전에 [바닥수직재 없음]으로 둔 자리예요. 바꾸려면 위에서 고르세요.'][now])]};
+  // 공기둥이 있어도 평면에는 모두 보통 검은 점으로 (사용자 2026-12-24)
+  tight('공기둥 표시',...['○ 빈 동그라미','● 모두 검은 점'].map((t,k)=>btn(t,()=>commit(()=>{d.airDot=!!k}),!!d.airDot===!!k?'on':''))),
+  h('small',{class:'hint'},['기둥이 다 나와요.','이 기둥을 평면·정면·측면·등각에서 모두 빼요.','정면·측면·등각에는 맨 위 기둥만 남아요.','예전에 [바닥수직재 없음]으로 둔 자리예요. 바꾸려면 위에서 고르세요.'][now])]};
 INSP.hc=i=>{const hd=d.hand,f=hf(),l=hd.pg[f][i];if(!l||l.t!=='c')return null;const cx=()=>d.hand.pg[f][i],P=postsIn(hd,f),rx=rulers(hd)[ri(hd,f)],g=uS(hd,f),mx=cumW(rx.ps,rx.w),X=q=>conv(rx.ps,mx,q),rz=rulers(hd)[2],y=l.e&&l.e.y0!=null?l.e.y0:conv(rz.ps,cumW(rz.ps,rz.w),l.z0);
  const pn=P.length-1,near0=P.reduce((a,p)=>Math.abs(p-l.x0)<Math.abs(a-l.x0)?p:a,P[0]),off=pn<0||Math.abs(l.x0-near0)<.6&&!(l.e&&l.e.off)?0:l.e&&l.e.off||X(l.x0)-X(near0);
  const set=v=>hc(()=>{const o=cx(),p=v<0?P[0]:v>0?P[pn]:near0,e={...o.e};delete e.cu;delete e.off;o.x0=o.x1=v?p+Math.sign(v)*Math.max(1,Math.abs(v)/CELL):p;o.e=v?{...e,cu:p,off:v}:e});
@@ -1821,7 +1892,7 @@ function handInfo(){const f=hf(),hd=d.hand,o=[];
  if(htool==='l'&&!(d.hErr&&d.hErr.length))o.push(ladRow());if(htool==='k')o.push(domePick());
  let same=null;if(tab==='등각'&&hd.pg[f].length&&hd.pg[OPP[f]].length){const v=AX[f],on=hd.link[v];same=(h('div',{class:'row'},btn((on?'✓ ':'')+`${FN[OPP[f]]}도 같이 바꾸기`,()=>hc(()=>{hd2().link[v]=!on}),on?'on':'')))}
  if(FACES.some(q=>hd.pg[q].length)){if(d.hErr&&d.hErr.length)o.push(h('p',{class:'need'},'도면이 되려면: '+d.hErr[0]));
-  else{(d.hWarn||[]).forEach(t=>o.push(h('p',{class:'need'},t)));if(same)o.push(same);same=null;o.push(h('p',{class:'good'},`도면 준비됨: ${m(sum(d.bay[F]))} × ${m(sum(d.bay[S]))} × ${m(HOf(d))} m`))}}
+  else{(d.hWarn||[]).forEach(t=>o.push(h('p',{class:'need'},t)));if(same)o.push(same);same=null;o.push(h('p',{class:'good'},`도면 준비됨: ${m(liveW(d,F))} × ${m(liveW(d,S))} × ${m(HOf(d))} m`))}}
  o.push(h('p',{},(htool==='k'?domeHint():HHINT[htool])+(tab==='등각'&&'pen d r l del'.split(' ').includes(htool)?(htool==='del'?' 면을 안 바꿔도 돼요.':htool==='l'?' 앞·뒤·왼쪽·오른쪽 어느 면이든 돼요. 가려진 면은 위에서 먼저 고르세요. 정면·측면·평면에도 같이 나와요.':' 면을 안 바꿔도 앞뒤로 그으면 옆면에 붙어요.'):'')),same||'');if(tab==='등각'&&!d.raw&&!(d.hErr&&d.hErr.length)&&d.bay[F].length*d.bay[S].length>1)o.push(h('div',{class:'row'},btn('T자·L자로 칸 빼기',()=>{tool='nocell';go('평면')}),h('small',{class:'hint'},'평면에서 없는 칸을 누르면 등각도 바뀌어요')));return o}
 const hd2=()=>d.hand;
 /* 종이 위 줄: 손으로/눌러서, 등각은 면 고르기 */
@@ -1922,7 +1993,8 @@ function snap(t,md,w,hh,lw=.6){const was=[tab,tool,sel,zoom,htool,face,d.mode],h
 function withIso(){if(d.raw||d.hErr&&d.hErr.length)return;const was=JSON.stringify([d.iso,d.fs]);ensureHand();const q=d.hand;
  if(d.home!=='등각'&&!d.iso){let ch=false;for(const[a,b]of[['앞','뒤'],['오른쪽','왼쪽'],['왼쪽','오른쪽']])if(q.pg[a].length&&!q.pg[b].length&&!(q.two&&AX[a]===S)){q.pg[b]=q.pg[a].filter(frameL).map(l=>({...l}));ch=true}if(ch)derive(d)}
  d.iso=(d.home==='등각'||d.fs.some(f=>AX[f]===F)&&d.fs.some(f=>AX[f]===S))&&!(d.nocell.length&&d.two&&!twin(d,S));if(JSON.stringify([d.iso,d.fs])!==was)save()}
-function sheetSVG(){
+function sheetSVG(){const w=d;d=cutEnds(d);try{return sheetSVG0()}finally{d=w}}
+function sheetSVG0(){
  const bad=!!(d.hErr&&d.hErr.length),hand=bad||d.mode==='hand'&&d.hand&&!d.hOld,md=hand?'hand':'tap';if(d.iso&&!bad)ensureHand();
  const vs=(d.two?[LS,F,S]:[F,S]).filter(v=>!hand||d.hand.pg[v===F?'앞':v===LS?'왼쪽':sideOf(d.hand)].length),up=[],iso=d.iso&&d.hand&&FACES.some(f=>d.hand.pg[f].length),flat=!iso&&sum(d.bay[S])<sum(d.bay[F])*.5;
  if(!bad)up.push(['평면','평면',1]);if(iso)up.push(['등각','등각',1]);
@@ -2000,7 +2072,7 @@ const PAGES={
   ids.length?h('h2',{},'내 스케치'):null,
   ...ids.map(i=>{const x=all[i];return h('div',{class:'item'},
    h('button',{type:'button',class:'open',onclick:()=>open(x)},thumb(x),h('span',{class:'tx'},h('b',{},x.loc||'이름 없는 도면'),
-    h('small',{},x.raw?'손그림 그리는 중, ':`${m(sum(x.bay[F]))} × ${m(sum(x.bay[S]))} × ${m(HOf(x))} m, `,h('span',{style:'display:inline-block'},when(x.at)+(x.raw?'':`${x.sent?(x.sent>=x.at?', 보냄':', 보낸 뒤 고침'):''}`))))),
+    h('small',{},x.raw?'손그림 그리는 중, ':`${m(liveW(x,F))} × ${m(liveW(x,S))} × ${m(HOf(x))} m, `,h('span',{style:'display:inline-block'},when(x.at)+(x.raw?'':`${x.sent?(x.sent>=x.at?', 보냄':', 보낸 뒤 고침'):''}`))))),
    btn('지우기',()=>{gone.push(x);delete all[i];ids=ids.filter(q=>q!==i);store.del('d:'+i);store.set('list',ids);go('목록')},'del'))}),
   gone.length?h('h2',{class:'gonet'},`지운 스케치 ${gone.length}개`):null,
   gone.length>1?h('p',{},btn('모두 되살리기',()=>revive(gone),'main')):null,
@@ -2020,7 +2092,7 @@ const PAGES={
   const st=(t,s,p,f)=>h('button',{type:'button',class:'st',onclick:f},pic(p),h('span',{class:'tx'},h('b',{},t),h('small',{},s)),h('span',{class:'gobtn','aria-hidden':'true'},'시작'));
   const two=(l,k,a)=>{const e=h('div',{class:'step'}),f=()=>e.replaceChildren(h('span',{},l),...a.map(([t,v])=>{const b=btn(t,()=>{opt[k]=v;f();up()},opt[k]===v?'on':'');b.setAttribute('aria-pressed',opt[k]===v);return b}));f();return e};
   return[h('h1',{},'비계 크기'),pv,h('div',{class:'card'},cnt('정면 칸 수','nf',1,30),wid('정면 한 칸 폭','wf',100,30000),cnt('측면 칸 수','ns',1,12),wid('측면 한 칸 폭','ws',100,30000),
-   cnt('높이 단수','nl',1,15),wid('한 단 높이','hl',100,20000),wid('맨 위 난간 높이','rail',100,5000),two('발판','all',[['단마다',true],['맨 위만',false]]),two('좌측면도','two',[['없음',false],['추가',true]])),
+   cnt('높이 단수','nl',1,15),wid('한 단 높이','hl',100,20000),wid('최상단 난간 높이','rail',100,5000),two('발판','all',[['단마다',true],['맨 위만',false]]),two('좌측면도','two',[['없음',false],['추가',true]])),
    h('p',{class:'hint'},'좌측면도를 추가하면 좌측면도와 우측면도를 따로 그려요. 없음이면 우측면도 기준으로 측면도 하나만 나와요.'),
    h('p',{class:'hint'},'난간대와 사다리를 미리 그려 둬요. 사다리는 발판이 여러 층이면 지그재그, 맨 위 하나면 한 줄로 올라가요.'),
    h('section',{class:'grp'},h('h1',{},'수정방식'),h('p',{class:'hint'},'하나를 누르면 위에서 고른 크기로 비계가 그려진 채 시작해요.'),
@@ -2071,7 +2143,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')){const w=na
  w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{})}
 store.set('ok',1);loadBK();go('목록');
 /* 시험용 */
-window.__bigye={autoHat,hatLads,hatPlace,oddLads,ladTop,get HL(){return HL},inner,withIso,setTwo,edges,isoCtx,isoSegs,isoErase,isoAdd,lineP,decksOf,railsOf,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get gone(){return gone},get ids(){return ids},get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladTop,ladEnd,handDecks,hatPlace,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
+window.__bigye={cutEnds,addLine,hc,autoHat,hatLads,hatPlace,oddLads,ladTop,get HL(){return HL},inner,withIso,setTwo,edges,isoCtx,isoSegs,isoErase,isoAdd,lineP,decksOf,railsOf,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get gone(){return gone},get ids(){return ids},get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladTop,ladEnd,handDecks,hatPlace,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
 }
 </script>
 </body>
