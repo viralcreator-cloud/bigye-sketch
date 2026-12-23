@@ -134,6 +134,7 @@ ul.chk li.ok{background:#dcefe5;color:#07563a;font-weight:600}
 #hist button{display:block;width:52px;min-height:44px;padding:0;border:0;background:transparent;color:var(--blue);font-size:11px;font-weight:600;line-height:1.2;white-space:nowrap}
 #hist .ic{margin:0 auto 1px}
 #turn{flex:none;display:flex;align-items:center;gap:4px;margin-left:6px;padding:0 10px;min-height:42px;font-size:15px;font-weight:700;color:var(--blue);background:#fff;border-radius:13px}#turn[hidden]{display:none}
+#allln{position:absolute;right:8px;top:4px;z-index:1;min-height:36px;padding:4px 12px;font-size:14px;font-weight:700;color:var(--blue)}#allln.on{color:#fff}
 #bar{display:flex;flex:1;gap:2px;padding:3px;background:#e9edf0;border-radius:13px}
 #bar button{flex:1;min-height:36px;padding:4px 2px;font-weight:600;font-size:15px;white-space:nowrap;border:0;background:transparent;color:var(--sub);border-radius:10px}
 #bar button.has{color:var(--blue)}
@@ -169,7 +170,7 @@ ul.chk li.ok{background:#dcefe5;color:#07563a;font-weight:600}
  <section id="edit">
   <div id="top"><div id="bar"></div><button id="turn" type="button" hidden><svg class="ic" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg>돌려 보기</button></div>
   <div id="wrap">
-   <div id="paper"></div>
+   <div id="paper"></div><button id="allln" type="button" aria-pressed="false" hidden>전체 선 보기</button>
   </div>
   <div id="dock"><div id="sheet"><div id="insp"></div><button id="more" type="button"></button></div></div>
   <div id="tools"></div>
@@ -214,6 +215,7 @@ function bayLv(d,v,b){
  const a=[...new Set([lo,hi,...lvOf(d).filter(y=>y>=lo-1&&y<=hi+1)])].sort((x,y)=>x-y);
  return a.filter(y=>!d.off.some(o=>o.v===v&&o.b===b&&near(o.h,y)));
 }
+const KEEPD='정면에 깔린 발판은 측면에도 나와요. 빼려면 정면에서 지워 주세요.';
 /* 측면 발판: 적은 것 + 정면에만 있는 높이는 자동 (sketch._side_from_front 와 같은 규칙) */
 function decksOf(d,v){
  const own=d.decks.filter(k=>k.v===v);
@@ -598,7 +600,7 @@ function drawElev(v){
  const dk=decksOf(d,v);
  for(const o of dk){
   for(const r of railsOf(d,o))s+=L(xs[o.b],Y(r),xs[o.b+1],Y(r),'#6d808c',1.8);
-  s+=`<rect x="${xs[o.b]+3}" y="${Y(o.h)-5}" width="${bw[o.b]-6}" height="10" rx="2" fill="#d35400" ${o.auto?'opacity=".45"':''} ${isSel('deck',o.b,o.h)?'stroke="#10202b" stroke-width="3"':''}/>`;
+  s+=`<rect x="${xs[o.b]+3}" y="${Y(o.h)-5}" width="${bw[o.b]-6}" height="10" rx="2" fill="#d35400" ${isSel('deck',o.b,o.h)?'stroke="#10202b" stroke-width="3"':''}/>`;
  }
  // 가새
  d.br.forEach((o,i)=>{if(o.v!==v)return;const a=xs[o.b],b=xs[o.b2+1],p=Y(o.y0),q=Y(o.y1),z=isSel('br',i)?5:3;
@@ -792,7 +794,7 @@ const INSP={
    row('높이',num('l'+i,d.lift[i],100,20000,x=>commit(()=>setLift(d,i,x),1),next),btn('↓ 단 추가',()=>commit(()=>addLift(d,i,d.lift[i]))),btn('단 추가 ↑',()=>{sel={t:'lift',k:[i+1]};commit(()=>addLift(d,i+1,d.lift[i]))})),
    h('p',{},`지면에서 ${m(lv[i])} ~ ${m(lv[i+1])} m. 정면과 측면이 같이 바뀌어요.`)]},
  deck(b,y){const o=d.decks.find(o=>o.v===tab&&o.b===b&&near(o.h,y));if(!o)return null;
-  return[ttl(`발판 ${m(y)} m, ${b+1}번 칸`,()=>{sel=null;commit(()=>{d.decks=d.decks.filter(q=>q!==o)})}),
+  return[ttl(`발판 ${m(y)} m, ${b+1}번 칸`,()=>{const v=tab;sel=null;commit(()=>{d.decks=d.decks.filter(q=>q!==o)});if(decksOf(d,v).some(q=>q.auto&&q.b===b&&near(q.h,y)))toast(KEEPD)}),
    row('난간 수',...[null,...(tab===F?[0]:[]),1,2,3].map(k=>btn(k==null?'보통':k===0?'없음':k+'개',()=>upd(o,'rail',k),o.rail===k?'on':''))),
    row('',btn('이 높이 한 줄 모두 깔기',()=>commit(()=>d.bay[tab].forEach((_,j)=>{if(deckYs(tab,j).some(q=>near(q,y))&&!d.decks.some(q=>q.v===tab&&q.b===j&&near(q.h,y)))d.decks.push({v:tab,b:j,h:y,rail:o.rail})}))))]},
  lad(i){const o=d.lads[i];if(!o)return null;const hs=levels(o.v,o.b,true),t=topOf(d,o.v,o.b);
@@ -1065,7 +1067,9 @@ const frameL=l=>l.t==='d'||isP(l)&&!isD(l);
 function mirror(hd,f){const o=OPP[f];if(hd.link[AX[f]]&&hd.pg[f].length&&hd.pg[o].length){if(hd.two&&AX[f]===S)hd.w[ax(hd,o)]={...hd.w[ax(hd,f)]};const P=postsIn(hd,f),n=P.length-1;hd.pg[o]=[...hd.pg[f].filter(frameL).map(l=>n>0&&isP(l)&&isH(l)?{...l,x0:Math.max(l.x0,P[0]),x1:Math.min(l.x1,P[n])}:{...l}).filter(l=>!isP(l)||isV(l)||l.x1>l.x0),...hd.pg[o].filter(l=>!frameL(l))]}}
 
 /* ---------------------------------------------------------------- 손그림 화면 */
-const K3=Math.sqrt(3)/2,HV={};let htool='pen',face='앞',hcm=0,turn=0;
+const K3=Math.sqrt(3)/2,HV={};let htool='pen',face='앞',hcm=0,turn=0,allLn=false;
+/* 등각에서 모든 면의 선을 똑같이 진하게: [전체 선 보기] 를 켰을 때와, 보내기 사진에서는 늘 (사용자 2026-12-23) */
+const full=()=>tab==='등각'&&(allLn||!!PIC),dim=(s,o)=>full()?s:`<g opacity="${o}">${s}</g>`;
 /* 등각을 90°씩 돌려 봄 (turn 0~3). 보는 방향만 바뀌고 값(면·칸·DWG)은 그대로. 가까운 두 면: 0 앞·왼쪽, 1 앞·오른쪽, 2 뒤·오른쪽, 3 뒤·왼쪽 */
 const nearF=()=>turn>1?'뒤':'앞',nearS=()=>turn===1||turn===2?'오른쪽':'왼쪽';
 const rot=(x,y)=>[[x,y],[y,-x],[-x,-y],[-y,x]][turn];
@@ -1122,7 +1126,7 @@ function pieces(f,l,v=l){const K=HU&&HU[f];if(!K||!K.length)return[v];const e=.0
   const done=new Set;for(const s of vis1){const t=l.t==='d'&&!vis1.some(o=>o.at===s.at&&has1(o,z))?'p':l.t;if(!done.has(s.at)){done.add(s.at);seg(s.at,{t})}}
   if(!vis1.length&&!inn.length)seg((near1(ver?l.x0:q)[0]||K[0]).at);else for(const s of inn)if(!done.has(s.at)){done.add(s.at);seg(s.at,{t:'p',in:1})}});
  return out}
-const stroke2=(f,l,v,k=1)=>pieces(f,l,v).map(g=>{const s=strokeOf(g,proj(f,HV[tab],g.at).p,k);return g.in?`<g opacity=".3">${s}</g>`:s}).join('');
+const stroke2=(f,l,v,k=1)=>pieces(f,l,v).map(g=>{const s=strokeOf(g,proj(f,HV[tab],g.at).p,k);return g.in?dim(s,.3):s}).join('');
 /* 누른 자리가 어느 벽인지: 두 점이 가장 잘 들어가는 벽, 같으면 바깥 벽 */
 function planeAt(f,...pts){const K=HU&&HU[f];if(!K||!K.length)return;let best,bc=1e9;for(const at of new Set(K.map(s=>s.at))){const{q}=proj(f,HV[tab],at),c=pts.reduce((a,p)=>{const[u,z]=q(...p);return a+Math.min(...K.filter(s=>s.at===at).map(s=>Math.hypot(Math.max(s.x0-u,0,u-s.x1),Math.max(s.z0-z,0,z-s.z1))))},0);if(c<bc-.15){bc=c;best=at}}return best}
 const projAt=(f,...pts)=>proj(f,HV[tab],planeAt(f,...pts));
@@ -1138,7 +1142,10 @@ function healCorner(hd,but){let ch=false;for(const f of FACES){const g=hd.pg[f],
 function innerDraw(hd){if(!d||d.raw||d.hErr&&d.hErr.length)return'';const X=postsIn(hd,'앞'),Y=postsIn(hd,sideOf(hd));if(X.length!==d.bay[F].length+1||Y.length!==d.bay[S].length+1)return'';
  const V=HV[tab],o=inner(d),mem=new Map,Z=y=>{if(!mem.has(y))mem.set(y,cellZ(hd,y));return mem.get(y)};
  return o.p.map(a=>strokeOf({t:'p',x0:X[a.i],x1:X[a.i],z0:Z(a.lo),z1:Z(a.hi)},proj('앞',V,Y[a.j]).p,.8)).join('')+o.e.map(a=>{const P=a.x?proj('앞',V,Y[a.j]).p:proj('왼쪽',V,X[a.i]).p,G=a.x?X:Y,k=a.x?a.i:a.j;return a.h.map(h=>strokeOf({t:'p',x0:G[k],x1:G[k+1],z0:Z(h),z1:Z(h)},P,.8)).join('')}).join('')}
-const railDraw=(hd,f,k=1)=>handDecks(hd,f).map(o=>(o.auto?`<g opacity=".45">${stroke2(f,{t:'d',auto:1,dz:o.z,x0:o.x0,x1:o.x1,z0:o.z,z1:o.z},undefined,k)}</g>`:'')+o.rails.map(z=>stroke2(f,{t:'r',dz:o.z,x0:o.x0,x1:o.x1,z0:z,z1:z},undefined,k)).join('')).join('');
+const railDraw=(hd,f,k=1)=>handDecks(hd,f).map(o=>o.rails.map(z=>stroke2(f,{t:'r',dz:o.z,x0:o.x0,x1:o.x1,z0:z,z1:z},undefined,k)).join('')).join('');
+/* 한 면: 난간, 파이프, 정면에서 이어진 발판, 나머지 순서로 겹침. one = 선 하나 그리기 */
+const faceDraw=(hd,f,k,a,one)=>{const ord='pdrlsc',q=a.slice().sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)),n=q.filter(isP).length;
+ return railDraw(hd,f,k)+q.slice(0,n).map(one).join('')+handDecks(hd,f).filter(o=>o.auto).map(o=>stroke2(f,{t:'d',auto:1,dz:o.z,x0:o.x0,x1:o.x1,z0:o.z,z1:o.z},undefined,k)).join('')+q.slice(n).map(one).join('')};
 const HC={s:'#6a3d9a',st:'#6a3d9a',p:'#10202b',d:'#d35400',r:'#6d808c',l:'#08734a',c:'#c01530'};
 function strokeOf(l,P,k=1){const[a,b]=P(l.x0,l.z0),[c,e]=P(l.x1,l.z1),cap='stroke-linecap="round"';
  if(l.t==='s'){let s=L(a,b,c,e,HC.s,3.8*k,cap);for(const z of l.st||[]){const x=l.x0+(l.x1-l.x0)*(1-z/l.z0),[q,r]=P(l.x0,z),[u,w]=P(x,z);s+=L(q,r,u,w,HC.s,2.6*k)}return s}
@@ -1155,10 +1162,10 @@ function drawHand(){
  if(!iso){const y=p(0,0)[1];if(y<Hh)s+=`<rect y="${y}" width="${W}" height="${Hh-y}" fill="#ffffffb0"/>`;s+=L(0,y,W,y,'#8a9aa5',4);
   R[2].ps.slice(1).forEach(z=>s+=L(0,p(0,z)[1],W,p(0,z)[1],'#0b4f8a',1,'stroke-dasharray="3 6" opacity=".5"'))}
  else{const H=Math.max(6,...R[2].ps),q=[p(0,0),p(far,0),p(far,H),p(0,H)];
-  s+=(HU&&HU[f]?HU[f].map(w=>{const P=proj(f,V,w.at).p;return[P(w.x0,w.z0),P(w.x1,w.z0),P(w.x1,w.z1),P(w.x0,w.z1)]}):[q]).map(q=>`<polygon points="${q.map(a=>a.join()).join(' ')}" fill="#0b4f8a12"/>`).join('')+L(...p(-1,0),...p(far+1.5,0),'#8a9aa5',4,'stroke-linecap="round"')+((a,b)=>{const[q,o]=a[1]<b[1]?[a,b]:[b,a];return T(q[0]+(q[0]>o[0]?8:-8),q[1]+15,'지면','font-size="14" font-weight="700" fill="#4d606d" stroke="#fff" stroke-width="4" paint-order="stroke"')})(p(far+1.5,0),p(-1,0));
-  s+=`<g opacity=".38">${innerDraw(hd)}</g>`;
-  for(const g of FACES)if(g!==f)s+=`<g opacity=".38">${railDraw(hd,g,.8)}${(D=>hd.pg[g].map(l=>stroke2(g,l,vis(hd,g,D,l),.8)).join(''))(handDecks(hd,g))}</g>`}
- s+=railDraw(hd,f);const HD=handDecks(hd,f),ord='pdrlsc';s+=(iso?hd.pg[f]:seen(hd,f)).slice().sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)).map(l=>(sel&&(sel.t==='hs'||sel.t==='hc')&&hd.pg[f][sel.k[0]]===l?(([a,b],[c,e])=>L(a,b,c+.01,e,'#ffd34d',l.t==='c'?26:14,'stroke-linecap="round"'))(...(P=>[P(l.x0,l.z0),P(l.x1,l.z1)])(proj(f,V,pieces(f,l)[0].at).p)):'')+stroke2(f,l,vis(hd,f,HD,l))).join('');
+  s+=(PIC?[]:HU&&HU[f]?HU[f].map(w=>{const P=proj(f,V,w.at).p;return[P(w.x0,w.z0),P(w.x1,w.z0),P(w.x1,w.z1),P(w.x0,w.z1)]}):[q]).map(q=>`<polygon points="${q.map(a=>a.join()).join(' ')}" fill="#0b4f8a12"/>`).join('')+L(...p(-1,0),...p(far+1.5,0),'#8a9aa5',4,'stroke-linecap="round"')+((a,b)=>{const[q,o]=a[1]<b[1]?[a,b]:[b,a];return T(q[0]+(q[0]>o[0]?8:-8),q[1]+15,'지면','font-size="14" font-weight="700" fill="#4d606d" stroke="#fff" stroke-width="4" paint-order="stroke"')})(p(far+1.5,0),p(-1,0));
+  s+=dim(innerDraw(hd),.38);const wk=full()?1:.8,nr=g=>g===nearF()||g===nearS()?1:0;   // 먼 면부터
+  for(const g of [...FACES].sort((a,b)=>nr(a)-nr(b)))if(g!==f)s+=dim((D=>faceDraw(hd,g,wk,hd.pg[g],l=>stroke2(g,l,vis(hd,g,D,l),wk)))(handDecks(hd,g)),.38)}
+ const HD=handDecks(hd,f);s+=faceDraw(hd,f,1,iso?hd.pg[f]:seen(hd,f),l=>(sel&&(sel.t==='hs'||sel.t==='hc')&&hd.pg[f][sel.k[0]]===l?(([a,b],[c,e])=>L(a,b,c+.01,e,'#ffd34d',l.t==='c'?26:14,'stroke-linecap="round"'))(...(P=>[P(l.x0,l.z0),P(l.x1,l.z1)])(proj(f,V,pieces(f,l)[0].at).p)):'')+stroke2(f,l,vis(hd,f,HD,l)));
  if(iso)s+=`<text x="12" y="24" font-size="14" font-weight="700" fill="#0b4f8a" stroke="#fff" stroke-width="4" paint-order="stroke">${nearF()}·${nearS()}에서 본 모습</text>`;
  s+='<g id="live"></g>';
  // 치수: 눌러서 적기. 점선 = 모눈으로 짐작한 값
@@ -1322,7 +1329,7 @@ function finish(k){const A=k.pts[0],B=k.pts[k.pts.length-1],ps=sel;sel=null;
   const snap=JSON.stringify(d.hand),me=k.f;let n=0,rc;for(const g of tab==='등각'?[...new Set([me,nearF(),nearS(),...FACES])]:[me]){if(!d.hand.pg[g].length)continue;k.f=g;rc={D:handDecks(d.hand,g)};pts.forEach(q=>{if(eraseAt(g,...q,rc))n++});if(n)break}if(!n)rc={D:[]};
   for(const o of rc.D)if(o.hit){let c=o.rails.length-o.hit.size;if(!c&&AX[k.f]===S){c=1;toast('측면 난간은 하나는 남아요. 정말 없으면 메모에 적어 주세요.')}
    if(c!==o.rails.length)setDeck(d.hand,k.f,o.z,a=>{if(a[o.b]!==undefined)a[o.b]=c})}
-  if(JSON.stringify(d.hand)===snap)n=0;if(!n){showLive();inspect();return}
+  if(JSON.stringify(d.hand)===snap){if(n&&rc.D.some(o=>o.gone))toast(KEEPD);n=0}if(!n){showLive();inspect();return}
   const after=d.hand;d.hand=JSON.parse(snap);hc(()=>{d.hand=after;healCorner(after,k.f)},0,k.f);return}
  // 이미 있는 빔클램프·지지대를 콕 누르면 고르기
  const g=()=>d.hand.pg[k.f],kd={c:'hc',s:'hs'}[htool];
@@ -1376,7 +1383,7 @@ function handInfo(){const f=hf(),hd=d.hand,o=[];
  o.push(h('p',{},HHINT[htool]+(tab==='등각'&&'pen d r del'.split(' ').includes(htool)?(htool==='del'?' 면을 안 바꿔도 돼요.':' 면을 안 바꿔도 앞뒤로 그으면 옆면에 붙어요.'):'')),same||'');if(tab==='등각'&&!d.raw&&!(d.hErr&&d.hErr.length)&&d.bay[F].length*d.bay[S].length>1)o.push(h('div',{class:'row'},btn('T자·L자로 칸 빼기',()=>{tool='nocell';go('평면')}),h('small',{class:'hint'},'평면에서 없는 칸을 누르면 등각도 바뀌어요')));return o}
 const hd2=()=>d.hand;
 /* 종이 위 줄: 손으로/눌러서, 등각은 면 고르기 */
-function bar(){const e=$('#bar');e.hidden=$('#top').hidden=!(isE(tab)||tab==='등각');$('#turn').hidden=tab!=='등각';if(e.hidden)return;
+function bar(){const e=$('#bar');e.hidden=$('#top').hidden=!(isE(tab)||tab==='등각');$('#turn').hidden=$('#allln').hidden=tab!=='등각';if(e.hidden)return;
  if(tab==='등각')e.replaceChildren(...['앞','왼쪽','오른쪽','뒤'].map(f=>btn(FN[f].replace(' 면',''),()=>{if(!canFace(f))return toast(f==='뒤'?'옆면을 먼저 그려 주세요.':'앞면을 먼저 그려 주세요.');face=f;sel=null;keepIn();bar();draw();inspect()},f===face?'on':d.hand.pg[f].length?'has':'')));
  else e.replaceChildren(btn('손으로 그리기',()=>{d.mode='hand';save();go(tab)},isHand()?'on':''),btn('칸 눌러서 수정',()=>{if(d.hErr&&d.hErr.length)return toast(d.hErr[0]);d.mode='tap';save();go(tab)},isHand()?'':'on'))}
 function handDoc(iso){const x=blank({...opt,nf:1,ns:1,nl:1,deck:false});Object.assign(x,{hand:newHand(x.two),raw:true,mode:'hand',iso,home:iso?'등각':F,autoLad:true,autoHat:true,hErr:[iso?'앞면을 그려 주세요.':'정면을 그려 주세요.']});face='앞';htool='pen';d=x;save();open(x)}
@@ -1443,7 +1450,9 @@ function hero(sm){const W=390,H=470,x={w:[1850,1850,1850],s:[1500],lv:[0,2000,40
 /* ==================================================================== 다른 화면 */
 const opt={nf:2,wf:1850,ns:1,ws:1500,nl:2,hl:2000,rail:1200,all:true,two:false};
 const when=t=>{const x=new Date(t);return`${x.getMonth()+1}월 ${x.getDate()}일 ${x.getHours()}:${String(x.getMinutes()).padStart(2,'0')}`};
-let gone=null;
+/* 지운 스케치들 (지운 차례대로). 되살리면 고친 때 순서의 제자리로. 앱을 닫을 때까지 모두 되살릴 수 있음 (사용자 2026-12-23) */
+let gone=[];
+function revive(a){for(const x of a){all[x.id]=x;ids.push(x.id);store.set('d:'+x.id,x)}ids.sort((p,q)=>all[q].at-all[p].at);gone=gone.filter(x=>!a.includes(x));store.set('list',ids);go('목록')}
 function open(x){d=x;undo=[];redo=[];zoom=1;tool='size';for(const k in HV)delete HV[k];face='앞';turn=0;
  x.outs=x.outs||[];x.nomark=x.nomark||[];x.fs=x.fs||[];x.fbr=x.fbr||[];x.fown=x.fown||{};x.mode=x.mode||'tap';
  if(x.hand){x.hand.link=x.hand.link||{[F]:true,[S]:true};for(const f of FACES)x.hand.pg[f]=x.hand.pg[f].filter(l=>l.t!=='r');if(!x.raw&&!x.hOld&&!(x.hErr&&x.hErr.length)&&healCorner(x.hand))derive(x)}
@@ -1534,8 +1543,11 @@ const PAGES={
   ...ids.map(i=>{const x=all[i];return h('div',{class:'item'},
    h('button',{type:'button',class:'open',onclick:()=>open(x)},thumb(x),h('span',{class:'tx'},h('b',{},x.loc||'이름 없는 도면'),
     h('small',{},x.raw?`손그림 그리는 중, ${when(x.at)}`:`${m(sum(x.bay[F]))} × ${m(sum(x.bay[S]))} × ${m(HOf(x))} m, ${when(x.at)}${x.sent?(x.sent>=x.at?', 보냄':', 보낸 뒤 고침'):''}`))),
-   btn('지우기',()=>{gone=x;delete all[i];ids=ids.filter(q=>q!==i);store.del('d:'+i);store.set('list',ids);go('목록')},'del'))}),
-  gone?h('p',{},btn('방금 지운 것 되살리기',()=>{all[gone.id]=gone;ids=[gone.id,...ids];store.set('d:'+gone.id,gone);store.set('list',ids);gone=null;go('목록')})):null,
+   btn('지우기',()=>{gone.push(x);delete all[i];ids=ids.filter(q=>q!==i);store.del('d:'+i);store.set('list',ids);go('목록')},'del'))}),
+  gone.length?h('h2',{},`지운 스케치 ${gone.length}개`):null,
+  gone.length>1?h('p',{},btn('모두 되살리기',()=>revive(gone),'main')):null,
+  ...[...gone].reverse().map(x=>h('div',{class:'item'},h('span',{class:'open'},thumb(x),h('span',{class:'tx'},h('b',{},x.loc||'이름 없는 도면'),h('small',{},when(x.at)))),btn('되살리기',()=>revive([x])))),
+  gone.length?h('p',{class:'hint'},'앱을 닫으면 지운 스케치는 완전히 없어져요.'):null,
   ids.length?null:h('p',{class:'hint'},'모눈종이에 손으로 긋거나, 틀을 만들어 칸을 눌러서 수정해요. 스케치는 이 휴대폰에 저장돼요.')].filter(Boolean),
  '새로':()=>{
   const pv=h('div'),up=()=>pv.replaceChildren(preview());up();
@@ -1592,6 +1604,7 @@ $('#bHome').onclick=()=>go('목록');
 /* 되돌려도 지금 보던 화면(손으로 / 칸 눌러서)은 그대로 */
 const step=(a,b)=>()=>{if(document.activeElement)document.activeElement.blur();const s=a().pop();if(!s)return;const md=d.mode;b().push(JSON.stringify(d));d=JSON.parse(s);d.mode=d.hErr&&d.hErr.length?'hand':md;save();go(tab)};
 $('#turn').onclick=turnView;
+$('#allln').onclick=()=>{allLn=!allLn;$('#allln').classList.toggle('on',allLn);$('#allln').setAttribute('aria-pressed',allLn);draw()};
 $('#bBack').onclick=step(()=>undo,()=>redo);$('#bRedo').onclick=step(()=>redo,()=>undo);
 let lastW=0,lastH=0;new ResizeObserver(()=>{const w=$('#paper').clientWidth;const y=$('#paper').clientHeight;if(d&&w&&(w!==lastW||isHand()&&y!==lastH)){lastW=w;lastH=y;draw()}}).observe($('#paper'));
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
@@ -1601,7 +1614,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')){const w=na
  w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{})}
 store.set('ok',1);loadBK();go('목록');
 /* 시험용 */
-window.__bigye={inner,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladTop,ladEnd,handDecks,hatPlace,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
+window.__bigye={inner,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get gone(){return gone},get ids(){return ids},get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladTop,ladEnd,handDecks,hatPlace,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
 }
 </script>
 </body>
