@@ -43,7 +43,7 @@ nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-w
 #edit{flex:1;display:flex;flex-direction:column;min-height:0}
 #paper{flex:1;overflow:auto;min-height:0;position:relative;background:#fff}
 #paper svg{touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent;display:block;margin:0 auto;user-select:none;-webkit-user-select:none}
-#zoom{display:flex;gap:4px}#tools.c4{grid-template-columns:repeat(4,1fr)}
+#zoom{display:flex;gap:4px}#tools.c3{grid-template-columns:repeat(3,1fr)}
 #tools #zoom button{flex:1;padding:0;font-size:20px}
 #wrap{position:relative;flex:1;min-height:0;display:flex}
 /* 그림 아래 한 줄. 펼치면 그림 위로 덮여서 그림 크기는 그대로 */
@@ -688,7 +688,7 @@ function head(){
 }
 const TOOLS={
  [F]:[['size','치수'],['deck','발판'],['lad','사다리'],['br','가새'],['cl','빔클램프'],['dome',DOME],['out','지지대'],['off','수평재'],['post','수직재']],
- '평면':[['size','치수'],['hat','해치'],['nocell','칸 빼기'],['nodeck','발판 빼기'],['nopost','기둥지점']]};
+ '평면':[['size','치수'],['hat','해치'],['nocell','칸 넣기·빼기'],['nodeck','발판 넣기·빼기'],['nopost','기둥지점']]};
 TOOLS[S]=TOOLS[LS]=TOOLS[F];
 const HINT={size:'폭이나 높이 숫자를 누르면 고쳐요. 칸 안을 누르면 그 칸만 낮게도 돼요.',
  deck:'발판을 깔 수평재를 누르세요. 깔린 발판을 누르면 난간 수를 고치거나 지울 수 있어요.',
@@ -718,7 +718,7 @@ const IC={size:'M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v3',deck:'M5 4v16M19 4v16M2
 IC.out='M8 3v18M8 5l12 16M8 13h6M3 21h18';IC.s=IC.out;IC.d=IC.deck;IC.l=IC.lad;IC.c=IC.cl;IC.dome=IC.k='M4 9h8v12H4zM4 14l5-5M4 19l8-8M7 21l5-5M8 9l7-5h6';
 const tb=(k,n,f,c)=>{const b=btn('',f,c);b.innerHTML=`<svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;b.append(n);return b};
 function toolbar(){
- $('#tools').classList.toggle('c4',tab==='평면');$('#tools').classList.toggle('hd',isHand());
+ $('#tools').classList.toggle('c3',tab==='평면');$('#tools').classList.toggle('hd',isHand());
  if(isHand()){const B=HTOOLS.map(([k,n])=>tb(k,k==='pen'?h('span',{class:'pn'},'펜',h('small',{},'띠장·장선·기둥·가새')):n,()=>{htool=k;sel=null;wideInfo=false;toolbar();draw();inspect()},htool===k?'on':'')),pe=HTOOLS.map(([k])=>k==='pen'||k==='del');
   $('#tools').replaceChildren(h('div',{id:'pe',role:'group','aria-label':'펜과 지우개'},...B.filter((_,i)=>pe[i])),...B.filter((_,i)=>!pe[i]),tb('fit','화면 맞춤',()=>{fitHand();draw()}),
   h('div',{id:'zoom'},...[['작게','－',1/1.3],['크게','＋',1.3]].map(([l,t,k])=>h('button',{type:'button','aria-label':l,onclick:()=>{const p=$('#paper');zoomAt(k,p.clientWidth/2,p.clientHeight/2);draw()}},t))));return}
@@ -906,7 +906,7 @@ function drawPlan(){
  // [해치] 단추를 안 골라도 해치를 바로 눌러 고침 (사용자 2026-12-24). 기둥지점 자리는 비켜서, 얇으면 가까운 기둥 줄의 반대쪽으로 넓힘
  if(tool==='nopost'||tool==='size')d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),X=w>=hh,c=X?y+hh/2:x+w/2,e=Math.max(0,34-Math.min(w,hh)),i=Math.min(16,Math.max(w,hh)*.25),g=(X?yy.map((_,j)=>Y(j)):xs).reduce((a,b)=>Math.abs(b-c)<Math.abs(a-c)?b:a),b=g>c?e:0;
   s+=X?hit('hatsel|'+q,x+i,y-b,w-2*i,hh+e):hit('hatsel|'+q,x-b,y+i,w+e,hh-2*i)});
- // 끝 칸이 빠졌으면 치수를 남은 칸 바로 옆에. [칸 빼기]를 고르는 동안에는 빈 자리를 눌러야 해서 제자리에
+ // 끝 칸이 빠졌으면 치수를 남은 칸 바로 옆에. [칸 넣기·빼기]를 고르는 동안에는 빈 자리를 눌러야 해서 제자리에
  const[i0,i1]=tool==='nocell'?[0,nf]:liveR(d,F),[j0,j1]=tool==='nocell'||!sideOk(d)?[0,ns]:liveR(d,S),eR=xs[nf]-xs[i1],eB=yy[j0],bz=base-eB;
  s+=`<g id="gB" data-e="${eB}"><rect x="0" y="${bz+8}" width="${xs[nf]+mr}" height="${mb+eB}" fill="#ffffffe6"/>`;
  if(PIC)s+=picWid(xs.map(x=>[x,base]),fb,45,11,xs[nf]+mr);else fb.forEach((q,b)=>b<i0||b>=i1?0:s+=label('bay|'+b,xs[b],bz+8,bw[b],44,m(q),isSel('bay',b)));
@@ -935,7 +935,7 @@ const pick=(t,...k)=>{sel={t,k};draw();inspect()};
 const TAP={
  bay:b=>pick('bay',b),sbay:b=>pick('sbay',b),lift:i=>pick('lift',i),
  deck(b,y){const v=tab;
-  // 평면에서 [발판 빼기]로 비운 칸: 누르면 그 칸의 발판을 다시 깖
+  // 평면에서 [발판 넣기·빼기]로 비운 칸: 누르면 그 칸의 발판을 다시 깖
   if(d.nodeck.length&&!decksOf(d,v).some(o=>o.b===b&&near(o.h,y))){const q=v===F?0:1,k=v===LS?d.bay[S].length-1-b:b;if(d.nodeck.some(p=>p[q]===k)){sel=null;const had=rawDecks(d,v).some(o=>o.b===b&&near(o.h,y));commit(()=>{d.nodeck=d.nodeck.filter(p=>p[q]!==k);if(!had)d.decks.push({v,b,h:y,rail:null})});return toast('평면에서 뺀 발판도 다시 넣었어요.')}}
   if(d.decks.some(o=>o.v===v&&o.b===b&&near(o.h,y)))return pick('deck',b,y);
   const auto=decksOf(d,v).filter(o=>o.auto&&near(o.h,y));sel={t:'deck',k:[b,y]};
