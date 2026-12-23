@@ -688,7 +688,7 @@ function head(){
 }
 const TOOLS={
  [F]:[['size','치수'],['deck','발판'],['lad','사다리'],['br','가새'],['cl','빔클램프'],['dome',DOME],['out','지지대'],['off','수평재'],['post','수직재']],
- '평면':[['size','치수'],['hat','해치'],['nocell','없는 칸'],['nodeck','발판 없음'],['nopost','기둥지점']]};
+ '평면':[['size','치수'],['hat','해치'],['nocell','칸 빼기'],['nodeck','발판 빼기'],['nopost','기둥지점']]};
 TOOLS[S]=TOOLS[LS]=TOOLS[F];
 const HINT={size:'폭이나 높이 숫자를 누르면 고쳐요. 칸 안을 누르면 그 칸만 낮게도 돼요.',
  deck:'발판을 깔 수평재를 누르세요. 깔린 발판을 누르면 난간 수를 고치거나 지울 수 있어요.',
@@ -700,7 +700,7 @@ const HINT={size:'폭이나 높이 숫자를 누르면 고쳐요. 칸 안을 누
  off:'실제로 없는 가로 파이프를 누르면 빠져요. 다시 누르면 돌아와요.',
  post:'지면에 안 닿거나 중간에서 끝나는 수직재를 누르세요.',
  hat:'해치를 누르면 돌리거나 앞·중간·뒤로 옮기고 지울 수 있어요. 다른 칸을 누르면 더 놓여요. 그림 아래쪽이 정면이에요.',
- nocell:'ㄱ자·T자 모양이면 비계가 없는 칸을 누르세요.',nodeck:'비계는 있는데 발판이 없는 칸을 누르세요.',nopost:'기둥지점을 누르면 수직재 없음이나 공기둥으로 바꿀 수 있어요.'};
+ nocell:'칸을 누르면 비계에서 빠지고, 다시 누르면 들어와요. ㄱ자·T자 모양을 만들 때 써요.',nodeck:'칸을 누르면 발판만 빠지고, 다시 누르면 들어와요.',nopost:'기둥지점을 누르면 수직재 없음이나 공기둥으로 바꿀 수 있어요.'};
 function go(t){
  if(document.activeElement)document.activeElement.blur();
  tab=t;sel=null;const ed=isE(t)||t==='평면'||t==='등각';
@@ -906,7 +906,7 @@ function drawPlan(){
  // [해치] 단추를 안 골라도 해치를 바로 눌러 고침 (사용자 2026-12-24). 기둥지점 자리는 비켜서, 얇으면 가까운 기둥 줄의 반대쪽으로 넓힘
  if(tool==='nopost'||tool==='size')d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),X=w>=hh,c=X?y+hh/2:x+w/2,e=Math.max(0,34-Math.min(w,hh)),i=Math.min(16,Math.max(w,hh)*.25),g=(X?yy.map((_,j)=>Y(j)):xs).reduce((a,b)=>Math.abs(b-c)<Math.abs(a-c)?b:a),b=g>c?e:0;
   s+=X?hit('hatsel|'+q,x+i,y-b,w-2*i,hh+e):hit('hatsel|'+q,x-b,y+i,w+e,hh-2*i)});
- // 끝 칸이 빠졌으면 치수를 남은 칸 바로 옆에. [없는 칸]을 고르는 동안에는 빈 자리를 눌러야 해서 제자리에
+ // 끝 칸이 빠졌으면 치수를 남은 칸 바로 옆에. [칸 빼기]를 고르는 동안에는 빈 자리를 눌러야 해서 제자리에
  const[i0,i1]=tool==='nocell'?[0,nf]:liveR(d,F),[j0,j1]=tool==='nocell'||!sideOk(d)?[0,ns]:liveR(d,S),eR=xs[nf]-xs[i1],eB=yy[j0],bz=base-eB;
  s+=`<g id="gB" data-e="${eB}"><rect x="0" y="${bz+8}" width="${xs[nf]+mr}" height="${mb+eB}" fill="#ffffffe6"/>`;
  if(PIC)s+=picWid(xs.map(x=>[x,base]),fb,45,11,xs[nf]+mr);else fb.forEach((q,b)=>b<i0||b>=i1?0:s+=label('bay|'+b,xs[b],bz+8,bw[b],44,m(q),isSel('bay',b)));
@@ -935,8 +935,8 @@ const pick=(t,...k)=>{sel={t,k};draw();inspect()};
 const TAP={
  bay:b=>pick('bay',b),sbay:b=>pick('sbay',b),lift:i=>pick('lift',i),
  deck(b,y){const v=tab;
-  // 평면에서 [발판 없음]으로 비운 칸: 누르면 그 칸의 발판을 다시 깖
-  if(d.nodeck.length&&!decksOf(d,v).some(o=>o.b===b&&near(o.h,y))){const q=v===F?0:1,k=v===LS?d.bay[S].length-1-b:b;if(d.nodeck.some(p=>p[q]===k)){sel=null;const had=rawDecks(d,v).some(o=>o.b===b&&near(o.h,y));commit(()=>{d.nodeck=d.nodeck.filter(p=>p[q]!==k);if(!had)d.decks.push({v,b,h:y,rail:null})});return toast('평면의 [발판 없음]도 풀었어요.')}}
+  // 평면에서 [발판 빼기]로 비운 칸: 누르면 그 칸의 발판을 다시 깖
+  if(d.nodeck.length&&!decksOf(d,v).some(o=>o.b===b&&near(o.h,y))){const q=v===F?0:1,k=v===LS?d.bay[S].length-1-b:b;if(d.nodeck.some(p=>p[q]===k)){sel=null;const had=rawDecks(d,v).some(o=>o.b===b&&near(o.h,y));commit(()=>{d.nodeck=d.nodeck.filter(p=>p[q]!==k);if(!had)d.decks.push({v,b,h:y,rail:null})});return toast('평면에서 뺀 발판도 다시 넣었어요.')}}
   if(d.decks.some(o=>o.v===v&&o.b===b&&near(o.h,y)))return pick('deck',b,y);
   const auto=decksOf(d,v).filter(o=>o.auto&&near(o.h,y));sel={t:'deck',k:[b,y]};
   commit(()=>{auto.forEach(o=>d.decks.push({v,b:o.b,h:o.h,rail:o.rail}));if(!auto.some(o=>o.b===b))d.decks.push({v,b,h:y,rail:null})});
@@ -1649,8 +1649,8 @@ function mkTie(f,a,b,n){if(Math.abs(b[1]-a[1])>.35*Math.abs(b[0]-a[0])||n.own.le
 function wake(f,l){const m=maskOf(d.hand),q=m&&m.f[f];if(!q)return;const{fr,P,g}=q,iso=tab==='등각',n=P.length-1,N=d.bay[fr?S:F].length,far=f==='뒤'||f==='오른쪽',cell=(b,k)=>fr?[b,k]:[k,b],ord=[...Array(N+1).keys()];if(far)ord.reverse();let t='';
  if(isP(l)&&isV(l)){const c=P.indexOf(l.x0);if(c<0)return;const k=ord.find(k=>liveP(d,...cell(c,k)));if(k==null)return;const[i,j]=cell(c,k),no=a=>a.filter(p=>p[0]!==i||p[1]!==j);if(!has(d.nomark,i,j)&&!has(d.air,i,j)||ptLo(d,i,j,ptTop(i,j))<=m.Z1(l.z0)+1)return;d.nomark=no(d.nomark);d.air=no(d.air);t='평면의 기둥지점도 [있음]으로 바꿨어요.'}
  else if('pdlr'.includes(l.t))for(let b=0;b<n;b++){const x=(P[b]+P[b+1])/2;if(l.t==='l'?!(l.x0>P[b]&&l.x0<P[b+1]):!(x>Math.min(l.x0,l.x1)&&x<Math.max(l.x0,l.x1)))continue;
-  if(g&&g[b]){d.nocell=d.nocell.filter(p=>p[fr?0:1]!==b);t='평면의 [없는 칸]도 풀었어요.'}
-  if(l.t==='d'){const ks=[...Array(N).keys()].filter(k=>!has(d.nocell,...cell(b,k)));if(far)ks.reverse();const a=iso?ks.slice(0,1):ks,off=a.filter(k=>has(d.nodeck,...cell(b,k)));if(off.length&&(iso||off.length===a.length)){d.nodeck=d.nodeck.filter(p=>!off.some(k=>{const[i,j]=cell(b,k);return p[0]===i&&p[1]===j}));t=t||'평면의 [발판 없음]도 풀었어요.'}}}
+  if(g&&g[b]){d.nocell=d.nocell.filter(p=>p[fr?0:1]!==b);t='평면에서 뺀 칸도 다시 넣었어요.'}
+  if(l.t==='d'){const ks=[...Array(N).keys()].filter(k=>!has(d.nocell,...cell(b,k)));if(far)ks.reverse();const a=iso?ks.slice(0,1):ks,off=a.filter(k=>has(d.nodeck,...cell(b,k)));if(off.length&&(iso||off.length===a.length)){d.nodeck=d.nodeck.filter(p=>!off.some(k=>{const[i,j]=cell(b,k);return p[0]===i&&p[1]===j}));t=t||'평면에서 뺀 발판도 다시 넣었어요.'}}}
  if(t)setTimeout(()=>toast(t),0)}
 function addLine(f,l){const hd=d.hand;wake(f,l);
  if(l.t==='st'){const o=hd.pg[f][l.i];o.st=srt([...stOf(hd,f,o).filter(z=>Math.abs(z-l.z0)>.05),l.z0]);return}
@@ -1894,7 +1894,7 @@ function handInfo(){const f=hf(),hd=d.hand,o=[];
  let same=null;if(tab==='등각'&&hd.pg[f].length&&hd.pg[OPP[f]].length){const v=AX[f],on=hd.link[v];same=(h('div',{class:'row'},btn((on?'✓ ':'')+`${FN[OPP[f]]}도 같이 바꾸기`,()=>hc(()=>{hd2().link[v]=!on}),on?'on':'')))}
  if(FACES.some(q=>hd.pg[q].length)){if(d.hErr&&d.hErr.length)o.push(h('p',{class:'need'},'도면이 되려면: '+d.hErr[0]));
   else{(d.hWarn||[]).forEach(t=>o.push(h('p',{class:'need'},t)));if(same)o.push(same);same=null;o.push(h('p',{class:'good'},`도면 준비됨: ${m(liveW(d,F))} × ${m(liveW(d,S))} × ${m(HOf(d))} m`))}}
- o.push(h('p',{},(htool==='k'?domeHint():HHINT[htool])+(tab==='등각'&&'pen d r l del'.split(' ').includes(htool)?(htool==='del'?' 면을 안 바꿔도 돼요.':htool==='l'?' 앞·뒤·왼쪽·오른쪽 어느 면이든 돼요. 가려진 면은 위에서 먼저 고르세요. 정면·측면·평면에도 같이 나와요.':' 면을 안 바꿔도 앞뒤로 그으면 옆면에 붙어요.'):'')),same||'');if(tab==='등각'&&!d.raw&&!(d.hErr&&d.hErr.length)&&d.bay[F].length*d.bay[S].length>1)o.push(h('div',{class:'row'},btn('T자·L자로 칸 빼기',()=>{tool='nocell';go('평면')}),h('small',{class:'hint'},'평면에서 없는 칸을 누르면 등각도 바뀌어요')));return o}
+ o.push(h('p',{},(htool==='k'?domeHint():HHINT[htool])+(tab==='등각'&&'pen d r l del'.split(' ').includes(htool)?(htool==='del'?' 면을 안 바꿔도 돼요.':htool==='l'?' 앞·뒤·왼쪽·오른쪽 어느 면이든 돼요. 가려진 면은 위에서 먼저 고르세요. 정면·측면·평면에도 같이 나와요.':' 면을 안 바꿔도 앞뒤로 그으면 옆면에 붙어요.'):'')),same||'');if(tab==='등각'&&!d.raw&&!(d.hErr&&d.hErr.length)&&d.bay[F].length*d.bay[S].length>1)o.push(h('div',{class:'row'},btn('T자·L자로 칸 빼기',()=>{tool='nocell';go('평면')}),h('small',{class:'hint'},'평면에서 뺀 칸은 등각에서도 빠져요')));return o}
 const hd2=()=>d.hand;
 /* 종이 위 줄: 손으로/눌러서, 등각은 면 고르기 */
 /* 좌측면도를 따로 두거나(왼쪽 면이 제 칸·치수를 가짐) 없앰(왼쪽 면이 오른쪽 면과 같아짐). 손그림을 바꾸고 값은 다시 읽음 */
