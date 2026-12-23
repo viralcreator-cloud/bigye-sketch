@@ -1424,7 +1424,7 @@ const PAGES={
    return[h('label',{for:'i'+k},l),e,L0]};
   const file=h('input',{type:'file',accept:'.txt,.json,text/plain,application/json',hidden:'',onchange:()=>file.files[0]&&readBook(file.files[0])});
   const has=BK&&BK.man.length,book=h('div',{class:'row'},file,btn(has?'도각 정보 새로 불러오기':'도각 정보 불러오기',()=>file.click()),has?btn('불러온 정보 지우기',()=>{store.del('book');loadBK();go('정보')},'del'):null);
-  return[h('h1',{},'현장 정보'),...f('loc','설치위치','예: 1동 2F 3bay A5'),...f('owner','원청사'),...f('user','사용업체','비우면 원청사와 같아요'),...f('man','업체 담당자'),...f('sec','SEC 담당자','비워도 돼요'),
+  return[h('h1',{},'현장 정보'),...f('loc','설치위치','예: V1L 2F 3bay A5'),...f('owner','원청사'),...f('user','사용업체','비우면 원청사와 같아요'),...f('man','업체 담당자'),...f('sec','SEC 담당자','비워도 돼요'),
    h('label',{for:'imemo'},'메모'),h('textarea',{id:'imemo',rows:3,value:d.memo,onchange:e=>{const v=e.target.value;commit(()=>{d.memo=v},1)}}),
    h('p',{class:'hint'},'메모는 도면에 안 찍히고, PC 프로그램의 "확인필요" 칸에 나와요.'),book]},
  '보내기':()=>{const c=check(d),bad=c.some(x=>x.bad),img=h('img',{class:'shot',alt:'스케치 사진 미리보기'});let ph=null;
