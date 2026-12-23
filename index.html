@@ -1322,7 +1322,7 @@ function sheetSVG(){
  const tx=(x,y,t,z,c,w=700,an='start')=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${c}" text-anchor="${an}">${esc(t)}</text>`,t1=d.loc.trim()||'비계 스케치',D=new Date(d.at||Date.now());
  let s=`<rect width="${W}" height="${H0}" fill="#eef2f5"/><rect width="${W}" height="240" fill="#0b4f8a"/>`+tx(40,84,cutT(t1,44),Math.min(58,Math.floor(1440/Math.max(1,Math.min(44,t1.length))*1.15)),'#fff',800);
  const who=[d.owner.trim()&&'원청사 '+d.owner.trim(),d.man.trim()&&'담당자 '+d.man.trim(),bad?'':`${m(sum(d.bay[F]))} × ${m(sum(d.bay[S]))} × ${m(HOf(d))} m`].filter(Boolean).join('  ·  ');
- s+=tx(40,148,cutT(who,60),34,'#d3e5f4',500)+tx(W-40,148,`${D.getFullYear()}.${D.getMonth()+1}.${D.getDate()}`,34,'#d3e5f4',500,'end')+(bad?'':tx(40,206,countText(d),34,'#fff',600));
+ s+=tx(40,148,cutT(who,60),34,'#d3e5f4',500)+tx(W-40,148,`${D.getFullYear()}.${D.getMonth()+1}.${D.getDate()}`,34,'#d3e5f4',500,'end')+(bad?'':tx(40,206,countText(d),34,'#fff',600).replace(/[^\s>]+ 0[곳단]/g,'<tspan fill="#ffd54a" font-weight="800" text-decoration="underline">$&</tspan>'));
  let y=top,i=0;for(const[r,ch]of rows){const Q=r.reduce((q,c)=>q+(c[2]||1),0),U=W-60-20*(r.length-1);let x=30;r.forEach(([n,g,q=1])=>{const w=U*q/Q;i++;
   s+=`<rect x="${x}" y="${y}" width="${w}" height="${ch}" rx="20" fill="#fff" stroke="#d5dde3" stroke-width="2"/>`+tx(x+26,y+50,n,36,'#0f1d28',800)
    +g.replace(/id="gd"/,`id="gd${i}"`).replace(/url\(#gd\)/,`url(#gd${i})`).replace(/^<svg width="([\d.]+)" height="([\d.]+)"/,`<svg x="${x+10}" y="${y+70}" width="${w-20}" height="${ch-84}" preserveAspectRatio="xMidYMid meet"`);x+=w+20});y+=ch+40}
@@ -1337,7 +1337,7 @@ async function savePhoto(p){if(!p)return toast('사진을 만드는 중이에요
  if(IOS&&navigator.canShare&&navigator.canShare({files:[f]})){toast('[이미지 저장]을 누르면 사진에 들어가요.');try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('아래 사진을 길게 눌러 저장해 주세요.')}return}
  const u=URL.createObjectURL(p.blob),a=h('a',{href:u,download:n});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3);toast('사진으로 저장했어요. 갤러리나 다운로드에 있어요.')}
 /* 알릴 것이 있으면 사람이 [확인했어요]를 눌러야 보냄 */
-/* 사진 머리의 개수 줄. 발판은 칸마다 세면 헷갈려서 깔린 높이(단) 수로. 가새 X 는 한 곳 */
+/* 사진 머리의 개수 줄 (0 인 것은 sheetSVG 가 이름까지 노란 밑줄로). 발판은 칸마다 세면 헷갈려서 깔린 높이(단) 수로. 가새 X 는 한 곳 */
 function countText(d){const n=new Set(VS(d).flatMap(v=>decksOf(d,v)).map(o=>Math.round(o.h))).size;
  return`발판 ${n}단 · 사다리 ${d.lads.length}곳 · 가새 ${d.br.length+(d.iso?(d.fbr||[]).length:0)}곳 · 빔클램프 ${d.cl.length}곳 · 평면해치 ${d.hat.length}곳${d.outs.length?` · 지지대 ${d.outs.length}곳`:''}`}
 function askSend(name,run){const c=check(d);if(c.some(x=>x.bad))return go('보내기');if(!c.length)return run();
