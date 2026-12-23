@@ -100,6 +100,8 @@ nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-w
 .item{display:flex;gap:4px;align-items:center;margin:10px auto;background:#fff;border-radius:18px;box-shadow:var(--card)}
 .item .open{flex:1;display:flex;align-items:center;gap:14px;text-align:left;border:0;padding:0;background:transparent}
 .item .tx{flex:1}.item .open b{display:block;font-size:17px;line-height:1.3;letter-spacing:-.02em;overflow-wrap:anywhere}.item small{display:block;margin-top:2px;line-height:1.4}
+/* 지운 스케치: 붉은 바탕에 점선, 그림은 흑백, [지움] 표시 */
+.item.gone{background:#fdecee;border:1.5px dashed #d98a96;box-shadow:none}.item.gone .open>:first-child{filter:grayscale(1);opacity:.55}.item.gone b{color:#7d3b46}.item.gone b i{display:inline-block;margin-right:6px;padding:0 7px;border-radius:7px;background:var(--clamp);color:#fff;font-size:12px;line-height:20px;font-style:normal;vertical-align:2px}.item.gone button{flex:none;margin-right:4px;border-color:#d98a96;color:var(--clamp);font-weight:700}.gonet{color:var(--clamp)}
 .item .del{border:0;background:transparent;font-size:14px;padding:6px 10px}
 .th{flex:none;display:block;width:72px;height:72px;border-radius:12px;background:var(--blue);overflow:hidden}
 .th svg{display:block;width:100%;height:100%}
@@ -134,7 +136,7 @@ ul.chk li.ok{background:#dcefe5;color:#07563a;font-weight:600}
 #hist button{display:block;width:52px;min-height:44px;padding:0;border:0;background:transparent;color:var(--blue);font-size:11px;font-weight:600;line-height:1.2;white-space:nowrap}
 #hist .ic{margin:0 auto 1px}
 #turn{flex:none;display:flex;align-items:center;gap:4px;margin-left:6px;padding:0 10px;min-height:42px;font-size:15px;font-weight:700;color:var(--blue);background:#fff;border-radius:13px}#turn[hidden]{display:none}
-#allln{position:absolute;right:8px;top:4px;z-index:1;min-height:36px;padding:4px 12px;font-size:14px;font-weight:700;color:var(--blue)}#allln.on{color:#fff}
+#allln{position:absolute;right:8px;top:4px;z-index:1;min-height:40px;padding:4px 14px;font-size:15px;font-weight:700;color:#fff;background:var(--blue);border:2px solid #fff;box-shadow:0 2px 8px #0f1d2840}#allln.on{background:var(--ink)}#allln.on::before{content:'✓ '}
 #bar{display:flex;flex:1;gap:2px;padding:3px;background:#e9edf0;border-radius:13px}
 #bar button{flex:1;min-height:36px;padding:4px 2px;font-weight:600;font-size:15px;white-space:nowrap;border:0;background:transparent;color:var(--sub);border-radius:10px}
 #bar button.has{color:var(--blue)}
@@ -1070,6 +1072,9 @@ function mirror(hd,f){const o=OPP[f];if(hd.link[AX[f]]&&hd.pg[f].length&&hd.pg[o
 const K3=Math.sqrt(3)/2,HV={};let htool='pen',face='앞',hcm=0,turn=0,allLn=false;
 /* 등각에서 모든 면의 선을 똑같이 진하게: [전체 선 보기] 를 켰을 때와, 보내기 사진에서는 늘 (사용자 2026-12-23) */
 const full=()=>tab==='등각'&&(allLn||!!PIC),dim=(s,o)=>full()?s:`<g opacity="${o}">${s}</g>`;
+/* 전체 선일 때 겹친 선이 안 엉키게: 먼 면과 안쪽 선은 짙은 회색, 가까운 면은 굵은 검정에 흰 테두리를 깔아 앞에 있는 것처럼 */
+const backLn=s=>s.replaceAll(HC.p,'#5a6b77').replaceAll(HC.r,'#8b99a3'),
+ frontLn=s=>s.replace(/<text.*?<\/text>|<circle[^>]*>/g,'').replace(/stroke="[^"]*"/g,'stroke="#fff"').replace(/stroke-width="([\d.]+)"/g,(_,w)=>`stroke-width="${+w+(w>3?5:2)}"`)+s.replaceAll(HC.r,'#43545f');
 /* 등각을 90°씩 돌려 봄 (turn 0~3). 보는 방향만 바뀌고 값(면·칸·DWG)은 그대로. 가까운 두 면: 0 앞·왼쪽, 1 앞·오른쪽, 2 뒤·오른쪽, 3 뒤·왼쪽 */
 const nearF=()=>turn>1?'뒤':'앞',nearS=()=>turn===1||turn===2?'오른쪽':'왼쪽';
 const rot=(x,y)=>[[x,y],[y,-x],[-x,-y],[-y,x]][turn];
@@ -1157,15 +1162,17 @@ function drawHand(){
  const box=sheet(),W=box.clientWidth,Hh=box.clientHeight,hd=d.hand,iso=tab==='등각',f=hf();
  if(!HV[tab])fitHand();HU=hull();const V=HV[tab],{p}=proj(f),R=rulers(hd),s0=V.s;let s='';
  const tw=iso?2*K3*s0:s0,th=s0;
- s+=`<defs><pattern id="gd" width="${tw}" height="${th}" patternUnits="userSpaceOnUse" patternTransform="translate(${V.x} ${V.y})"><path d="${iso?`M0 0V${th}M${tw/2} 0V${th}M${tw} 0V${th}M0 ${th}L${tw} 0M0 0L${tw} ${th}`:`M0 0V${th}M0 0H${tw}`}" fill="none" stroke="${iso?'#a9cfe0':'#c3dbe8'}" stroke-width="1"/></pattern></defs><rect width="${W}" height="${Hh}" fill="url(#gd)"/>`;
+ s+=`<defs><pattern id="gd" width="${tw}" height="${th}" patternUnits="userSpaceOnUse" patternTransform="translate(${V.x} ${V.y})"><path d="${iso?`M0 0V${th}M${tw/2} 0V${th}M${tw} 0V${th}M0 ${th}L${tw} 0M0 0L${tw} ${th}`:`M0 0V${th}M0 0H${tw}`}" fill="none" stroke="${iso?'#a9cfe0':'#c3dbe8'}" stroke-width="1"/></pattern></defs><rect width="${W}" height="${Hh}" fill="url(#gd)" ${full()?'opacity=".45"':''}/>`;
  const ex=extOf(hd,ax(hd,f)),far=Math.max(ex,6);
  if(!iso){const y=p(0,0)[1];if(y<Hh)s+=`<rect y="${y}" width="${W}" height="${Hh-y}" fill="#ffffffb0"/>`;s+=L(0,y,W,y,'#8a9aa5',4);
   R[2].ps.slice(1).forEach(z=>s+=L(0,p(0,z)[1],W,p(0,z)[1],'#0b4f8a',1,'stroke-dasharray="3 6" opacity=".5"'))}
  else{const H=Math.max(6,...R[2].ps),q=[p(0,0),p(far,0),p(far,H),p(0,H)];
   s+=(PIC?[]:HU&&HU[f]?HU[f].map(w=>{const P=proj(f,V,w.at).p;return[P(w.x0,w.z0),P(w.x1,w.z0),P(w.x1,w.z1),P(w.x0,w.z1)]}):[q]).map(q=>`<polygon points="${q.map(a=>a.join()).join(' ')}" fill="#0b4f8a12"/>`).join('')+L(...p(-1,0),...p(far+1.5,0),'#8a9aa5',4,'stroke-linecap="round"')+((a,b)=>{const[q,o]=a[1]<b[1]?[a,b]:[b,a];return T(q[0]+(q[0]>o[0]?8:-8),q[1]+15,'지면','font-size="14" font-weight="700" fill="#4d606d" stroke="#fff" stroke-width="4" paint-order="stroke"')})(p(far+1.5,0),p(-1,0));
-  s+=dim(innerDraw(hd),.38);const wk=full()?1:.8,nr=g=>g===nearF()||g===nearS()?1:0;   // 먼 면부터
-  for(const g of [...FACES].sort((a,b)=>nr(a)-nr(b)))if(g!==f)s+=dim((D=>faceDraw(hd,g,wk,hd.pg[g],l=>stroke2(g,l,vis(hd,g,D,l),wk)))(handDecks(hd,g)),.38)}
- const HD=handDecks(hd,f);s+=faceDraw(hd,f,1,iso?hd.pg[f]:seen(hd,f),l=>(sel&&(sel.t==='hs'||sel.t==='hc')&&hd.pg[f][sel.k[0]]===l?(([a,b],[c,e])=>L(a,b,c+.01,e,'#ffd34d',l.t==='c'?26:14,'stroke-linecap="round"'))(...(P=>[P(l.x0,l.z0),P(l.x1,l.z1)])(proj(f,V,pieces(f,l)[0].at).p)):'')+stroke2(f,l,vis(hd,f,HD,l)));
+  }
+ const HD=handDecks(hd,f),mine=(k=1)=>faceDraw(hd,f,k,iso?hd.pg[f]:seen(hd,f),l=>(sel&&(sel.t==='hs'||sel.t==='hc')&&hd.pg[f][sel.k[0]]===l?(([a,b],[c,e])=>L(a,b,c+.01,e,'#ffd34d',l.t==='c'?26:14,'stroke-linecap="round"'))(...(P=>[P(l.x0,l.z0),P(l.x1,l.z1)])(proj(f,V,pieces(f,l)[0].at).p)):'')+stroke2(f,l,vis(hd,f,HD,l),k)),other=(g,k)=>(D=>faceDraw(hd,g,k,hd.pg[g],l=>stroke2(g,l,vis(hd,g,D,l),k)))(handDecks(hd,g));
+ if(full()){const nr=g=>g===nearF()||g===nearS(),one=(g,k)=>g===f?mine(k):other(g,k);
+  s+=FACES.filter(g=>!nr(g)).map(g=>backLn(one(g,.95))).join('')+backLn(innerDraw(hd))+frontLn(FACES.filter(nr).map(g=>one(g,1.2)).join(''))}
+ else{if(iso)s+=dim(innerDraw(hd),.38)+FACES.filter(g=>g!==f).map(g=>dim(other(g,.8),.38)).join('');s+=mine()}
  if(iso)s+=`<text x="12" y="24" font-size="14" font-weight="700" fill="#0b4f8a" stroke="#fff" stroke-width="4" paint-order="stroke">${nearF()}·${nearS()}에서 본 모습</text>`;
  s+='<g id="live"></g>';
  // 치수: 눌러서 적기. 점선 = 모눈으로 짐작한 값
@@ -1544,9 +1551,9 @@ const PAGES={
    h('button',{type:'button',class:'open',onclick:()=>open(x)},thumb(x),h('span',{class:'tx'},h('b',{},x.loc||'이름 없는 도면'),
     h('small',{},x.raw?`손그림 그리는 중, ${when(x.at)}`:`${m(sum(x.bay[F]))} × ${m(sum(x.bay[S]))} × ${m(HOf(x))} m, ${when(x.at)}${x.sent?(x.sent>=x.at?', 보냄':', 보낸 뒤 고침'):''}`))),
    btn('지우기',()=>{gone.push(x);delete all[i];ids=ids.filter(q=>q!==i);store.del('d:'+i);store.set('list',ids);go('목록')},'del'))}),
-  gone.length?h('h2',{},`지운 스케치 ${gone.length}개`):null,
+  gone.length?h('h2',{class:'gonet'},`지운 스케치 ${gone.length}개`):null,
   gone.length>1?h('p',{},btn('모두 되살리기',()=>revive(gone),'main')):null,
-  ...[...gone].reverse().map(x=>h('div',{class:'item'},h('span',{class:'open'},thumb(x),h('span',{class:'tx'},h('b',{},x.loc||'이름 없는 도면'),h('small',{},when(x.at)))),btn('되살리기',()=>revive([x])))),
+  ...[...gone].reverse().map(x=>h('div',{class:'item gone'},h('span',{class:'open'},thumb(x),h('span',{class:'tx'},h('b',{},h('i',{},'지움'),x.loc||'이름 없는 도면'),h('small',{},when(x.at)))),btn('되살리기',()=>revive([x])))),
   gone.length?h('p',{class:'hint'},'앱을 닫으면 지운 스케치는 완전히 없어져요.'):null,
   ids.length?null:h('p',{class:'hint'},'모눈종이에 손으로 긋거나, 틀을 만들어 칸을 눌러서 수정해요. 스케치는 이 휴대폰에 저장돼요.')].filter(Boolean),
  '새로':()=>{
