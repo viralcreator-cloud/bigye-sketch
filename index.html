@@ -843,8 +843,8 @@ function hatFit(o,h,X,Y){const mx=cum(d.bay[F]),my=cum(d.bay[S]),[a,b,p,q]=h.rec
  return[...ax(mx,X,a,b),...ax(my,Y,p,q)]}
 /* 슬라이딩 해치: 판 하나, 여는 쪽(end = l r t b)에 주황 띠, 가운데 글자. 세로는 가로 모양을 그대로 돌린 것 */
 function hatArt(x,y,w,hh,end,on,lad){const v=end==='t'||end==='b',l=v?hh:w,q=v?w:hh,z=Math.min(on?3.2:lw(2.4),q*.16),B=l*.07,e=q*.2,R=end==='r'||end==='t',f=Math.min(15,q*.66),bx=R?l/2-e-B:-l/2+e;
- // 사다리: 여는 쪽 끝에 초록 사다리 (위에서 본 자리)
- const A=lad&&q>=5?l*.2:0,c=(R?-1:1)*(B+A+e)/2,g=[bx+(R?-A-e*.6:B+e*.6),q*.3],G=A?`<path d="M${g[0]} ${-g[1]}h${A}M${g[0]} ${g[1]}h${A}${[.18,.5,.82].map(k=>`M${g[0]+A*k} ${-g[1]}v${2*g[1]}`).join('')}" fill="none" stroke="${HC.l}" stroke-width="${Math.min(lw(2.6),q*.1)}"/>`:'';
+ // 사다리: 여는 쪽 끝에 초록 사다리. lad 1 = 해치와 나란한 면에 걸림(발판살이 해치 긴 쪽을 따라), 2 = 그 옆면에 걸림. 정면에 걸린 것은 폭이 좌우로, 측면은 앞뒤로 보이게 (사용자 2026-12-24)
+ const A=lad&&q>=5?l*.2:0,c=(R?-1:1)*(B+A+e)/2,g=[bx+(R?-A-e*.6:B+e*.6),q*.3],G=A?`<path d="${lad===1?`M${g[0]} ${-g[1]}v${2*g[1]}M${g[0]+A} ${-g[1]}v${2*g[1]}${[.18,.5,.82].map(k=>`M${g[0]} ${g[1]*(2*k-1)}h${A}`).join('')}`:`M${g[0]} ${-g[1]}h${A}M${g[0]} ${g[1]}h${A}${[.18,.5,.82].map(k=>`M${g[0]+A*k} ${-g[1]}v${2*g[1]}`).join('')}`}" fill="none" stroke="${HC.l}" stroke-width="${Math.min(lw(2.6),q*.1)}"/>`:'';
  return`<g transform="translate(${(x+w/2).toFixed(1)} ${(y+hh/2).toFixed(1)})${v?' rotate(-90)':''}"><rect x="${-l/2+z/2}" y="${-q/2+z/2}" width="${l-z}" height="${q-z}" rx="${q*.12}" fill="${on?'#ffd75e':'#e3effa'}" stroke="#0b4f8a" stroke-width="${z}"/><rect x="${bx}" y="${-q/2+e}" width="${B}" height="${q-2*e}" rx="${B*.2}" fill="#ff8a1f"/>${G}`
   +(f<8?'':T(c,0,'해치',`font-size="${f.toFixed(1)}" font-weight="700" fill="#0b4f8a"`))+'</g>'}
 function drawPlan(){
@@ -859,7 +859,7 @@ function drawPlan(){
  if(sel&&sel.t==='sbay')s+=`<rect x="${ml}" y="${Y(sel.k[0]+1)}" width="${xs[nf]-ml}" height="${bh[sel.k[0]]}" fill="#ffe08a88"/>`;
  const hatBox=o=>{const[a,b,p,q]=hatFit(o,hatPlace(d,o),xs,yy);return[a,base-q,b-a,q-p]};
  if(tool==='hat'||tool==='nocell'||tool==='nodeck')each((i,j,x,y,w,hh)=>{if(tool!=='nocell'&&has(d.nocell,i,j))return;s+=hit(`${tool}|${i}|${j}`,x+5,y+5,w-10,hh-10,GHOST)});
- d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),k=hatPlace(d,o).dir;s+=hatArt(x,y,w,hh,(k==='x'?'lr':'bt')[hatEnd(o,k)],isSel('hat',q),hatLads(d,o).length)});
+ d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),k=hatPlace(d,o).dir;s+=hatArt(x,y,w,hh,(k==='x'?'lr':'bt')[hatEnd(o,k)],isSel('hat',q),(a=>a?(a.l.v===F)===(k==='x')?1:2:0)(hatLads(d,o)[0]))});
  for(let i=0;i<=nf;i++)for(let j=0;j<=ns;j++){
   const live=[[i-1,j-1],[i,j-1],[i-1,j],[i,j]].some(([a,b])=>a>=0&&b>=0&&a<nf&&b<ns&&!has(d.nocell,a,b));if(!live)continue;
   if(isSel('np',i,j))s+=`<circle cx="${xs[i]}" cy="${Y(j)}" r="14" fill="#ffd34d" stroke="#10202b" stroke-width="1.5"/>`;
