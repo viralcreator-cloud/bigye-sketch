@@ -420,23 +420,23 @@ function limits(d){const o=[],say=(n,lim,a,to)=>{if(a.length)o.push({t:`${n} ${m
  return o}
 /* 보내기 전 확인: bad = PC 가 못 그림 */
 function check(d){
- const out=[],bad=t=>out.push({bad:1,t}),w=(t,to)=>out.push({t,to});
- if(d.hErr&&d.hErr.length){d.hErr.forEach(bad);return out}
+ const out=[],bad=(t,to)=>out.push({bad:1,t,to}),w=(t,to)=>out.push({t,to});
+ if(d.hErr&&d.hErr.length){d.hErr.forEach(t=>bad(t));return out}
  if(!d.hOld)(d.hWarn||[]).forEach(w);
  const gs=guessed(d);if(gs)w(`치수를 안 적은 곳이 ${gs}곳 있어요. 모눈 한 칸을 0.3 m 로 짐작한 값으로 나와요.`);
  if(d.iso){const no=FACES.filter(f=>!d.fs.includes(f));
   if(no.length)w(`등각: ${no.map(f=>FN[f]).join(', ')}을 안 그렸어요. 안 그린 면은 등각투상도에 안 나와요.`);
   if(d.outs.some(o=>!d.fs.includes(o.f||mainOf(d,o.v))))w('안 그린 면에 있는 지지대는 등각투상도에 안 나와요.');
-  if(!d.loc.trim())bad('등각투상도는 설치위치가 파일 이름이 돼요. [현장 정보]에서 적어 주세요.');
+  if(!d.loc.trim())bad('설치위치를 적어야 보낼 수 있어요. 등각투상도는 설치위치가 파일 이름이 돼요.',['정보','loc']);
   if(d.nocell.length)bad('ㄱ자·T자 비계는 폰에서 등각투상도를 못 만들어요. 아래 [등각투상도도 만들기]를 꺼 주세요.')}
- if(!d.loc.trim()&&!d.iso)w('설치위치가 비어 있어요.',['정보']);
+ if(!d.loc.trim()&&!d.iso)w('설치위치가 비어 있어요.',['정보','loc']);
  for(const[n,has,to]of[['발판이',d.decks.length,[F,'deck']],['해치가',d.hat.length,['평면','hat']],['사다리가',d.lads.length,[F,'lad']],['가새가',d.br.length||(d.fbr||[]).length,[F,'br']],['빔클램프가',d.cl.length,[F,'cl']]])if(!has)w(n+' 없어요.',to);
  if(d.two&&!d.nocell.length&&!near(sum(d.bay[S]),sum(d.bay[LS])))w(`좌측면도 폭(${m(sum(d.bay[LS]))} m)과 우측면도 폭(${m(sum(d.bay[S]))} m)이 달라요.`,[LS,'size']);
  limits(d).forEach(x=>w(x.t,x.to));
  for(const o of d.lads)if(!decksOf(d,o.v).some(k=>k.b===o.b&&near(k.h,o.y1)))w(`${vn(o.v,d)} ${o.b+1}칸 사다리 위(${m(o.y1)})에 발판이 없어요.`);
- for(const o of d.hat)if(!deckCell(d,o.f,o.s))bad(`해치 자리(정면 ${o.f+1}칸, 측면 ${o.s+1}칸)에 발판이 없어요. 해치나 발판을 고쳐 주세요.`);
+ for(const o of d.hat)if(!deckCell(d,o.f,o.s))bad(`해치 자리(정면 ${o.f+1}칸, 측면 ${o.s+1}칸)에 발판이 없어요. 해치나 발판을 고쳐 주세요.`,['평면','hat']);
  for(const o of d.hat)if(!hatPlace(d,o).ok)w('해치(1.82 m)가 발판 밖으로 조금 나가요. 평면에서 [돌리기]로 맞는 쪽을 골라 주세요.');
- if(d.nocell.length>=d.bay[F].length*d.bay[S].length)bad('평면에 남은 칸이 없어요.');
+ if(d.nocell.length>=d.bay[F].length*d.bay[S].length)bad('평면에 남은 칸이 없어요.',['평면','nocell']);
  const fr=d.lads.filter(o=>o.v===F),mx=Math.max(...d.lads.map(o=>o.y1)),tf=fr.filter(o=>near(o.y1,mx));
  if(tf.length)for(const o of d.hat)if(!tf.some(l=>l.b===o.f&&l.side===o.side))
   w(`해치는 맨 위 사다리 자리(정면 ${tf[0].b+1}칸 ${SN[tf[0].side]})로 옮겨 그려져요. 아니면 사다리를 확인하세요.`);
@@ -1322,7 +1322,7 @@ function sheetSVG(){
  const tx=(x,y,t,z,c,w=700,an='start')=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${c}" text-anchor="${an}">${esc(t)}</text>`,t1=d.loc.trim()||'비계 스케치',D=new Date(d.at||Date.now());
  let s=`<rect width="${W}" height="${H0}" fill="#eef2f5"/><rect width="${W}" height="240" fill="#0b4f8a"/>`+tx(40,84,cutT(t1,44),Math.min(58,Math.floor(1440/Math.max(1,Math.min(44,t1.length))*1.15)),'#fff',800);
  const who=[d.owner.trim()&&'원청사 '+d.owner.trim(),d.man.trim()&&'담당자 '+d.man.trim(),bad?'':`${m(sum(d.bay[F]))} × ${m(sum(d.bay[S]))} × ${m(HOf(d))} m`].filter(Boolean).join('  ·  ');
- s+=tx(40,148,cutT(who,60),34,'#d3e5f4',500)+tx(W-40,148,`${D.getFullYear()}.${D.getMonth()+1}.${D.getDate()}`,34,'#d3e5f4',500,'end')+(bad?'':tx(40,206,`발판 ${d.decks.length} · 사다리 ${d.lads.length} · 가새 ${d.br.length} · 빔클램프 ${d.cl.length} · 해치 ${d.hat.length}${d.outs.length?` · 지지대 ${d.outs.length}`:''}`,34,'#fff',600));
+ s+=tx(40,148,cutT(who,60),34,'#d3e5f4',500)+tx(W-40,148,`${D.getFullYear()}.${D.getMonth()+1}.${D.getDate()}`,34,'#d3e5f4',500,'end')+(bad?'':tx(40,206,countText(d),34,'#fff',600));
  let y=top,i=0;for(const[r,ch]of rows){const Q=r.reduce((q,c)=>q+(c[2]||1),0),U=W-60-20*(r.length-1);let x=30;r.forEach(([n,g,q=1])=>{const w=U*q/Q;i++;
   s+=`<rect x="${x}" y="${y}" width="${w}" height="${ch}" rx="20" fill="#fff" stroke="#d5dde3" stroke-width="2"/>`+tx(x+26,y+50,n,36,'#0f1d28',800)
    +g.replace(/id="gd"/,`id="gd${i}"`).replace(/url\(#gd\)/,`url(#gd${i})`).replace(/^<svg width="([\d.]+)" height="([\d.]+)"/,`<svg x="${x+10}" y="${y+70}" width="${w-20}" height="${ch-84}" preserveAspectRatio="xMidYMid meet"`);x+=w+20});y+=ch+40}
@@ -1337,6 +1337,9 @@ async function savePhoto(p){if(!p)return toast('사진을 만드는 중이에요
  if(IOS&&navigator.canShare&&navigator.canShare({files:[f]})){toast('[이미지 저장]을 누르면 사진에 들어가요.');try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('아래 사진을 길게 눌러 저장해 주세요.')}return}
  const u=URL.createObjectURL(p.blob),a=h('a',{href:u,download:n});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3);toast('사진으로 저장했어요. 갤러리나 다운로드에 있어요.')}
 /* 알릴 것이 있으면 사람이 [확인했어요]를 눌러야 보냄 */
+/* 사진 머리의 개수 줄. 발판은 칸마다 세면 헷갈려서 깔린 높이(단) 수로. 가새 X 는 한 곳 */
+function countText(d){const n=new Set(VS(d).flatMap(v=>decksOf(d,v)).map(o=>Math.round(o.h))).size;
+ return`발판 ${n}단 · 사다리 ${d.lads.length}곳 · 가새 ${d.br.length+(d.iso?(d.fbr||[]).length:0)}곳 · 빔클램프 ${d.cl.length}곳 · 평면해치 ${d.hat.length}곳${d.outs.length?` · 지지대 ${d.outs.length}곳`:''}`}
 function askSend(name,run){const c=check(d);if(c.some(x=>x.bad))return go('보내기');if(!c.length)return run();
  const old=document.activeElement,box=h('div',{id:'ask',onclick:e=>{if(e.target===box)shut()},onkeydown:e=>{if(e.key==='Escape')shut()}}),shut=()=>{box.remove();if(old&&old.isConnected)old.focus()},ok=btn('확인했어요. '+name,()=>{shut();run()},'main big');
  box.append(h('div',{role:'alertdialog','aria-modal':'true','aria-labelledby':'askt'},h('h2',{id:'askt'},`보내기 전에 ${c.length}가지를 확인하세요`),h('ul',{class:'chk'},c.map(x=>h('li',{},x.t))),ok,btn('돌아가서 고치기',shut,'big')));
@@ -1430,9 +1433,10 @@ const PAGES={
  '보내기':()=>{const c=check(d),bad=c.some(x=>x.bad),img=h('img',{class:'shot',alt:'스케치 사진 미리보기'});let ph=null;
   try{const o=sheetSVG();img.width=o.w;img.height=o.h;photo(o).then(p=>{ph=p;img.src=p.url}).catch(()=>{img.hidden=true})}catch{img.hidden=true}
   return[h('h1',{},'PC로 보내기'),img,
-   h('ul',{class:'chk'},c.length?c.map(x=>h('li',{class:x.bad?'bad':''},h('span',{},x.t),x.to?btn('고치기',()=>{const[t,k]=x.to;if(!k)return go(t);tool=k;htool={deck:'d',lad:'l',br:'pen',cl:'c'}[k]||'pen';go(t)}):null)):h('li',{class:'ok'},'빠진 것 없이 준비됐어요.')),
+   h('ul',{class:'chk'},c.length?c.map(x=>h('li',{class:x.bad?'bad':''},h('span',{},x.t),x.to?btn('고치기',()=>{const[t,k]=x.to;if(!k||k==='loc'){go(t);const e=k&&$('#iloc');if(e)e.focus();return}tool=k;htool={deck:'d',lad:'l',br:'pen',cl:'c'}[k]||'pen';go(t)}):null)):h('li',{class:'ok'},'빠진 것 없이 준비됐어요.')),
    h('button',{type:'button',class:'big'+(d.iso?' on':''),'aria-pressed':String(!!d.iso),onclick:()=>{if(d.hErr&&d.hErr.length)return;if(!d.iso)ensureHand();d.iso=!d.iso;save();go('보내기')}},d.iso?'✓ 등각투상도도 만들기':'등각투상도도 만들기'),
    h('button',{type:'button',class:'main big',disabled:bad,onclick:()=>askSend('보내기',share)},'보내기'),
+   bad?h('p',{class:'hint'},'위의 빨간 줄을 고치면 보내기, 값 복사, 파일로 저장이 켜져요.'):null,
     h('button',{type:'button',class:'big',onclick:()=>savePhoto(ph)},'사진으로 저장'),
    h('div',{class:'half'},h('button',{type:'button',class:'big',disabled:bad,onclick:()=>askSend('값 복사',copy)},'값 복사'),
     h('button',{type:'button',class:'big',disabled:bad,onclick:()=>askSend('파일로 저장',()=>{saveFile();sent();toast('파일로 저장했어요.')})},'파일로 저장')),
