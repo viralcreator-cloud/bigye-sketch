@@ -36,10 +36,10 @@ header{background:#fff;display:flex;align-items:center;gap:4px;
  padding:max(1px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) 1px max(6px,env(safe-area-inset-left))}
 header b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:18px;letter-spacing:-.02em}
 header button{display:flex;align-items:center;gap:3px;border:0;background:transparent;color:var(--blue);padding:4px 8px;font-weight:600;font-size:15px}
-nav{display:flex;background:#fff;border-bottom:1px solid var(--line);padding:0 6px}
+nav{display:flex;background:#fff;border-bottom:1px solid var(--line);padding:0 6px 5px}
 nav button{flex:1 1 auto;min-height:42px;border:0;border-radius:0;background:transparent;padding:4px 3px;white-space:nowrap;font-size:15px;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-1px}
 nav button.on{background:transparent;color:var(--ink);font-weight:700;border-bottom-color:var(--blue)}
-nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-width:374px){nav.two{padding:0 2px}nav.two button{font-size:13px;padding:4px 1px}}
+nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-width:374px){nav.two{padding:0 2px 5px}nav.two button{font-size:13px;padding:4px 1px}}
 #edit{flex:1;display:flex;flex-direction:column;min-height:0}
 #paper{flex:1;overflow:auto;min-height:0;position:relative;background:#fff}
 #paper svg{touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent;display:block;margin:0 auto;user-select:none;-webkit-user-select:none}
@@ -776,18 +776,18 @@ const clX=o=>{const{xs}=G,n=xs.length-1;if(!o.off)return xs[o.c];
  const mm=cum(d.bay[o.v]),t=mm[o.c]+o.off;if(t<=0)return xs[0]-Math.max(24,Math.min(44,-t*G.k));if(t>=mm[n])return xs[n]+Math.max(24,Math.min(44,(t-mm[n])*G.k));return along(mm,xs,t)};
 /* 발판을 깔 수 있는 높이: 바닥·꼭대기를 뺀 가로선 (내민 칸은 바닥도) */
 const deckYs=(v,b)=>[...new Set([...lvOf(d),botOf(d,v,b)])].filter(y=>y>0&&y>=botOf(d,v,b)-1&&y<topOf(d,v,b)-1);
-/* 평면의 발판 한 칸: 널판을 긴 쪽으로 나란히 */
-function deckArt(x,y,w,hh,wide){const g=3,L0=wide?w:hh,T0=wide?hh:w,n=Math.max(2,Math.min(8,Math.round(T0/15))),b=(T0-2*g)/n;let s='';
- for(let i=0;i<n;i++){const a=g+i*b+.8,q=(u,v,p,r)=>wide?`x="${x+u}" y="${y+v}" width="${p}" height="${r}"`:`x="${x+v}" y="${y+u}" width="${r}" height="${p}"`;
-  s+=`<rect ${q(g,a,L0-2*g,b-1.6)} rx="1.5" fill="#ffdcb5" stroke="#e39a55" stroke-width=".9"/>`;
-  if(b>8)for(const u of[g+6,L0-g-8.4])s+=`<rect ${q(u,a+b/2-2.6,2.4,3.6)} rx="1" fill="#c9762b"/>`}
- return s}
-/* 슬라이딩 해치: 판 하나, 여는 쪽(end = l r t b)에 주황 띠, 가운데 글자 */
-function hatArt(x,y,w,hh,end,on){x+=2;y+=2;w-=4;hh-=4;const v=end==='t'||end==='b',B=Math.max(5,Math.min(9,(v?hh:w)*.12)),R=(a,b,p,q,r,z)=>`<rect x="${a}" y="${b}" width="${p}" height="${q}" rx="${r}" ${z}/>`;
- const bar={l:[x+4,y+4,B,hh-8],r:[x+w-4-B,y+4,B,hh-8],t:[x+4,y+4,w-8,B],b:[x+4,y+hh-4-B,w-8,B]}[end],o=(B+4)/2,cx=x+w/2+(end==='l'?o:end==='r'?-o:0),cy=y+hh/2+(end==='t'?o:end==='b'?-o:0);
- const A=v?w:w-B-8,D=v?hh-B-8:hh,row=A>=30&&D>=10,z=Math.min(15,row?Math.min(A/2.2,D*.8):Math.min(A*.7,D/2.4)),f=`font-size="${z}" font-weight="700" fill="#0b4f8a"`;
- return R(x+1,y+1,w-2,hh-2,4,`fill="${on?'#ffd75e':'#e3effa'}" stroke="#0b4f8a" stroke-width="${on?3.2:lw(2.4)}"`)+R(...bar,2,'fill="#ff8a1f"')
-  +(z<8?'':row?T(cx,cy,'해치',f):T(cx,cy-z*.55,'해',f)+T(cx,cy+z*.55,'치',f))}
+/* 평면의 발판 구역: 칸 가득 격자 (사용자 2026-12-24) */
+function deckArt(x,y,w,hh){const g=PIC?lw(14):8,n=Math.max(2,Math.round(w/g)),k=Math.max(2,Math.round(hh/g));let p='';
+ for(let i=1;i<n;i++)p+=`M${(x+w*i/n).toFixed(1)} ${y}v${hh}`;for(let i=1;i<k;i++)p+=`M${x} ${(y+hh*i/k).toFixed(1)}h${w}`;
+ return`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="#fff3e3"/><path d="${p}" fill="none" stroke="#dba162" stroke-width="${lw(1.4)}"/>`}
+/* 해치는 어디에 어느 쪽으로 놓아도 같은 크기·비율(1820×500)로 그림. X·Y = 화면(또는 모눈)의 수직재 자리. 가까운 칸 끝에 붙이고, 가운데면 가운데에 (사용자 2026-12-24) */
+function hatFit(o,h,X,Y){const mx=cum(d.bay[F]),my=cum(d.bay[S]),[a,b,p,q]=h.rect,u=Math.min(...[[mx,X],[my,Y]].flatMap(([g,G])=>g.slice(1).map((v,i)=>(G[i+1]-G[i])/(v-g[i])))),
+ ax=(g,G,lo,hi)=>{const z=(hi-lo)*u,n=t=>Math.min(...g.map(e=>Math.abs(e-t))),l=along(g,G,lo),r=along(g,G,hi),e=n(lo)-n(hi);return Math.abs(e)<15?[(l+r-z)/2,(l+r+z)/2]:e<0?[l,l+z]:[r-z,r]};
+ return[...ax(mx,X,a,b),...ax(my,Y,p,q)]}
+/* 슬라이딩 해치: 판 하나, 여는 쪽(end = l r t b)에 주황 띠, 가운데 글자. 세로는 가로 모양을 그대로 돌린 것 */
+function hatArt(x,y,w,hh,end,on){const v=end==='t'||end==='b',l=v?hh:w,q=v?w:hh,z=Math.min(on?3.2:lw(2.4),q*.16),B=l*.07,e=q*.2,R=end==='r'||end==='t',f=Math.min(15,q*.66),bx=R?l/2-e-B:-l/2+e;
+ return`<g transform="translate(${(x+w/2).toFixed(1)} ${(y+hh/2).toFixed(1)})${v?' rotate(-90)':''}"><rect x="${-l/2+z/2}" y="${-q/2+z/2}" width="${l-z}" height="${q-z}" rx="${q*.12}" fill="${on?'#ffd75e':'#e3effa'}" stroke="#0b4f8a" stroke-width="${z}"/><rect x="${bx}" y="${-q/2+e}" width="${B}" height="${q-2*e}" rx="${B*.2}" fill="#ff8a1f"/>`
+  +(f<8?'':T((R?-1:1)*(B+e)/2,0,'해치',`font-size="${f.toFixed(1)}" font-weight="700" fill="#0b4f8a"`))+'</g>'}
 function drawPlan(){
  const W=sheet().clientWidth,Hh=sheet().clientHeight,fb=d.bay[F],sb=d.bay[S],nf=fb.length,ns=sb.length;
  const mr=PIC?picHw(sb,'칸')+4:70,mt=PIC?14:30,rw=PIC?picPack(fb,fb.map(q=>q*(W-22-mr)/sum(fb)),-20,W-24).n-1:0,mb=78+28*rw,k0=Math.min((W-22-mr)*(PIC?1:.9)/sum(fb),(Hh-mt-mb-4)*(PIC?1:.92)/sum(sb))*zoom;
@@ -795,10 +795,10 @@ function drawPlan(){
  const xs=cum(bw).map(x=>x+ml),yy=cum(bh),base=mt+yy[ns],Y=j=>base-yy[j];planB=base+mb;
  let s='';
  const each=f=>{for(let j=0;j<ns;j++)for(let i=0;i<nf;i++)f(i,j,xs[i],Y(j+1),bw[i],bh[j])};
- each((i,j,x,y,w,hh)=>{if(!has(d.nocell,i,j)){s+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="#fff"/>`+(deckCell(d,i,j)?deckArt(x,y,w,hh,fb[i]>=sb[j]):'')+`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="none" stroke="#10202b" stroke-width="${lw(3.2)}"/>`}});
+ each((i,j,x,y,w,hh)=>{if(!has(d.nocell,i,j)){s+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="#fff"/>`+(deckCell(d,i,j)?deckArt(x,y,w,hh):'')+`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="none" stroke="#10202b" stroke-width="${lw(3.2)}"/>`}});
  if(sel&&sel.t==='bay')s+=`<rect x="${xs[sel.k[0]]}" y="${mt}" width="${bw[sel.k[0]]}" height="${base-mt}" fill="#ffe08a88"/>`;
  if(sel&&sel.t==='sbay')s+=`<rect x="${ml}" y="${Y(sel.k[0]+1)}" width="${xs[nf]-ml}" height="${bh[sel.k[0]]}" fill="#ffe08a88"/>`;
- const hatBox=o=>{const[a,b,p,q]=hatPlace(d,o).rect,X=t=>along(cum(fb),xs,t),V=t=>base-along(cum(sb),yy,t);return[X(a),V(q),X(b)-X(a),V(p)-V(q)]};
+ const hatBox=o=>{const[a,b,p,q]=hatFit(o,hatPlace(d,o),xs,yy);return[a,base-q,b-a,q-p]};
  if(tool==='hat'||tool==='nocell'||tool==='nodeck')each((i,j,x,y,w,hh)=>{if(tool!=='nocell'&&has(d.nocell,i,j))return;s+=hit(`${tool}|${i}|${j}`,x+5,y+5,w-10,hh-10,GHOST)});
  d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),xd=hatPlace(d,o).dir==='x';s+=hatArt(x,y,w,hh,xd?(o.side==='L'?'l':'r'):o.x==='앞'?'b':'t',isSel('hat',q))});
  for(let i=0;i<=nf;i++)for(let j=0;j<=ns;j++){
@@ -1348,7 +1348,7 @@ function deckFill(hd){if(!d||d.raw||d.hErr&&d.hErr.length)return'';const X=posts
  const q=solid(d,1),V=HV[tab],P=(x,y,z)=>proj('앞',V,y).p(x,z),pts=a=>a.map(c=>c.map(n=>n.toFixed(1)).join()).join(' '),hs=srt(VS(d).flatMap(v=>decksOf(d,v)).map(o=>o.h)).filter((h,i,a)=>!i||h-a[i-1]>1);
  const on=(i,j,h)=>{if(q){const c=q.cell(i,j);return!!c&&q.deck({i,j,A:c[0],B:c[1]},h)}return deckCell(d,i,j)&&decksOf(d,F).some(k=>k.b===i&&near(k.h,h))};
  const TD=topDeck(d),mx=cum(fb),my=cum(sb),first=(n,ok,rev)=>{const a=[...Array(n).keys()];return(rev?a.reverse():a).find(ok)};
- const hat=(o,h)=>{const{rect:[a,b,p,e],dir}=hatPlace({...d,hat:[o]},o),z=cellZ(hd,h),C=(m,n)=>P(along(mx,X,m),along(my,Y,n),z),lx=dir==='x',c=[C(a,p),C(b,p),C(b,e),C(a,e)],w=.12,R=o.side==='R';
+ const hat=(o,h)=>{const H=hatPlace({...d,hat:[o]},o),dir=H.dir,[a,b,p,e]=hatFit(o,H,X,Y),z=cellZ(hd,h),C=(m,n)=>P(m,n,z),lx=dir==='x',c=[C(a,p),C(b,p),C(b,e),C(a,e)],w=.1,R=o.side==='R';
   const bar=lx?(R?[C(b-(b-a)*w,p),C(b,p),C(b,e),C(b-(b-a)*w,e)]:[C(a,p),C(a+(b-a)*w,p),C(a+(b-a)*w,e),C(a,e)]):o.x==='앞'?[C(a,p),C(b,p),C(b,p+(e-p)*w),C(a,p+(e-p)*w)]:[C(a,e-(e-p)*w),C(b,e-(e-p)*w),C(b,e),C(a,e)];
   // 글자는 해치 긴 쪽을 따라 눕힘
   const m=C((a+b)/2,(p+e)/2),un=(p,q)=>{const x=q[0]-p[0],y=q[1]-p[1],n=Math.hypot(x,y)||1;return[x/n,y/n,n]};let u=lx?un(c[0],c[1]):un(c[0],c[3]),t=lx?un(c[0],c[3]):un(c[0],c[1]);if(u[0]<0)u=[-u[0],-u[1],u[2]];if(u[0]*t[1]-u[1]*t[0]<0)t=[-t[0],-t[1],t[2]];const fs=Math.min(15,t[2]*.62,u[2]*.3);
