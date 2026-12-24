@@ -35,7 +35,9 @@ input:focus,textarea:focus{border-color:var(--blue)}
 header{background:#fff;display:flex;align-items:center;gap:4px;
  padding:max(1px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) 1px max(6px,env(safe-area-inset-left))}
 header b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:18px;letter-spacing:-.02em}
-#brand{align-self:center;color:var(--sub);font-size:11px;font-weight:600;line-height:1.25;letter-spacing:-.03em;white-space:nowrap;text-align:right;margin-right:4px}@media(max-width:520px){#brand{font-size:10px}#brand>span{display:block}header #title{font-size:16px;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}}
+#brand{align-self:center;display:flex;align-items:center;gap:7px;color:var(--deep);font-size:13px;font-weight:800;line-height:1;letter-spacing:-.04em;white-space:nowrap;margin-right:6px;padding-right:11px;border-right:1px solid var(--line)}
+#brand i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.02em;color:#fff;background:linear-gradient(105deg,var(--blue) calc(100% - 8px),#d9560b 0);border-radius:5px;padding:3px 12px 3px 6px}
+@media(max-width:520px){#brand{flex-direction:column;align-items:stretch;gap:4px;font-size:11px;margin-right:2px;padding-right:7px}#brand i{font-size:9px;padding:3px 8px 2px 0;text-align:center}header #title{font-size:16px;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}}
 header button{display:flex;align-items:center;gap:3px;border:0;background:transparent;color:var(--blue);padding:4px 8px;font-weight:600;font-size:15px}
 nav{display:flex;background:#fff;border-bottom:1px solid var(--line);padding:0 6px 5px}
 nav button{flex:1 1 auto;min-height:42px;border:0;border-radius:0;background:transparent;padding:4px 3px;white-space:nowrap;font-size:15px;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-1px}
@@ -162,7 +164,7 @@ ul.chk li.ok{background:#dcefe5;color:#07563a;font-weight:600}
 <body>
 <div id="app">
  <header>
-  <button id="bHome" type="button"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>목록</button><b id="title">비계 폰스케치</b><div id="hist"><span id="brand">세종산업개발 <span>V1.0</span></span>
+  <button id="bHome" type="button"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>목록</button><b id="title">비계 폰스케치</b><div id="hist"><span id="brand">세종산업개발<i>V1.0</i></span>
    <button id="bBack" type="button"><svg class="ic" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/></svg>되돌리기</button>
    <button id="bRedo" type="button"><svg class="ic" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h5"/></svg>다시 하기</button>
   </div>
