@@ -980,7 +980,7 @@ function hatArt(x,y,w,hh,end,on,lad){const v=end==='t'||end==='b',l=v?hh:w,q=v?w
 function drawPlan(){
  const W=sheet().clientWidth,Hh=sheet().clientHeight,fb=d.bay[F],sb=d.bay[S],nf=fb.length,ns=sb.length;
  // 측면도가 어느 쪽에서 본 그림인지 옆에 적음. 좌측면도를 따로 그리면 양쪽에 (사용자 2026-12-24)
- const sR=d.two?'우측면 쪽':ladFace(d,{v:S})==='왼쪽'?'':'측면 쪽',sL=d.two?'좌측면 쪽':sR?'':'측면 쪽',sw=PIC?26:20,ml=22+(sL?sw-4:0);
+ const sR=d.two?'우측면':ladFace(d,{v:S})==='왼쪽'?'':'측면',sL=d.two?'좌측면':sR?'':'측면',sw=PIC?26:20,ml=22+(sL?sw-4:0);
  const mr=(PIC?picHw(sb,'칸')+4:70)+(sR?sw:0),mt=PIC?14:30,rw=PIC?picPack(fb,fb.map(q=>q*(W-ml-mr)/sum(fb)),-20,W-24).n-1:0,mb=78+28*rw,k0=Math.min((W-ml-mr)*(PIC?1:.9)/sum(fb),(Hh-mt-mb-4)*(PIC?1:.92)/sum(sb))*zoom;
  const bw=fit(fb,sum(fb)*k0,PIC?8:48*zoom),bh=fit(sb,sum(sb)*k0,PIC?20:54*zoom);
  const xs=cum(bw).map(x=>x+ml),yy=cum(bh),base=mt+yy[ns],Y=j=>base-yy[j];planB=base+mb;
@@ -1010,7 +1010,7 @@ function drawPlan(){
  const[i0,i1]=tool==='nocell'?[0,nf]:liveR(d,F),[j0,j1]=tool==='nocell'||!sideOk(d)?[0,ns]:liveR(d,S),eR=xs[nf]-xs[i1],eB=yy[j0],bz=base-eB;
  s+=`<g id="gB" data-e="${eB}"><rect x="0" y="${bz+8}" width="${xs[nf]+mr}" height="${mb+eB}" fill="#ffffffe6"/>`;
  if(PIC)s+=picWid(xs.map(x=>[x,base]),fb,45,11,xs[nf]+mr);else fb.forEach((q,b)=>b<i0||b>=i1?0:s+=label('bay|'+b,xs[b],bz+8,bw[b],44,m(q),isSel('bay',b)));
- s+=T((xs[i0]+xs[i1])/2,bz+64+28*rw,'▲ 정면 쪽',PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="14" fill="#4d606d"')+`</g><g id="gR" data-e="${eR}"><rect ${PIC?'display="none"':''} x="${xs[i1]+(sel&&sel.t==='np'?16:10)}" y="0" width="${mr+eR}" height="${base+mb}" fill="#ffffffe6"/>`;
+ s+=T((xs[i0]+xs[i1])/2,bz+64+28*rw,'▲ 정면',PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="14" fill="#4d606d"')+`</g><g id="gR" data-e="${eR}"><rect ${PIC?'display="none"':''} x="${xs[i1]+(sel&&sel.t==='np'?16:10)}" y="0" width="${mr+eR}" height="${base+mb}" fill="#ffffffe6"/>`;
  if(PIC)s+=picHgt(yy.map((_,j)=>Y(j)),sb,xs[nf]+4,xs[nf]+28,base+30,'칸');else sb.forEach((q,b)=>b<j0||b>=j1?0:s+=label('sbay|'+b,xs[i1]+12,Y(b+1)+(bh[b]-44)/2,56,44,m(q),isSel('sbay',b)));
  const side=(t,x,r)=>{const y=(Y(j0)+Y(j1))/2;return T(x,y,'▲ '+t,(PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="14" fill="#4d606d"')+` transform="rotate(${r} ${x} ${y})"`)};
  if(sR)s+=side(sR,PIC?xs[nf]+mr-14:xs[i1]+80,-90);
