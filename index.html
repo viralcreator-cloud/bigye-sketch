@@ -145,7 +145,7 @@ ul.chk li.ok{background:#dcefe5;color:#07563a;font-weight:600}
 #hist .ic{margin:0 auto 1px}
 #turn,#lsb{flex:none;display:flex;align-items:center;gap:4px;margin-left:6px;padding:0 10px;min-height:42px;font-size:15px;font-weight:700;color:var(--blue);background:#fff;border-radius:13px}#turn[hidden],#lsb[hidden]{display:none}#lsb{padding:0 9px;font-size:14px}
 #dblb.on{background:var(--ink);color:#fff}#fitb,#dblb{position:absolute;left:8px;top:6px;z-index:1;min-height:38px;padding:4px 12px;font-size:14px;font-weight:700;background:#fffffff0;box-shadow:0 1px 5px #0f1d2830}
-#allln{position:absolute;right:8px;top:4px;z-index:1;min-height:40px;padding:4px 14px;font-size:15px;font-weight:700;color:var(--blue);background:#fff;border:2px solid var(--blue);box-shadow:0 1px 5px #0f1d2830}#allln.on{color:#fff;background:var(--ink);border-color:var(--ink)}#allln.on::before,#noB.on::before,#noS.on::before{content:'✓ '}
+#allln{position:absolute;right:8px;top:4px;z-index:1;min-height:40px;padding:4px 14px;font-size:15px;font-weight:700;color:var(--blue);background:#fff;border:2px solid var(--blue);box-shadow:0 1px 5px #0f1d2830}#allln.on{color:#fff;background:var(--blue)}#allln.on::before,#noB.on::before,#noS.on::before{content:'✓ '}
 #offs{position:absolute;right:8px;bottom:5px;z-index:1;display:flex;gap:6px}#offs[hidden],#offs [hidden]{display:none}#offs button{min-height:36px;padding:3px 10px;font-size:13.5px;font-weight:700;color:var(--blue);background:#fffffff0;box-shadow:0 1px 5px #0f1d2830}#offs button.on{color:#fff;background:var(--ink)}
 #bar{display:flex;flex:1;gap:2px;padding:3px;background:#e9edf0;border-radius:13px}
 #bar button{flex:1;min-height:36px;padding:4px 2px;font-weight:600;font-size:15px;white-space:nowrap;border:0;background:transparent;color:var(--sub);border-radius:10px}
@@ -183,7 +183,7 @@ ul.chk li.ok{background:#dcefe5;color:#07563a;font-weight:600}
  <section id="edit">
   <div id="top"><div id="bar"></div><button id="turn" type="button" hidden><svg class="ic" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg>돌려 보기</button><button id="lsb" type="button" hidden></button></div>
   <div id="wrap">
-   <div id="paper"></div><button id="allln" type="button" aria-pressed="false" hidden>전체 선 보기</button><div id="offs" hidden><button id="noS" type="button" aria-pressed="false">철제구조물 감추기</button><button id="noB" type="button" aria-pressed="false">하부구조물 감추기</button></div><button id="fitb" type="button" hidden>화면 맞춤</button><button id="dblb" type="button" aria-pressed="false" hidden>쌍대</button>
+   <div id="paper"></div><button id="allln" class="on" type="button" aria-pressed="true" hidden>전체 선 보기</button><div id="offs" hidden><button id="noS" type="button" aria-pressed="false">철제구조물 감추기</button><button id="noB" type="button" aria-pressed="false">하부구조물 감추기</button></div><button id="fitb" type="button" hidden>화면 맞춤</button><button id="dblb" type="button" aria-pressed="false" hidden>쌍대</button>
   </div>
   <div id="dock"><div id="sheet"><div id="insp"></div><button id="more" type="button"></button></div></div>
   <div id="tools"></div>
@@ -2124,14 +2124,15 @@ function pairBr(hd,f){const o=OPP[f];if(!hd.link[AX[f]]||hd.two&&AX[f]===S||!hd.
 function mirror(hd,f){pairBr(hd,f);const o=OPP[f];if(hd.link[AX[f]]&&hd.pg[f].length&&hd.pg[o].length){if(hd.two&&AX[f]===S){hd.w[ax(hd,o)]={...hd.w[ax(hd,f)]};flCopy(hd,ax(hd,f),ax(hd,o))}const P=postsIn(hd,f),n=P.length-1;hd.pg[o]=[...hd.pg[f].filter(frameL).map(l=>n>0&&isP(l)&&isH(l)?{...l,x0:Math.max(l.x0,P[0]),x1:Math.min(l.x1,P[n])}:{...l}).filter(l=>!isP(l)||isV(l)||l.x1>l.x0),...hd.pg[o].filter(l=>!frameL(l))]}}
 
 /* ---------------------------------------------------------------- 손그림 화면 */
-const K3=Math.sqrt(3)/2,HV={};let htool='pen',face='앞',hcm=0,turn=0,allLn=false;
+const K3=Math.sqrt(3)/2,HV={};let htool='pen',face='앞',hcm=0,turn=0,allLn=true;
 /* 등각투상에서 하부구조물·철제구조물 감추기 (사용자 2026-12-24). 화면만: 보내는 사진과 값은 그대로 */
 const OFF={B:false,S:false},strOn=()=>!!(d&&!d.raw&&d.str.length&&!(d.hErr&&d.hErr.length)),offNow=k=>OFF[k]&&!PIC&&tab==='등각',baseSee=()=>baseOn()&&!offNow('B'),strSee=()=>strOn()&&!offNow('S');
 let offSig='';
 function offBar(){if(PIC)return;const on=tab==='등각',b=on&&baseOn(),s=on&&strOn();$('#offs').hidden=!b&&!s;for(const[k,v]of[['B',b],['S',s]]){const e=$('#no'+k);e.hidden=!v;e.classList.toggle('on',OFF[k]);e.setAttribute('aria-pressed',OFF[k]);e.textContent=(k==='B'?'하부구조물 ':'철제구조물 ')+'감추기'}
  if(on){const g=[d.id,!!b,!!s].join();if(g!==offSig){if(offSig.split(',')[0]===String(d.id))HV[tab]=null;offSig=g}}}   // 단추 줄이 생기거나 없어지면 그림 자리를 다시 맞춤
 /* 등각에서 모든 면의 선을 똑같이 진하게: [전체 선 보기] 를 켰을 때와, 보내기 사진에서는 늘 (사용자 2026-12-23) */
-const full=()=>tab==='등각'&&(allLn||!!PIC),dim=(s,o)=>full()?s:`<g opacity="${o}">${s}</g>`;
+/* 처음에는 켜져 있고, 네 면 중 하나를 고르면 꺼짐 (사용자 2026-12-25). 아직 아무것도 안 그렸으면 고른 면을 보여 줌 */
+const full=()=>tab==='등각'&&(!!PIC||allLn&&FACES.some(f=>d.hand&&d.hand.pg[f].length)),setAll=v=>{allLn=v;$('#allln').classList.toggle('on',v);$('#allln').setAttribute('aria-pressed',v)},dim=(s,o)=>full()?s:`<g opacity="${o}">${s}</g>`;
 /* 전체 선일 때 겹친 선이 안 엉키게: 먼 면과 안쪽 선은 짙은 회색, 가까운 면은 굵은 검정에 흰 테두리를 깔아 앞에 있는 것처럼 */
 const backLn=s=>s.replaceAll(HC.p,'#5a6b77').replaceAll(HC.r,'#8b99a3'),
  halo=s=>s.replace(/<text.*?<\/text>|<circle[^>]*>/g,'').replace(/stroke="[^"]*"/g,'stroke="#fff"').replace(/stroke-width="([\d.]+)"/g,(_,w)=>`stroke-width="${(+w+lw(w>lw(3)?5:2)).toFixed(2)}"`);
@@ -3078,7 +3079,7 @@ function setTwo(on){if(!on&&tab===LS)tab=S;hcm=1;try{commit(()=>{ensureHand();co
   derive(d);if(!(d.hErr&&d.hErr.length))tidy(d)},1)}finally{hcm=0}
  for(const k in HV)delete HV[k];go(on?LS:S);toast(on?'좌측면도를 추가했어요. 우측면과 같은 모양에서 시작해요.':'좌측면도를 없앴어요. 되돌리기로 살릴 수 있어요.')}
 function bar(){const e=$('#bar');e.hidden=$('#top').hidden=!(isE(tab)||tab==='등각');$('#turn').hidden=$('#allln').hidden=tab!=='등각';$('#fitb').hidden=!isE(tab)||!isHand();{const b=$('#lsb');b.hidden=tab!==S&&tab!==LS;b.textContent=d&&d.two?'좌측면도 없애기':'좌측면도 추가'}if(e.hidden)return;
- if(tab==='등각')e.replaceChildren(...['앞','왼쪽','오른쪽','뒤'].map(f=>btn(FN[f].replace(' 면',''),()=>{if(!canFace(f))return toast(f==='뒤'?'옆면을 먼저 그려 주세요.':'앞면을 먼저 그려 주세요.');face=f;sel=null;keepIn();bar();redraw2()},f===face?'on':d.hand.pg[f].length?'has':'')));
+ if(tab==='등각')e.replaceChildren(...['앞','왼쪽','오른쪽','뒤'].map(f=>btn(FN[f].replace(' 면',''),()=>{if(!canFace(f))return toast(f==='뒤'?'옆면을 먼저 그려 주세요.':'앞면을 먼저 그려 주세요.');face=f;setAll(false);sel=null;keepIn();bar();redraw2()},f===face&&!full()?'on':d.hand.pg[f].length?'has':'')));
  else e.replaceChildren(btn('손으로 그리기',()=>{d.mode='hand';save();go(tab)},isHand()?'on':''),btn('칸 눌러서 수정',()=>{if(d.hErr&&d.hErr.length)return toast(d.hErr[0]);d.mode='tap';save();go(tab)},isHand()?'':'on'))}
 function handDoc(iso){const x=blank({...opt,nf:1,ns:1,nl:1,deck:false});Object.assign(x,{hand:newHand(x.two),raw:true,mode:'hand',iso,home:iso?'등각':F,autoLad:true,autoHat:true,hErr:[iso?'앞면을 그려 주세요.':'정면을 그려 주세요.']});face='앞';htool='pen';d=x;save();open(x)}
 /* 틀: 발판·난간대·사다리·해치까지 미리 그린 비계. 칸 눌러서 수정과 손그림이 같은 값을 씀 */
@@ -3151,7 +3152,7 @@ const WD='일월화수목금토',when=t=>{const x=new Date(t);return`${x.getMont
 /* 지운 스케치들 (지운 차례대로). 되살리면 고친 때 순서의 제자리로. 앱을 닫을 때까지 모두 되살릴 수 있음 (사용자 2026-12-23) */
 let gone=[];
 function revive(a){for(const x of a){all[x.id]=x;ids.push(x.id);store.set('d:'+x.id,x)}ids.sort((p,q)=>all[q].at-all[p].at);gone=gone.filter(x=>!a.includes(x));store.set('list',ids);go('목록')}
-function open(x){d=x;HI=null;undo=[];redo=[];zoom=1;tool='size';via=false;for(const k in HV)delete HV[k];face='앞';turn=0;
+function open(x){d=x;HI=null;undo=[];redo=[];zoom=1;tool='size';via=false;for(const k in HV)delete HV[k];face='앞';turn=0;setAll(true);
  x.outs=x.outs||[];x.nomark=x.nomark||[];x.air=x.air||[];x.pil=x.pil||[];x.vp=x.vp||[];x.hm=x.hm||[];x.ov=x.ov||[];x.str=x.str||[];x.dbl=x.dbl||[];x.fp=x.fp||[];x.gl=x.gl||[];x.fs=x.fs||[];x.fbr=x.fbr||[];x.fown=x.fown||{};x.mode=x.mode||'tap';
  if(x.autoHat&&!x.raw&&!(x.hErr&&x.hErr.length)){const a=autoHat(x);if(x.hat.length&&JSON.stringify(a)!==JSON.stringify(x.hat)&&x.hat.some(h=>h.x||h.at||h.mx||h.dir))x.autoHat=false;else x.hat=a}
  if(x.hand){x.hand.link=x.hand.link||{[F]:true,[S]:true};for(const f of FACES)x.hand.pg[f]=x.hand.pg[f].filter(l=>l.t!=='r');if(!x.raw&&!x.hOld&&!(x.hErr&&x.hErr.length)&&healCorner(x.hand))derive(x);if(!x.hOld&&!x.hand.fx)midOld(x);x.hand.fx=1;if(!x.raw&&!x.hOld&&!(x.hErr&&x.hErr.length))for(const f of['앞',mainF(x,S)])if((x.hand.pg[f]||[]).some(l=>pairH(x.hand,f,l)))pairBr(x.hand,f)}
@@ -3769,7 +3770,7 @@ $('#turn').onclick=turnView;$('#lsb').onclick=()=>setTwo(!d.two);
 $('#fitb').onclick=()=>{fitHand();draw()};
 $('#dblb').onclick=()=>{const on=(isHand()?htool:tool)==='dbl';if(isHand())htool=on?'pen':'dbl';else tool=on?'size':'dbl';sel=null;wideInfo=false;toolbar();redraw2()};
 for(const k of['B','S'])$('#no'+k).onclick=()=>{OFF[k]=!OFF[k];draw()};
-$('#allln').onclick=()=>{allLn=!allLn;$('#allln').classList.toggle('on',allLn);$('#allln').setAttribute('aria-pressed',allLn);draw()};
+$('#allln').onclick=()=>{setAll(!allLn);bar();draw()};
 $('#bBack').onclick=step(()=>undo,()=>redo);$('#bRedo').onclick=step(()=>redo,()=>undo);
 let lastW=0,lastH=0;new ResizeObserver(()=>{const w=$('#paper').clientWidth;const y=$('#paper').clientHeight;if(d&&w&&(w!==lastW||isHand()&&y!==lastH)){lastW=w;lastH=y;draw()}}).observe($('#paper'));
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
