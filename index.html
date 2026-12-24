@@ -77,6 +77,7 @@ nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-w
 .sug button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-size:16px}
 .sug button:last-child{border-bottom:0}.sug span{overflow-wrap:anywhere}.sug small{flex:none;max-width:45%}
 .page label{display:block;margin:14px 0 5px;font-weight:600;font-size:15px}
+.page .ck{display:flex;gap:12px;align-items:center;min-height:48px;margin:14px 0;padding:10px 12px;border:1px solid #b9c4cc;border-radius:12px;background:#fff}.ck input{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--blue)}.ck small{display:block;font-weight:400}
 .page small,.hint{color:var(--sub);font-size:14px}
 .big{display:block;width:100%;min-height:54px;margin:10px auto;font-size:17px;font-weight:600}
 .big.main{box-shadow:0 8px 20px #0b4f8a38}
@@ -207,7 +208,7 @@ function blank(o){
  const d={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),sent:0,
   loc:'',owner:'',user:'',man:'',sec:'',memo:'',
   bay:{[F]:f,[S]:s},lift,top:{[F]:f.map(()=>null),[S]:s.map(()=>null)},bot:{[F]:f.map(()=>0),[S]:s.map(()=>0)},
-  decks:[],lads:[],br:[],cl:[],pil:[],outs:[],posts:[],off:[],hat:[],nocell:[],nodeck:[],nopost:[],nomark:[],air:[],ov:[],fs:[],fbr:[],fown:{},iso:false,mode:'tap'};
+  decks:[],lads:[],br:[],cl:[],pil:[],outs:[],posts:[],off:[],hat:[],nocell:[],nodeck:[],nopost:[],nomark:[],air:[],ov:[],fs:[],fbr:[],fown:{},iso:false,gu:false,mode:'tap'};
  if(o.two){d.two=true;d.bay[LS]=[...s];d.top[LS]=s.map(()=>null);d.bot[LS]=s.map(()=>0)}
  if(o.deck){const y=HOf(d)-o.rail;f.forEach((_,b)=>d.decks.push({v:F,b,h:y,rail:null}))}
  return d;
@@ -581,8 +582,10 @@ const sideRails=(d,dk)=>VS(d).filter(v=>v!==F).flatMap(v=>decksOf(d,v)).filter(o
 /* 공기둥이라 맨 위만 보이는 입면 기둥 {v, c, y0}, 수직재 없음으로 안 보이는 기둥 {v, c} */
 const viewPosts=d=>VS(d).flatMap(v=>[...Array(d.bay[v].length+1).keys()].map(c=>({v,c,y0:postLo(d,v,c,Math.max(...[c-1,c].filter(b=>b>=0&&b<d.bay[v].length).map(b=>topOf(d,v,b))))}))),airPosts=d=>viewPosts(d).filter(o=>o.y0>0&&isFinite(o.y0)&&!d.posts.some(p=>p.v===o.v&&p.c===o.c&&p.y0!=null));
 function planNote(d){const g=VS(d).flatMap(v=>(gapB(d,v)||[]).map((x,b)=>x?`${vn(v,d)} ${b+1}번 칸`:'').filter(Boolean)),q=viewPosts(d).filter(o=>o.y0===Infinity).map(o=>`${vn(o.v,d)} 왼쪽에서 ${o.c+1}번째`);return[...(g.length?['비계가 없는 칸: '+g.join(', ')]:[]),...(q.length?['기둥 없음(수직재 없음): '+q.join(', ')]:[])]}
+/* 등각투상도는 '개별구조검토 대상'(d.gu)을 체크했을 때만 DWG 로 감. PC 프로그램은 '면' 이 있으면 등각투상도를 붙임 (사용자 2026-12-24) */
+const isoOut=d=>!!(d.iso&&d.gu);
 function toJSON(d){
- const H=HOf(d),group=(a,key,mk)=>{const g=new Map;for(const o of a){const k=key(o);g.has(k)?g.get(k).push(o):g.set(k,[o])}return[...g.values()].map(mk)};
+ const io=isoOut(d),H=HOf(d),group=(a,key,mk)=>{const g=new Map;for(const o of a){const k=key(o);g.has(k)?g.get(k).push(o):g.set(k,[o])}return[...g.values()].map(mk)};
  const cls=d.cl.filter((o,i)=>d.cl.findIndex(q=>q.v===o.v&&q.c===o.c&&q.y===o.y&&q.off===o.off)===i),bs=a=>a.map(o=>o.b+1).sort((x,y)=>x-y),V=v=>vn(v,d),dk=VS(d).flatMap(v=>d.two||v===S&&d.nodeck.length+d.nocell.length&&decksOf(d,S).length<rawDecks(d,S).length?decksOf(d,v):decksOf(d,v).filter(k=>!k.auto)).map(k=>{const n=projN(d,k.v,k.b,k.h);return n==null?k:{...k,rail:n}}),rd=rowDk(d),
   faceJ=o=>(f=>f==='뒤'||f==='왼쪽'&&o.v!==LS?{'면':f}:{})(ladFace(d,o)),memo=d.memo.split('\n').map(x=>x.trim()).filter(Boolean);
  return{
@@ -602,17 +605,17 @@ function toJSON(d){
   // 비계 밖 기둥은 PC 프로그램이 읽는 '기둥도메' 그대로, 칸 안 기둥은 수직재 번호까지 따로
   ...(d.pil.some(o=>pilOut(d,o))?{'기둥도메':d.pil.filter(o=>pilOut(d,o)).map(o=>({'뷰':V(o.v),'쪽':SN[o.side],'아래':o.y0,'위':o.y1,'폭':o.w}))}:{}),
   ...(d.pil.some(o=>!pilOut(d,o))?{'기둥도메_안쪽':d.pil.filter(o=>!pilOut(d,o)).map(o=>({'뷰':V(o.v),'기둥':o.c+1,'쪽':SN[o.side],'아래':o.y0,'위':o.y1,'폭':o.w}))}:{}),
-  ...(!d.iso&&d.outs.length?{'지지대':group(d.outs,o=>[o.v,o.side,o.w,o.y1,o.st].join('/'),([o])=>({'뷰':V(o.v),'쪽':SN[o.side],'폭':o.w,'위':o.y1,'버팀':o.st}))}:{}),
+  ...(!io&&d.outs.length?{'지지대':group(d.outs,o=>[o.v,o.side,o.w,o.y1,o.st].join('/'),([o])=>({'뷰':V(o.v),'쪽':SN[o.side],'폭':o.w,'위':o.y1,'버팀':o.st}))}:{}),
   '슬라이딩해치':d.hat.map(o=>({'정면_칸':o.f+1,'측면_칸':o.s+1,'쪽':SN[o.side],...(o.x&&o.x!=='왼쪽'?{'X쪽':o.x}:{}),...(o.dir?{'방향':o.dir==='x'?'가로':'세로'}:{}),...(o.at?{'앞뒤':o.at}:{}),...(o.mx?{'좌우':'중간'}:{})})),
   '짧은기둥':d.posts.flatMap(o=>[...(o.y1!=null?[{'뷰':V(o.v),'기둥':o.c+1,'위':o.y1}]:[]),...(o.y0!=null?[{'뷰':V(o.v),'기둥':o.c+1,'아래':o.y0}]:[])]).concat(airPosts(d).map(o=>({'뷰':V(o.v),'기둥':o.c+1,'아래':o.y0}))),
   '바닥띠장_없는칸':group(d.off.filter(o=>near(o.h,botOf(d,o.v,o.b))),o=>o.v,g=>({'뷰':V(g[0].v),'칸':bs(g)})),
   '없는_띠장':group(d.off.filter(o=>!near(o.h,botOf(d,o.v,o.b))),o=>o.v+o.h,g=>({'뷰':V(g[0].v),'칸':bs(g),'높이':[g[0].h]})),
-  '평면_구역':blocks(d),...(d.iso&&(d.bay[F].length>1||d.bay[S].length>1)?{'등각_안쪽선':true}:{}),'평면_없는기둥':d.nopost.map(([i,j])=>[i+1,j+1]),...(d.nomark.length?{'평면_표시없는기둥':d.nomark.map(([i,j])=>[i+1,j+1])}:{}),...(d.air.length&&!d.airDot?{'평면_공기둥':d.air.map(([i,j])=>[i+1,j+1])}:{}),
+  '평면_구역':blocks(d),...(io&&(d.bay[F].length>1||d.bay[S].length>1)?{'등각_안쪽선':true}:{}),'평면_없는기둥':d.nopost.map(([i,j])=>[i+1,j+1]),...(d.nomark.length?{'평면_표시없는기둥':d.nomark.map(([i,j])=>[i+1,j+1])}:{}),...(d.air.length&&!d.airDot?{'평면_공기둥':d.air.map(([i,j])=>[i+1,j+1])}:{}),
   '평면_발판없는칸':d.nodeck.map(([i,j])=>({'정면_칸':[i+1],'측면_칸':[j+1]})),
-  ...(d.iso?{'면':facesJSON(d)}:{}),...(d.iso&&d.ov.length?{'등각_부분고침':d.ov.map(o=>({'종류':{m:'발판표시',r:'난간',p:'안쪽수평재',h:'바깥파이프'}[o.k],'방향':o.a==='x'?'정면쪽':o.a==='y'?'앞뒤':'세로','왼쪽부터':o.i+1,'앞부터':o.j+1,'높이':o.h,...(o.h2?{'위':o.h2}:{}),...('mh'.includes(o.k)?{'지움':true}:o.k==='r'?{'개수':o.n}:o.n?{}:{'지움':true})}))}:{}),
+  ...(io?{'면':facesJSON(d)}:{}),...(io&&d.ov.length?{'등각_부분고침':d.ov.map(o=>({'종류':{m:'발판표시',r:'난간',p:'안쪽수평재',h:'바깥파이프'}[o.k],'방향':o.a==='x'?'정면쪽':o.a==='y'?'앞뒤':'세로','왼쪽부터':o.i+1,'앞부터':o.j+1,'높이':o.h,...(o.h2?{'위':o.h2}:{}),...('mh'.includes(o.k)?{'지움':true}:o.k==='r'?{'개수':o.n}:o.n?{}:{'지움':true})}))}:{}),
   ...(memo.length?{'메모':memo}:{}),'확인필요':[...memo,...(d.air.length?[(d.airDot?'공기둥(평면에는 보통 검은 점으로) 자리: ':'평면 공기둥(속 빈 동그라미) 자리: ')+d.air.map(([i,j])=>`정면 ${i+1}번째·앞 ${j+1}번째`).join(', ')]:[]),
    ...(a=>a.length?['발판이 더 낮은 구간의 해치 자리: '+a.map(o=>`정면 ${o.f+1}번 칸·측면 ${o.s+1}번 칸 ${SN[o.side]}(발판 ${m(topDeck(d)(o.f,o.s))} m)`).join(', ')]:[])(lowHats(d)),
-   ...(d.iso?partNote(d):[]),...planNote(d),...(a=>a.length?['발판에서 끝나는 사다리(위로 안 나옴): '+a.map(o=>`${V(o.v)} ${o.b+1}번 칸 발판 ${m(o.y1)} m`).join(', ')]:[])(d.lads.filter(o=>o.mid==='d')),
+   ...(io?partNote(d):[]),...planNote(d),...(a=>a.length?['발판에서 끝나는 사다리(위로 안 나옴): '+a.map(o=>`${V(o.v)} ${o.b+1}번 칸 발판 ${m(o.y1)} m`).join(', ')]:[])(d.lads.filter(o=>o.mid==='d')),
    ...(a=>a.length?['칸 안 빔클램프에서 옆 수직재로 가는 파이프: '+a.map(o=>`${V(o.v)} ${clIn(d,o).b+1}번 칸 높이 ${m(o.y)} m에서 ${SN[o.to]}`).join(', ')]:[])(cls.filter(o=>(o.to==='L'||o.to==='R')&&(s=>s.b>=0&&!s.up)(clIn(d,o)))),
    ...(a=>a.length?['칸 안 기둥도메 자리: '+a.map(o=>`${V(o.v)} 왼쪽에서 ${o.c+1}번 수직재 ${SN[o.side]}(${m(o.y0)}~${m(o.y1)} m, 폭 ${m(o.w)} m)`).join(', ')]:[])(d.pil.filter(o=>!pilOut(d,o)))]};
 }
@@ -629,19 +632,23 @@ function limits(d){const o=[],say=(n,lim,a,to)=>{if(a.length)o.push({t:`${n} ${m
  say('단 높이가',LIM.lift,[...g.values()],[F,'size']);say('최상단 난간대 높이가',LIM.rail,[...r.values()],[F,'size']);
  say('한 번에 올라가는 사다리가',LIM.lad,d.lads.filter(l=>over(l.y1-l.y0,LIM.lad)).map(l=>`${vn(l.v,d)} ${l.b+1}번 칸 ${m(l.y1-l.y0)} m`),[F,'lad']);
  return o}
+/* 현장 정보와 보내기에 같은 체크란. 한쪽을 바꾸면 다른 쪽도 같음 */
+const guBox=()=>h('label',{class:'ck'},h('input',{type:'checkbox',id:'igu',checked:!!d.gu,onchange:e=>{const v=e.target.checked,y=$('#page').scrollTop;commit(()=>{d.gu=v},1);if(tab==='보내기'){go(tab);$('#page').scrollTop=y}}}),
+ h('span',{},'개별구조검토 대상',h('small',{},'체크하면 DWG에 등각투상도까지 넣어요.')));
 /* 보내기 전 확인: bad = PC 가 못 그림 */
 function check(d){
  const out=[],bad=(t,to)=>out.push({bad:1,t,to}),w=(t,to)=>out.push({t,to});
  if(d.hErr&&d.hErr.length){d.hErr.forEach(t=>bad(t));return out}
  if(!d.hOld)(d.hWarn||[]).forEach(w);
  const gs=guessed(d);if(gs)w(`치수를 안 적은 곳이 ${gs}곳 있어요. 모눈 한 칸을 0.3 m 로 짐작한 값으로 나와요.`);
- if(d.iso){const no=FACES.filter(f=>!d.fs.includes(f));
+ if(isoOut(d)){const no=FACES.filter(f=>!d.fs.includes(f));
   if(no.length)w(`등각투상: ${no.map(f=>FN[f]).join(', ')}을 안 그렸어요. 안 그린 면은 등각투상도에 안 나와요.`);
   if(d.outs.some(o=>!d.fs.includes(o.f||mainOf(d,o.v))))w('안 그린 면에 있는 지지대는 등각투상도에 안 나와요.');
   if(!d.loc.trim())bad('설치위치를 적어야 보낼 수 있어요. 등각투상도는 설치위치가 파일 이름이 돼요.',['정보','loc']);
  }
- if(d.nocell.length&&d.two&&!twin(d,S))w('좌측면도와 우측면도의 칸이 다르면 ㄱ자·T자 등각투상도를 못 만들어요. 칸을 맞추면 등각투상도도 같이 나가요.',[LS,'size']);
- if(!d.loc.trim()&&!d.iso)w('설치위치가 비어 있어요.',['정보','loc']);
+ if(d.gu&&d.nocell.length&&d.two&&!twin(d,S))w('좌측면도와 우측면도의 칸이 다르면 ㄱ자·T자 등각투상도를 못 만들어요. 칸을 맞추면 등각투상도도 같이 나가요.',[LS,'size']);
+ if(d.gu&&!d.iso&&!(d.nocell.length&&d.two&&!twin(d,S)))w('개별구조검토 대상에 체크했지만 정면과 측면을 둘 다 그려야 등각투상도가 나가요.');
+ if(!d.loc.trim()&&!isoOut(d))w('설치위치가 비어 있어요.',['정보','loc']);
  for(const[n,has,to]of[['발판이',d.decks.length,[F,'deck']],['해치가',d.hat.length,['평면','hat']],['사다리가',d.lads.length,[F,'lad']],['가새가',d.br.length||(d.fbr||[]).length,[F,'br']],['빔클램프가',d.cl.length,[F,'cl']]])if(!has)w(n+' 없어요.',to);
  if(d.two&&!d.nocell.length&&!near(sum(d.bay[S]),sum(d.bay[LS])))w(`좌측면도 폭(${m(sum(d.bay[LS]))} m)과 우측면도 폭(${m(sum(d.bay[S]))} m)이 달라요.`,[LS,'size']);
  {const a=mxTop(d,[F]),b=mxTop(d,SV(d));if(!near(a,b))w(`정면 꼭대기(${m(a)} m)와 측면 꼭대기(${m(b)} m)가 달라요.`,[S,'size'])}
@@ -2378,11 +2385,11 @@ const PAGES={
   const file=h('input',{type:'file',accept:'.txt,.json,text/plain,application/json',hidden:'',onchange:()=>file.files[0]&&readBook(file.files[0])});
   const has=BK&&BK.man.length,book=h('div',{class:'row'},file,btn(has?'자동완성 데이터 새로 불러오기':'자동완성 데이터 불러오기',()=>file.click()),has?btn('불러온 정보 지우기',()=>{store.del('book');loadBK();go('정보')},'del'):null);
   return[h('h1',{},'현장 정보'),...f('loc','설치위치','예: V1L 2F 3bay A5'),...f('owner','원청사'),...f('user','사용업체','비우면 원청사와 같아요'),...f('man','업체 담당자'),...f('sec','SEC 담당자','비워도 돼요'),
-   h('label',{for:'imemo'},'메모'),h('textarea',{id:'imemo',rows:3,placeholder:'예시) 철거재설치, 수정비계, 긴급 사용',value:d.memo,onchange:e=>{const v=e.target.value;commit(()=>{d.memo=v},1)}}),
+   h('label',{for:'imemo'},'메모'),h('textarea',{id:'imemo',rows:3,placeholder:'예시) 철거재설치, 수정비계, 긴급 사용',value:d.memo,onchange:e=>{const v=e.target.value;commit(()=>{d.memo=v},1)}}),guBox(),
    book]},
  '보내기':()=>{withIso();const c=check(d),bad=c.some(x=>x.bad),img=h('img',{class:'shot',alt:'스케치 사진 미리보기'});let ph=null;
   try{const o=sheetSVG();img.width=o.w;img.height=o.h;photo(o).then(p=>{ph=p;img.src=p.url}).catch(()=>{img.hidden=true})}catch{img.hidden=true}
-  return[img,
+  return[img,guBox(),
    h('ul',{class:'chk'},c.length?c.map(x=>h('li',{class:x.bad?'bad':''},h('span',{},x.t),x.to?btn('고치기',()=>{const[t,k]=x.to;if(!k||k==='loc'){go(t);const e=k&&$('#iloc');if(e)e.focus();return}tool=k;htool={deck:'d',lad:'l',br:'pen',cl:'c'}[k]||'pen';go(t)}):null)):h('li',{class:'ok'},'빠진 것 없이 준비됐어요.')),
    h('button',{type:'button',class:'main big',onclick:()=>askSend('사진 바로 보내기',()=>sharePhoto(ph),1)},'사진 바로 보내기'),
    h('button',{type:'button',class:'big',onclick:()=>savePhoto(ph)},'사진으로 저장'),
