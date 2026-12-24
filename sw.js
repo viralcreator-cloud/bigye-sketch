@@ -1,7 +1,7 @@
 // 휴대폰에 담아 두어 인터넷 없이도 열림.
 // 화면(index.html)은 인터넷이 되면 늘 새 것을 먼저, 3초 안에 안 오면 담아 둔 것을 엶. 그림 파일은 담아 둔 것 먼저.
 // 브라우저가 따로 10분쯤 기억하는 옛 파일을 안 쓰게 cache: 'reload' / 'no-cache' 로 받음.
-const BOX = 'bigye-39', WAIT = 3000;
+const BOX = 'bigye-40', WAIT = 3000;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(BOX).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
