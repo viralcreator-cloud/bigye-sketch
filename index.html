@@ -938,15 +938,20 @@ function hatArt(x,y,w,hh,end,on,lad){const v=end==='t'||end==='b',l=v?hh:w,q=v?w
   +(f<8?'':T(c,0,'해치',`font-size="${f.toFixed(1)}" font-weight="700" fill="#0b4f8a"`))+'</g>'}
 function drawPlan(){
  const W=sheet().clientWidth,Hh=sheet().clientHeight,fb=d.bay[F],sb=d.bay[S],nf=fb.length,ns=sb.length;
- const mr=PIC?picHw(sb,'칸')+4:70,mt=PIC?14:30,rw=PIC?picPack(fb,fb.map(q=>q*(W-22-mr)/sum(fb)),-20,W-24).n-1:0,mb=78+28*rw,k0=Math.min((W-22-mr)*(PIC?1:.9)/sum(fb),(Hh-mt-mb-4)*(PIC?1:.92)/sum(sb))*zoom;
- const bw=fit(fb,sum(fb)*k0,PIC?8:48*zoom),bh=fit(sb,sum(sb)*k0,PIC?20:54*zoom),ml=22;
+ // 측면도가 어느 쪽에서 본 그림인지 옆에 적음. 좌측면도를 따로 그리면 양쪽에 (사용자 2026-12-24)
+ const sR=d.two?'우측면 쪽':ladFace(d,{v:S})==='왼쪽'?'':'측면 쪽',sL=d.two?'좌측면 쪽':sR?'':'측면 쪽',sw=PIC?26:20,ml=22+(sL?sw-4:0);
+ const mr=(PIC?picHw(sb,'칸')+4:70)+(sR?sw:0),mt=PIC?14:30,rw=PIC?picPack(fb,fb.map(q=>q*(W-ml-mr)/sum(fb)),-20,W-24).n-1:0,mb=78+28*rw,k0=Math.min((W-ml-mr)*(PIC?1:.9)/sum(fb),(Hh-mt-mb-4)*(PIC?1:.92)/sum(sb))*zoom;
+ const bw=fit(fb,sum(fb)*k0,PIC?8:48*zoom),bh=fit(sb,sum(sb)*k0,PIC?20:54*zoom);
  const xs=cum(bw).map(x=>x+ml),yy=cum(bh),base=mt+yy[ns],Y=j=>base-yy[j];planB=base+mb;
  let s='';
  const each=f=>{for(let j=0;j<ns;j++)for(let i=0;i<nf;i++)f(i,j,xs[i],Y(j+1),bw[i],bh[j])};
  each((i,j,x,y,w,hh)=>{if(!has(d.nocell,i,j)){s+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="#fff"/>`+(deckCell(d,i,j)?deckArt(x,y,w,hh):'')+`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="none" stroke="#10202b" stroke-width="${lw(3.2)}"/>`}});
  if(sel&&sel.t==='bay')s+=`<rect x="${xs[sel.k[0]]}" y="${mt}" width="${bw[sel.k[0]]}" height="${base-mt}" fill="#ffe08a88"/>`;
  if(sel&&sel.t==='sbay')s+=`<rect x="${ml}" y="${Y(sel.k[0]+1)}" width="${xs[nf]-ml}" height="${bh[sel.k[0]]}" fill="#ffe08a88"/>`;
+ if(sel&&sel.t==='pc'&&!PIC){const[i,j]=sel.k;s+=`<rect x="${xs[i]+3}" y="${Y(j+1)+3}" width="${bw[i]-6}" height="${bh[j]-6}" fill="#ffd34d88" stroke="#e08a00" stroke-width="2.5"/>`}
  const hatBox=o=>{const[a,b,p,q]=hatFit(o,hatPlace(d,o),xs,yy);return[a,base-q,b-a,q-p]};
+ // 단추를 안 골라도 칸(발판)을 바로 눌러 고침 (사용자 2026-12-24)
+ if(tool==='size'||tool==='nopost')each((i,j,x,y,w,hh)=>{s+=hit(`pc|${i}|${j}`,x,y,w,hh)});
  if(tool==='hat'||tool==='nocell'||tool==='nodeck')each((i,j,x,y,w,hh)=>{if(tool!=='nocell'&&has(d.nocell,i,j))return;s+=hit(`${tool}|${i}|${j}`,x+5,y+5,w-10,hh-10,GHOST)});
  d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),k=hatPlace(d,o).dir;s+=hatArt(x,y,w,hh,(k==='x'?'lr':'bt')[hatEnd(o,k)],isSel('hat',q),(a=>a?(a.l.v===F)===(k==='x')?1:2:0)(hatLads(d,o)[0]))});
  for(let i=0;i<=nf;i++)for(let j=0;j<=ns;j++){
@@ -955,9 +960,10 @@ function drawPlan(){
   // 수직재 없음: 그릴 때만 작은 회색 ×, 사진과 도면에는 선만. 공기둥: 속이 빈 검은 동그라미 (사용자 2026-12-23)
   s+=has(d.nopost,i,j)?T(xs[i],Y(j),'×','font-size="24" font-weight="700" fill="#c01530"'):has(d.nomark,i,j)?PIC?'':T(xs[i],Y(j),'×','font-size="22" font-weight="700" fill="#4d606d" stroke="#fff" stroke-width="4" paint-order="stroke"'):has(d.air,i,j)&&!d.airDot?`<circle cx="${xs[i]}" cy="${Y(j)}" r="7" fill="none" stroke="#10202b" stroke-width="${lw(3.2)}"/>`:`<circle cx="${xs[i]}" cy="${Y(j)}" r="${PIC?Math.min(5,lw(8)):5}" fill="#10202b"/>`}
  if(tool==='hat')d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),g=Math.max(0,(40-Math.min(w,hh))/2);s+=hit('hatsel|'+q,x-g,y-g,w+2*g,hh+2*g)});
- if(tool==='nopost'||tool==='size')for(let i=0;i<=nf;i++)for(let j=0;j<=ns;j++)if([[i-1,j-1],[i,j-1],[i-1,j],[i,j]].some(([a,b])=>a>=0&&b>=0&&a<nf&&b<ns&&!has(d.nocell,a,b)))s+=hit(`nopost|${i}|${j}`,xs[i]-22,Y(j)-22,44,44,tool==='size'?undefined:GHOST);
+ // 기둥지점은 어느 단추를 골라도 바로 눌러 고침. 작은 칸에서도 칸 가운데를 누를 수 있게 칸의 절반까지만
+ {const q=Math.max(26,Math.min(44,Math.min(...bw,...bh)/2)),n=tool==='nopost'?Math.max(q,36):q;for(let i=0;i<=nf;i++)for(let j=0;j<=ns;j++)if(liveP(d,i,j))s+=hit(`nopost|${i}|${j}`,xs[i]-n/2,Y(j)-n/2,n,n,tool==='nopost'?GHOST:undefined)}
  // [해치] 단추를 안 골라도 해치를 바로 눌러 고침 (사용자 2026-12-24). 기둥지점 자리는 비켜서, 얇으면 가까운 기둥 줄의 반대쪽으로 넓힘
- if(tool==='nopost'||tool==='size')d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),X=w>=hh,c=X?y+hh/2:x+w/2,e=Math.max(0,34-Math.min(w,hh)),i=Math.min(16,Math.max(w,hh)*.25),g=(X?yy.map((_,j)=>Y(j)):xs).reduce((a,b)=>Math.abs(b-c)<Math.abs(a-c)?b:a),b=g>c?e:0;
+ if(tool!=='hat')d.hat.forEach((o,q)=>{const[x,y,w,hh]=hatBox(o),X=w>=hh,c=X?y+hh/2:x+w/2,e=Math.max(0,34-Math.min(w,hh)),i=Math.min(16,Math.max(w,hh)*.25),g=(X?yy.map((_,j)=>Y(j)):xs).reduce((a,b)=>Math.abs(b-c)<Math.abs(a-c)?b:a),b=g>c?e:0;
   s+=X?hit('hatsel|'+q,x+i,y-b,w-2*i,hh+e):hit('hatsel|'+q,x-b,y+i,w+e,hh-2*i)});
  // 끝 칸이 빠졌으면 치수를 남은 칸 바로 옆에. [칸 넣기·빼기]를 고르는 동안에는 빈 자리를 눌러야 해서 제자리에
  const[i0,i1]=tool==='nocell'?[0,nf]:liveR(d,F),[j0,j1]=tool==='nocell'||!sideOk(d)?[0,ns]:liveR(d,S),eR=xs[nf]-xs[i1],eB=yy[j0],bz=base-eB;
@@ -965,7 +971,9 @@ function drawPlan(){
  if(PIC)s+=picWid(xs.map(x=>[x,base]),fb,45,11,xs[nf]+mr);else fb.forEach((q,b)=>b<i0||b>=i1?0:s+=label('bay|'+b,xs[b],bz+8,bw[b],44,m(q),isSel('bay',b)));
  s+=T((xs[i0]+xs[i1])/2,bz+64+28*rw,'▲ 정면 쪽',PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="14" fill="#4d606d"')+`</g><g id="gR" data-e="${eR}"><rect ${PIC?'display="none"':''} x="${xs[i1]+(sel&&sel.t==='np'?16:10)}" y="0" width="${mr+eR}" height="${base+mb}" fill="#ffffffe6"/>`;
  if(PIC)s+=picHgt(yy.map((_,j)=>Y(j)),sb,xs[nf]+4,xs[nf]+28,base+30,'칸');else sb.forEach((q,b)=>b<j0||b>=j1?0:s+=label('sbay|'+b,xs[i1]+12,Y(b+1)+(bh[b]-44)/2,56,44,m(q),isSel('sbay',b)));
- s+='</g>';
+ const side=(t,x,r)=>{const y=(Y(j0)+Y(j1))/2;return T(x,y,'▲ '+t,(PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="14" fill="#4d606d"')+` transform="rotate(${r} ${x} ${y})"`)};
+ if(sR)s+=side(sR,PIC?xs[nf]+mr-14:xs[i1]+80,-90);
+ s+='</g>'+(sL?side(sL,xs[i0]-(PIC?22:20),90):'');
  paint(xs[nf]+mr,base+mb,s);
 }
 let PIC=null;const sheet=()=>PIC||$('#paper');
@@ -1033,7 +1041,7 @@ const TAP={
  pilsel:i=>pick('pil',i),
  post:c=>pick('post',c),
  off(b,y){const v=tab,q=d.off.findIndex(o=>o.v===v&&o.b===b&&near(o.h,y));commit(()=>q>=0?d.off.splice(q,1):d.off.push({v,b,h:y}))},
- hatsel:i=>pick('hat',i),
+ hatsel:i=>pick('hat',i),pc:(i,j)=>pick('pc',i,j),
  hat(f,s){const q=d.hat.findIndex(o=>o.f===f&&o.s===s);if(q>=0)return pick('hat',q);
   if(!deckCell(d,f,s))return toast('발판이 있는 칸에만 해치를 놓을 수 있어요.');
   const l=d.lads.filter(o=>o.v===F&&o.b===f).sort((a,b)=>b.y1-a.y1)[0];
@@ -1047,9 +1055,9 @@ function flip(k,i,j){commit(()=>{d[k]=has(d[k],i,j)?d[k].filter(p=>p[0]!==i||p[1
  if(k==='nocell'||k==='nodeck')d.hat=d.hat.filter(o=>!has(d[k],o.f,o.s));if(k==='nocell')d.lads=d.lads.filter(o=>!(gapB(d,o.v)||[])[o.b])})}
 
 /* ---------------------------------------------------------------- 고른 것 고치기 */
-function inspect(){const e=$('#insp');if(sel&&!INSP[sel.t](...sel.k))sel=null;e.replaceChildren(...(sel?INSP[sel.t](...sel.k)||[]:isHand()?handInfo():[tool==='lad'?ladRow():tool==='dome'&&tab!=='평면'?domePick():null,h('p',{},tool==='dome'&&tab!=='평면'?domeHint():tab==='평면'&&tool==='size'?'폭 숫자, 해치, 기둥지점을 누르면 고칠 수 있어요.':HINT[tool])].filter(Boolean)));e.scrollTop=0;sheetFit()}
+function inspect(){const e=$('#insp');if(sel&&!INSP[sel.t](...sel.k))sel=null;e.replaceChildren(...(sel?INSP[sel.t](...sel.k)||[]:isHand()?handInfo():[tool==='lad'?ladRow():tool==='dome'&&tab!=='평면'?domePick():null,h('p',{},tool==='dome'&&tab!=='평면'?domeHint():tab==='평면'&&tool==='size'?'발판, 해치, 기둥점, 폭 숫자를 바로 누르면 고칠 수 있어요.':HINT[tool])].filter(Boolean)));e.scrollTop=0;sheetFit()}
 /* 아래 칸 접기·펴기. 치수는 바로 펴고, 나머지는 [고치기]를 누르면 폄 (편 채로 기억). 덮인 자리를 누른 거면 그림을 위로 올려 보여 줌 */
-let shut=false,planB=0,wide=false,wideInfo=false,cov=0,tapY=null,lift=null;const SIZEK=['bay','sbay','lift','hw','np'];
+let shut=false,planB=0,wide=false,wideInfo=false,cov=0,tapY=null,lift=null;const SIZEK=['bay','sbay','lift','hw','np','hat','pc'];
 function sheetFit(){const s=$('#sheet'),e=$('#insp'),p=$('#paper'),b=$('#more');let open=sel?wide||SIZEK.includes(sel.t):wideInfo;
  if(sel&&!open&&!shut&&tab==='평면'){s.classList.add('open');open=planB<=p.clientHeight-s.offsetHeight+$('#dock').offsetHeight}
  s.classList.toggle('open',open);b.hidden=false;b.textContent=open?'접기':sel?'고치기':'더 보기';e.classList.add('fit');b.hidden=!open&&e.scrollHeight<=e.clientHeight+4;e.classList.toggle('fit',b.hidden);
@@ -1153,6 +1161,12 @@ const INSP={
   return[ttl(`왼쪽에서 ${c+1}번 수직재`),
    row('시작',btn('지면',()=>set('y0',null),o.y0==null?'on':''),...mid.filter(y=>y<(o.y1??H)-1).map(y=>btn(m(y),()=>set('y0',y),o.y0!=null&&near(o.y0,y)?'on':''))),
    row('끝',btn('맨 위',()=>set('y1',null),o.y1==null?'on':''),...mid.filter(y=>y>(o.y0??0)+1).map(y=>btn(m(y),()=>set('y1',y),o.y1!=null&&near(o.y1,y)?'on':'')))]},
+ // 평면의 칸 하나: 발판, 해치, 칸을 한자리에서
+ pc(i,j){if(i>=d.bay[F].length||j>=d.bay[S].length)return null;const no=has(d.nocell,i,j),on=deckCell(d,i,j),can=on||deckCell({...d,nodeck:[]},i,j),h0=d.hat.findIndex(o=>o.f===i&&o.s===j),set=(k,v)=>has(d[k],i,j)!==v&&flip(k,i,j);
+  return[ttl(`정면 ${i+1}칸, 앞에서 ${j+1}번째 줄`),
+   no?null:can?tight('발판',btn('있음',()=>set('nodeck',false),on?'on':''),btn('없음',()=>set('nodeck',true),on?'':'on')):h('small',{class:'hint'},'이 칸에는 깔린 발판이 없어요. 정면이나 측면에서 먼저 깔아 주세요.'),
+   no||!on?null:tight('해치',h0<0?btn('해치 놓기',()=>TAP.hat(i,j)):btn('해치 고치기',()=>pick('hat',h0))),
+   tight('칸',btn('있음',()=>set('nocell',false),no?'':'on'),btn('없음',()=>set('nocell',true),no?'on':''))].filter(Boolean)},
  hat(i){const o=d.hat[i];if(!o)return null;const p=hatPlace(d,o),X=p.dir==='x',E=hatEnd(o,p.dir);
   // 자리 단추: 누르면 정말 움직이는 것만. 해치를 옮기거나 여는 쪽을 바꾸면 사다리도 따라감
   const at=(q,k)=>{const n={...o,dir:p.dir,...q};return hatPlace({...d,hat:[n]},n).rect[k]},go=(q,t='자리')=>{commit(()=>{moveHat(d,o,()=>{Object.assign(o,q);if(!o.mx)delete o.mx})});if(!hatPlace(d,o).ok)toast(`이 ${t}은 발판 밖으로 조금 나가요.`.replace('자리은','자리는'))};
