@@ -349,6 +349,8 @@ function hatFollow(d,was){const old=new Set(JSON.parse(was).map(a=>JSON.stringif
  for(const l of d.lads){if(old.has(JSON.stringify(ladK(l)))||d.hat.some(q=>hatLads(d,q).some(a=>a.l===l)))continue;const n=hatFor(d,l,(i,j)=>near(T(i,j),l.y1));if(!n)continue;
   const q=d.hat.find(q=>q.f===n.f&&q.s===n.s&&!hatLads(d,q).length);if(q){delete q.at;delete q.mx;Object.assign(q,n)}else if(!d.hat.some(q=>over2(d,q,n)))d.hat.push(n)}}
 /* 해치 여는 쪽 = 사다리가 올라오는 쪽 (사용자 2026-12-24). 1 = 오른쪽·뒤 끝, 0 = 왼쪽·앞 끝. x 를 안 골랐으면 가로는 쪽(side)을, 세로는 뒤 */
+/* 보내는 값의 'X쪽': 가로 해치는 화면에 보이는 여는 쪽 그대로 (안 고르면 사다리 쪽. PC 는 안 적으면 늘 왼쪽으로 그림, 사용자 2026-12-24) */
+const hatX=(d,o)=>hatPlace(d,o).dir==='x'?hatEnd(o,'x')?{'X쪽':'오른쪽'}:{}:o.x&&o.x!=='왼쪽'?{'X쪽':o.x}:{};
 const hatEnd=(o,dir)=>dir==='x'?+(o.x==='오른쪽'||o.x!=='왼쪽'&&o.side==='R'):+(o.x!=='앞');
 /* 그 끝의 사다리 자리: 가로 해치는 정면의 사다리, 세로 해치는 측면의 사다리 */
 function ladSpot(d,o,e){const H=hatPlace(d,o),[a,b,p,q]=H.rect,X=H.dir==='x',bk=X?faceKey(d,F,(p+q)/2>sum(d.bay[S])/2?'뒤':'앞'):d.two?{}:faceKey(d,S,(a+b)/2>sum(d.bay[F])/2?'오른쪽':'왼쪽');if(X&&!o.mx&&e===+(o.side==='R'))return{v:F,b:o.f,side:o.side,...bk};
@@ -606,11 +608,11 @@ function toJSON(d){
   ...(d.pil.some(o=>pilOut(d,o))?{'기둥도메':d.pil.filter(o=>pilOut(d,o)).map(o=>({'뷰':V(o.v),'쪽':SN[o.side],'아래':o.y0,'위':o.y1,'폭':o.w}))}:{}),
   ...(d.pil.some(o=>!pilOut(d,o))?{'기둥도메_안쪽':d.pil.filter(o=>!pilOut(d,o)).map(o=>({'뷰':V(o.v),'기둥':o.c+1,'쪽':SN[o.side],'아래':o.y0,'위':o.y1,'폭':o.w}))}:{}),
   ...(!io&&d.outs.length?{'지지대':group(d.outs,o=>[o.v,o.side,o.w,o.y1,o.st].join('/'),([o])=>({'뷰':V(o.v),'쪽':SN[o.side],'폭':o.w,'위':o.y1,'버팀':o.st}))}:{}),
-  '슬라이딩해치':d.hat.map(o=>({'정면_칸':o.f+1,'측면_칸':o.s+1,'쪽':SN[o.side],...(o.x&&o.x!=='왼쪽'?{'X쪽':o.x}:{}),...(o.dir?{'방향':o.dir==='x'?'가로':'세로'}:{}),...(o.at?{'앞뒤':o.at}:{}),...(o.mx?{'좌우':'중간'}:{})})),
+  '슬라이딩해치':d.hat.map(o=>({'정면_칸':o.f+1,'측면_칸':o.s+1,'쪽':SN[o.side],...hatX(d,o),...(o.dir?{'방향':o.dir==='x'?'가로':'세로'}:{}),...(o.at?{'앞뒤':o.at}:{}),...(o.mx?{'좌우':'중간'}:{})})),
   '짧은기둥':d.posts.flatMap(o=>[...(o.y1!=null?[{'뷰':V(o.v),'기둥':o.c+1,'위':o.y1}]:[]),...(o.y0!=null?[{'뷰':V(o.v),'기둥':o.c+1,'아래':o.y0}]:[])]).concat(airPosts(d).map(o=>({'뷰':V(o.v),'기둥':o.c+1,'아래':o.y0}))),
   '바닥띠장_없는칸':group(d.off.filter(o=>near(o.h,botOf(d,o.v,o.b))),o=>o.v,g=>({'뷰':V(g[0].v),'칸':bs(g)})),
   '없는_띠장':group(d.off.filter(o=>!near(o.h,botOf(d,o.v,o.b))),o=>o.v+o.h,g=>({'뷰':V(g[0].v),'칸':bs(g),'높이':[g[0].h]})),
-  '평면_구역':blocks(d),...(io&&(d.bay[F].length>1||d.bay[S].length>1)?{'등각_안쪽선':true}:{}),'평면_없는기둥':d.nopost.map(([i,j])=>[i+1,j+1]),...(d.nomark.length?{'평면_표시없는기둥':d.nomark.map(([i,j])=>[i+1,j+1])}:{}),...(d.air.length&&!d.airDot?{'평면_공기둥':d.air.map(([i,j])=>[i+1,j+1])}:{}),
+  '평면_구역':blocks(d),...(io&&(d.bay[F].length>1||d.bay[S].length>1)?{'등각_안쪽선':true}:{}),'평면_없는기둥':d.nopost.map(([i,j])=>[i+1,j+1]),...(d.nomark.length?{'평면_표시없는기둥':d.nomark.map(([i,j])=>[i+1,j+1])}:{}),...(d.air.length?{'평면_공기둥':d.air.map(([i,j])=>[i+1,j+1])}:{}),
   '평면_발판없는칸':d.nodeck.map(([i,j])=>({'정면_칸':[i+1],'측면_칸':[j+1]})),
   ...(io?{'면':facesJSON(d)}:{}),...(io&&d.ov.length?{'등각_부분고침':d.ov.map(o=>({'종류':{m:'발판표시',r:'난간',p:'안쪽수평재',h:'바깥파이프'}[o.k],'방향':o.a==='x'?'정면쪽':o.a==='y'?'앞뒤':'세로','왼쪽부터':o.i+1,'앞부터':o.j+1,'높이':o.h,...(o.h2?{'위':o.h2}:{}),...('mh'.includes(o.k)?{'지움':true}:o.k==='r'?{'개수':o.n}:o.n?{}:{'지움':true})}))}:{}),
   ...(memo.length?{'메모':memo}:{}),'확인필요':[...memo,...(d.air.length?[(d.airDot?'공기둥(평면에는 보통 검은 점으로) 자리: ':'평면 공기둥(속 빈 동그라미) 자리: ')+d.air.map(([i,j])=>`정면 ${i+1}번째·앞 ${j+1}번째`).join(', ')]:[]),
@@ -849,7 +851,8 @@ function drawElev(v){
  const yT=yp[yp.length-1],Y=y=>y>H?base-yT-(y-H)*k0:base-along(lv,yp,y),iY=p=>base-p>yT?H+(base-p-yT)/k0:along(yp,lv,base-p),w=xs[n]+mr,hh=base+mb;
  G={v,xs,Y,iY,base,lv,yp,k,Ht,ex:[exL,exR]};if(!PIC)GEO={};let gh='';
  const gp=gapB(d,v)||[],go=[...bay.keys()].filter(b=>!gp[b]),cx=c=>[c-1,c].some(j=>go.includes(j)),[g0,g9]=liveR(d,v),lb9=b=>b>=g0&&b<g9,x0=xs[g0],x9=xs[g9];
- let s='';const bl=bay.map((_,b)=>gp[b]?[]:bayLv(d,v,b));
+ /* 가운데가 빈 칸: 발판·난간대는 없고 단 높이와 맨 위 수평재는 지나감 (PC 도면과 같게, 사용자 2026-12-24). 끝에서부터 빈 칸은 통째로 비움 */
+ const out0=b=>gp[b]&&!lb9(b);let s='';const bl=bay.map((_,b)=>out0(b)?[]:bayLv(d,v,b));
  // 고른 칸·단
  if(sel&&sel.t==='bay')s+=`<rect x="${xs[sel.k[0]]}" y="${mt}" width="${bw[sel.k[0]]}" height="${base-mt}" fill="#ffe08a66"/>`;
  if(sel&&sel.t==='lift')s+=`<rect x="${ml}" y="${Y(lv[sel.k[0]+1])}" width="${xs[n]-ml}" height="${lh[sel.k[0]]}" fill="#ffe08a66"/>`;
@@ -860,7 +863,7 @@ function drawElev(v){
   tx.push({o,t:DOME,c:HC.k,u:k*CELL,id:'k|'+i,on:z,R:[[x,y],[x+w,y],[x,Y(o.y0)]]})});
  // 기둥
  for(let c=0;c<=n;c++){
-  const adj=[c-1,c].filter(j=>j>=0&&j<n&&!gp[j]),p=d.posts.find(o=>o.v===v&&o.c===c);if(!adj.length)continue;
+  const adj=[c-1,c].filter(j=>j>=0&&j<n&&!out0(j)),p=d.posts.find(o=>o.v===v&&o.c===c);if(!cx(c))continue;
   const up=Math.max(0,...d.cl.filter(o=>o.v===v&&o.c===c&&!o.off).map(o=>o.y));
   let y0=Math.min(...adj.map(j=>botOf(d,v,j))),y1=Math.max(up,...adj.map(j=>topOf(d,v,j)));
   if(p){if(p.y0!=null)y0=Math.max(y0,p.y0);if(p.y1!=null)y1=Math.min(y1,p.y1)}
@@ -1602,9 +1605,10 @@ function maskG(m,f,g){const q=m.f[f];if(!q)return[g];const{P,g:gap,fr}=q,n=P.len
   let lo;if(tab==='등각'){const O=fr?m.Y:m.X,at=g.at??plane0(d.hand,f),k=O.reduce((a,p,i)=>Math.abs(p-at)<Math.abs(O[a]-at)?i:a,0),[i,j]=fr?[c,k]:[k,c];lo=ptLo(d,i,j,ptTop(i,j))}
   else lo=postLo(d,fr?F:f==='왼쪽'&&d.two?LS:S,f==='왼쪽'&&d.two?n-c:c,m.Z1(Math.max(g.z0,g.z1)));
   if(lo<0)return[g];if(lo===Infinity)return[];const z=cellZ(d.hand,lo);return g.z1<=z+.01?[]:[{...g,z0:Math.max(g.z0,z)}]}
+ /* 정면·측면에서 가운데가 빈 칸은 수평재만 지나감 (thru. PC 도면과 같게, 사용자 2026-12-24). 등각에서는 빔 */
  const dk=g.t==='d'||g.t==='r'&&g.dz!=null;if(!gap&&!(dk&&m.vis))return[g];
  if(isP(g)&&isH(g)||g.t==='d'||g.t==='r'){const h=dk?m.Z1(g.t==='d'?g.dz??g.z0:g.dz):0,cut=srt([g.x0,...P.filter(p=>p>g.x0&&p<g.x1),g.x1]),out=[];
-  cut.slice(1).forEach((b,i)=>{const a=cut[i],k=bay((a+b)/2);if(gap&&gap[k]||dk&&m.vis&&!m.vis(fr,k,h))return;const p=out[out.length-1];p&&p.x1===a?p.x1=b:out.push({...g,x0:a,x1:b})});return out}
+  cut.slice(1).forEach((b,i)=>{const a=cut[i],k=bay((a+b)/2),thru=tab!=='등각'&&isP(g)&&k>gap?.indexOf(false)&&k<gap.lastIndexOf(false);if(gap&&gap[k]&&!thru||dk&&m.vis&&!m.vis(fr,k,h))return;const p=out[out.length-1];p&&p.x1===a?p.x1=b:out.push({...g,x0:a,x1:b})});return out}
  if(g.t==='l'||isD(g))return gap&&gap[bay((g.x0+g.x1)/2)]?[]:[g];
  return q.gone(post(g.x0))?[]:[g]}
 function pieces(f,l,v=l){const a=piecesA(f,l,v);if(!HG)return a;const b=a.flatMap(g=>l.t==='l'&&!(HG.f[f]&&HG.f[f].g)?[g]:maskG(HG,f,g));return b.length?b:[{...(a[0]||v),no:1}]}
