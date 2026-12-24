@@ -234,9 +234,9 @@ function propBr(d,v){const n=d.bay[v].length,B=b=>botOf(d,v,b),gp=gapB(d,v)||[],
   const L=b>0&&B(b-1)<B(b);if(!L&&!(b<n-1&&B(b+1)<B(b)))continue;
   out.push({b,co:L?b+1:b,ci:L?b:b+1,y0:B(b),y1:Math.max(0,...lvOf(d).filter(y=>y<B(b)-1))})}
  return out}
-/* 한 줄 사선 가새(V 모양도)와 내민 칸 밑을 지나는 가새: 등각투상에서 앞·뒤(좌·우) 면에 같이 있는 것이 기본. X 가새는 그린 면에만 (사용자 2026-12-24). "뒷면도 같이 바꾸기"를 끄면 따로 */
-const underBr=(d,o)=>{if(o.k!=='X')return true;for(let b=o.b;b<=o.b2;b++)if(botOf(d,o.v,b)>1&&o.y0<botOf(d,o.v,b)-1)return true;return false},pairOn=(d,v)=>!(d.two&&v===S)&&(!d.hand||!d.hand.link||d.hand.link[v]!==false),mainF=(d,v)=>v===F?'앞':d.sf||'오른쪽';
-function fbrAll(d){let r=d.fbr||[];for(const v of[F,S]){if(!pairOn(d,v))continue;const o=OPP[mainF(d,v)];if(!d.hOld&&!d.br.some(q=>q.v===v&&underBr(d,q)))continue;r=[...r.filter(q=>q.f!==o||!underBr(d,q)),...d.br.filter(q=>q.v===v&&underBr(d,q)).map(q=>({...q,f:o}))]}return r}
+/* 한 줄 사선 가새(V 모양, 내민 칸 받침 사선)는 등각투상에서 앞·뒤(좌·우) 면에 같이 있는 것이 기본. X 가새는 그린 면에만 (사용자 2026-12-24 "x가새는같이 넣지마"). "뒷면도 같이 바꾸기"를 끄면 따로 */
+const oneBr=(d,o)=>o.k!=='X',pairOn=(d,v)=>!(d.two&&v===S)&&(!d.hand||!d.hand.link||d.hand.link[v]!==false),mainF=(d,v)=>v===F?'앞':d.sf||'오른쪽';
+function fbrAll(d){let r=d.fbr||[];for(const v of[F,S]){if(!pairOn(d,v))continue;const o=OPP[mainF(d,v)];if(!d.hOld&&!d.br.some(q=>q.v===v&&oneBr(d,q)))continue;r=[...r.filter(q=>q.f!==o||!oneBr(d,q)),...d.br.filter(q=>q.v===v&&oneBr(d,q)).map(q=>({...q,f:o}))]}return r}
 const KEEPD='맞은편 측면도에 따로 깔린 발판이 있어서 남아 있어요. 그쪽도 지워 주세요.';
 /* 측면 발판: 적은 것 + 정면에만 있는 높이는 자동 (sketch._side_from_front 와 같은 규칙) */
 /* 평면의 없는 칸·발판 없음·기둥지점이 정면·측면·등각에 따라감 (사용자 2026-12-24). 저장된 발판·파이프 값은 그대로 두고 그릴 때만 빼서, 평면에서 되돌리면 살아남.
@@ -1869,9 +1869,8 @@ function putLads(d,a){const hd=d.hand;for(const f of FACES)hd.pg[f]=hd.pg[f].fil
  for(const o of a){const z0=Q(o.y0),z1=Q(o.y1);if(z0==null||z1==null||P[o.b+1]==null)continue;const x=P[o.b]+(P[o.b+1]-P[o.b])*(o.side==='R'?.75:.25);hd.pg['앞'].push({t:'l',x0:x,x1:x,z0,z1})}}
 /* 맞은편 면을 같은 틀로 (가새·사다리·빔클램프는 면마다 따로) */
 const frameL=l=>l.t==='d'||isP(l)&&!isD(l);
-/* 손그림 면 f 의 가새 l 이 맞은편에도 같이 있을 것인지: X 의 한 줄이 아니거나 내민 칸 밑을 지남 */
-const pairH=(hd,f,l)=>isD(l)&&(!hd.pg[f].some(q=>q!==l&&isD(q)&&(q.z1>q.z0)!==(l.z1>l.z0)===((q.x1>q.x0)===(l.x1>l.x0))&&['x','z'].every(k=>Math.abs(Math.min(q[k+0],q[k+1])-Math.min(l[k+0],l[k+1]))<.3&&Math.abs(Math.max(q[k+0],q[k+1])-Math.max(l[k+0],l[k+1]))<.3))||underH(hd,f,l));
-function underH(hd,f,l){if(!isD(l)||!d||hd!==d.hand&&hd.pos)return false;const v=AX[f]===F?F:S,P=postsIn(hd,f),a=Math.min(l.x0,l.x1),b=Math.max(l.x0,l.x1),z=Math.min(l.z0,l.z1);if(P.length!==d.bay[v].length+1)return false;return d.bay[v].some((_,k)=>botOf(d,v,k)>1&&P[k+1]>a+.05&&P[k]<b-.05&&z<cellZ(hd,botOf(d,v,k))-.05)}
+/* 손그림 면 f 의 가새 l 이 맞은편에도 같이 있을 것인지: X 의 한 줄이 아님 */
+const pairH=(hd,f,l)=>isD(l)&&!hd.pg[f].some(q=>q!==l&&isD(q)&&(q.z1>q.z0)!==(l.z1>l.z0)===((q.x1>q.x0)===(l.x1>l.x0))&&['x','z'].every(k=>Math.abs(Math.min(q[k+0],q[k+1])-Math.min(l[k+0],l[k+1]))<.3&&Math.abs(Math.max(q[k+0],q[k+1])-Math.max(l[k+0],l[k+1]))<.3));
 function pairBr(hd,f){const o=OPP[f];if(!hd.link[AX[f]]||hd.two&&AX[f]===S||!hd.pg[f].length||!hd.pg[o].length)return;const u=hd.pg[f].filter(l=>pairH(hd,f,l)),k=hd.pg[o].filter(l=>!pairH(hd,o,l)),eq=(a,b)=>['x0','x1','z0','z1'].every(q=>Math.abs(a[q]-b[q])<.02);hd.pg[o]=[...k,...u.filter(l=>!k.some(q=>isD(q)&&eq(q,l))).map(l=>({...l}))]}
 function mirror(hd,f){pairBr(hd,f);const o=OPP[f];if(hd.link[AX[f]]&&hd.pg[f].length&&hd.pg[o].length){if(hd.two&&AX[f]===S)hd.w[ax(hd,o)]={...hd.w[ax(hd,f)]};const P=postsIn(hd,f),n=P.length-1;hd.pg[o]=[...hd.pg[f].filter(frameL).map(l=>n>0&&isP(l)&&isH(l)?{...l,x0:Math.max(l.x0,P[0]),x1:Math.min(l.x1,P[n])}:{...l}).filter(l=>!isP(l)||isV(l)||l.x1>l.x0),...hd.pg[o].filter(l=>!frameL(l))]}}
 
@@ -2873,7 +2872,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')){const w=na
  w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{})}
 store.set('ok',1);loadBK();go('목록');
 /* 시험용 */
-window.__bigye={propLns,underH,airP,hangAt,hzHang,hzTo,strFoot,dblV,dbls,strBox,strLegs,strPut,hzAt,hzGet,floatP,fpGet,strBox3,strBoxV,strIn,strLink,clPipe,clIn,get sel(){return sel},get GEO(){return GEO},cutEnds,addLine,hc,autoHat,hatLads,hatPlace,oddLads,ladTop,get HL(){return HL},inner,withIso,setTwo,edges,isoCtx,isoSegs,isoErase,isoAdd,lineP,decksOf,railsOf,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get gone(){return gone},get ids(){return ids},get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladTop,ladEnd,handDecks,hatPlace,strBox,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
+window.__bigye={propLns,pairH,airP,hangAt,hzHang,hzTo,strFoot,dblV,dbls,strBox,strLegs,strPut,hzAt,hzGet,floatP,fpGet,strBox3,strBoxV,strIn,strLink,clPipe,clIn,get sel(){return sel},get GEO(){return GEO},cutEnds,addLine,hc,autoHat,hatLads,hatPlace,oddLads,ladTop,get HL(){return HL},inner,withIso,setTwo,edges,isoCtx,isoSegs,isoErase,isoAdd,lineP,decksOf,railsOf,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get gone(){return gone},get ids(){return ids},get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladTop,ladEnd,handDecks,hatPlace,strBox,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
 }
 </script>
 </body>
