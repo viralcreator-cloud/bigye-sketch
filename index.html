@@ -111,7 +111,7 @@ nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-w
 .th{flex:none;display:block;width:72px;height:72px;border-radius:12px;background:var(--blue);overflow:hidden}
 .th svg{display:block;width:100%;height:100%}
 /* 새로 그리기 */
-.prev{position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(170deg,#0d5a9c,var(--deep));height:212px;color:#fff;margin-bottom:14px}
+.prev{position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(170deg,#0d5a9c,var(--deep));height:232px;color:#fff;margin-bottom:14px}
 .prev svg{position:absolute;inset:0;width:100%;height:100%}
 .prev p{position:absolute;left:16px;top:12px;margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em}
 .step{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
@@ -1023,6 +1023,8 @@ function fit(sz,avail,min){          // 비율대로, 아주 좁은 칸은 누�
  for(;;){const rest=avail-fx.size*min,s=sz.reduce((a,w,i)=>fx.has(i)?a:a+w,0),o=sz.map((w,i)=>fx.has(i)?min:w*rest/s);
   const k=o.findIndex((p,i)=>!fx.has(i)&&p<min-.01);if(k<0)return o;fx.add(k)}
 }
+/* 크기 글: 숫자마다 m 를 붙임 (사용자 2026-12-25) */
+const dimM=(...a)=>a.map(v=>m(v)+' m').join(' × ');
 const cum=a=>{let s=0;return[0,...a.map(v=>s+=v)]};
 let G=null;                          // 지금 그림의 자리 정보
 const along=(vals,px,h)=>{let k=0;while(k<vals.length-2&&vals[k+1]<h)k++;return px[k]+(h-vals[k])*(px[k+1]-px[k])/(vals[k+1]-vals[k])};
@@ -1329,7 +1331,7 @@ function plGrab(B,xs,ys){const n=B.findIndex(plSel);if(n<0)return'';const X=cum(
  const a=c=>`M${c[0]-9} ${c[1]}h18M${c[0]} ${c[1]-9}v18`,ar=[[1,0],[-1,0],[0,1],[0,-1]].map(([u,w])=>`M${c[0]+u*5-w*3.5} ${c[1]+w*5-u*3.5}L${c[0]+u*9} ${c[1]+w*9}L${c[0]+u*5+w*3.5} ${c[1]+w*5+u*3.5}`).join('');
  s+=`<circle cx="${c[0]}" cy="${c[1]}" r="17" fill="#e08a00" stroke="#fff" stroke-width="2.5"/><path d="${a(c)}${ar}" fill="none" stroke="#fff" stroke-width="2"/><circle data-pm="m" cx="${c[0]}" cy="${c[1]}" r="22" ${MVA}/>`;
  for(const i of[0,1])for(const j of[0,1])s+=`<circle cx="${x[i]}" cy="${y[j]}" r="8" fill="#fff" stroke="#e08a00" stroke-width="3"/><circle data-pm="c${i}${j}" cx="${x[i]}" cy="${y[j]}" r="${r}" ${MVA}/>`;
- if(!PLV)return s;const w=PLV.w,E=w==='b'?[['x',0],['x',1],['y',0],['y',1]]:[['x',+w[1]],['y',+w[2]]],ln=[],t=[`${m(v.x[1]-v.x[0])} × ${m(v.y[1]-v.y[0])} m`],nm={x:['왼쪽','오른쪽'],y:['앞','뒤']},of=k=>E.filter(e=>e[0]===k).map(([,i])=>`${nm[k][i]} ${m(Math.abs(v[k][i]-plNear(k,v[k][i])))}`).join(' · ');
+ if(!PLV)return s;const w=PLV.w,E=w==='b'?[['x',0],['x',1],['y',0],['y',1]]:[['x',+w[1]],['y',+w[2]]],ln=[],t=[dimM(v.x[1]-v.x[0],v.y[1]-v.y[0])],nm={x:['왼쪽','오른쪽'],y:['앞','뒤']},of=k=>E.filter(e=>e[0]===k).map(([,i])=>`${nm[k][i]} ${m(Math.abs(v[k][i]-plNear(k,v[k][i])))}`).join(' · ');
  for(const[k,i]of E){const q=v[k][i],p=plNear(k,q);if(Math.abs(q-p)<1)continue;ln.push(k==='x'?[[fx(q),c[1]],[fx(p),c[1]]]:[[c[0],fy(q)],[c[0],fy(p)]])}
  t.push(of('x'),of('y'));return s+distArt(w==='b'?c:[x[+w[1]],y[+w[2]]],ln,w==='b'?t:[t[0],t.slice(1).join(' · ')],$('#paper').clientWidth)}
 /* 가까운 기둥 줄 */
@@ -2968,7 +2970,7 @@ function handInfo(){const f=hf(),hd=d.hand,o=[];
  if(htool==='l'&&!(d.hErr&&d.hErr.length))o.push(ladRow());if(htool==='k')o.push(domePick());
  let same=null;if(tab==='등각'&&hd.pg[f].length&&hd.pg[OPP[f]].length){const v=AX[f],on=hd.link[v];same=(h('div',{class:'row'},btn((on?'✓ ':'')+`${FN[OPP[f]]}도 같이 바꾸기`,()=>hc(()=>{hd2().link[v]=!on}),on?'on':'')))}
  if(FACES.some(q=>hd.pg[q].length)){if(d.hErr&&d.hErr.length)o.push(h('p',{class:'need'},'도면이 되려면: '+d.hErr[0]));
-  else{(d.hWarn||[]).forEach(t=>o.push(h('p',{class:'need'},t)));if(same)o.push(same);same=null;o.push(h('p',{class:'good'},`도면 준비됨: ${m(liveW(d,F))} × ${m(liveW(d,S))} × ${m(HOf(d))} m`))}}
+  else{(d.hWarn||[]).forEach(t=>o.push(h('p',{class:'need'},t)));if(same)o.push(same);same=null;o.push(h('p',{class:'good'},'도면 준비됨: '+dimM(liveW(d,F),liveW(d,S),HOf(d))))}}
  o.push(h('p',{},(htool==='k'?domeHint():HHINT[htool])+(tab==='등각'&&'pen d r l del'.split(' ').includes(htool)?(htool==='del'?' 면을 안 바꿔도 돼요.':htool==='l'?' 앞·뒤·왼쪽·오른쪽 어느 면이든 돼요. 가려진 면은 위에서 먼저 고르세요. 정면·측면·평면에도 같이 나와요.':' 면을 안 바꿔도 앞뒤로 그으면 옆면에 붙어요.'):'')),same||'');if(tab==='등각'&&!d.raw&&!(d.hErr&&d.hErr.length)&&d.bay[F].length*d.bay[S].length>1)o.push(h('div',{class:'row'},btn('T자·L자로 칸 빼기',()=>{tool='nocell';go('평면')}),h('small',{class:'hint'},'평면에서 뺀 칸은 등각투상에서도 빠져요')));return o}
 const hd2=()=>d.hand;
 /* 종이 위 줄: 손으로/눌러서, 등각은 면 고르기 */
@@ -3025,10 +3027,10 @@ function isoArt({w,s,lv,dk,lads,br=[]},k,ox,oy,o={}){
  return`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${S1}</g>`}
 const isoGrid=(w,h2,a=24)=>{let s='';for(let x=0;x<=w+a;x+=a)s+=`M${x} 0V${h2}`;const r=.57735;for(let y=-w*r;y<h2+w*r;y+=a*2*r)s+=`M0 ${y.toFixed(1)}L${w} ${(y+w*r).toFixed(1)}M0 ${y.toFixed(1)}L${w} ${(y-w*r).toFixed(1)}`;return`<path d="${s}" fill="none" stroke="#fff" stroke-opacity=".075"/>`};
 const artOf=x=>({w:x.bay[F],s:x.bay[S],lv:lvOf(x),dk:[...new Set(x.decks.filter(o=>o.v===F).map(o=>o.h))],lads:x.lads.filter(o=>o.v===F).map(o=>({...o,y1:ladTop(x,o)}))});
-/* 새로 그리기: 고른 크기 그대로 */
-function preview(){const x=artOf(fresh(opt)),W=560,H=212,a=sum(x.w)+sum(x.s),z=x.lv[x.lv.length-1],k=Math.min(330/(a*.8660254),180/(a/2+z)),bw=a*.8660254*k,bh=(a/2+z)*k;
- const e=svgIn('div','prev',W,H,isoGrid(W,H)+isoArt(x,k,(W-bw)/2+sum(x.s)*.8660254*k+(bw<200?46:0),(H+bh)/2),'xMidYMid slice');
- return e.append(h('p',{},`${m(sum(x.w))} × ${m(sum(x.s))} × ${m(z)} m`)),e}
+/* 새로 그리기: 고른 크기 그대로. 크기 글과 겹치지 않게 그림은 글 아래(44)부터 */
+function preview(){const x=artOf(fresh(opt)),W=560,H=232,a=sum(x.w)+sum(x.s),z=x.lv[x.lv.length-1],k=Math.min(330/(a*.8660254),180/(a/2+z)),bw=a*.8660254*k,bh=(a/2+z)*k;
+ const e=svgIn('div','prev',W,H,isoGrid(W,H)+isoArt(x,k,(W-bw)/2+sum(x.s)*.8660254*k+(bw<200?46:0),(H+34+bh)/2),'xMidYMid slice');
+ return e.append(h('p',{},dimM(sum(x.w),sum(x.s),z))),e}
 /* 목록: 정면 작은 그림 */
 const TB=72,THG=[1,2,3,4,5,6,7].map(i=>`<path d="M${i*9} 0V${TB}M0 ${i*9}H${TB}"/>`).join('');
 function thumb(x){let s=`<g stroke="#fff" stroke-opacity=".13">${THG}</g>`;const B=TB;
@@ -3089,7 +3091,7 @@ function sheetSVG0(){
  const W=1600,rows=[[up,flat?600:720],[vs.map(v=>[vn(v,d),v,d.two&&v===F?1.45:1]),720],...(isoOut(d)&&d.base&&!bad?baseRows():[])].filter(r=>r[0].length),top=300,ML=memoLines(d.memo,W-72-140,50),MH=ML.length*68+40,H0=top+rows.reduce((q,r)=>q+r[1]+24,0)+(ML.length?MH+24:0),cutT=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t,fs=(t,w,x)=>Math.min(x,Math.floor(w/txW(t,1)));
  const tx=(x,y,t,z,c,w=700,an='start')=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${c}" text-anchor="${an}">${esc(t)}</text>`,t1=d.loc.trim()||'비계 스케치',D=new Date(d.at||Date.now());
  let s=`<rect width="${W}" height="${H0}" fill="#eef2f5"/><rect width="${W}" height="${top-20}" fill="#0b4f8a"/>`+tx(36,88,cutT(t1,44),fs(cutT(t1,44),1520,76),'#fff',800);
- const who=[d.owner.trim()&&'원청사 '+d.owner.trim(),d.man.trim()&&'담당자 '+d.man.trim(),bad?'':`${m(sum(d.bay[F]))} × ${m(sum(d.bay[S]))} × ${m(HOf(d))} m`].filter(Boolean).join('  ·  '),day=`${D.getFullYear()}.${D.getMonth()+1}.${D.getDate()} (${WD[D.getDay()]})`;
+ const who=[d.owner.trim()&&'원청사 '+d.owner.trim(),d.man.trim()&&'담당자 '+d.man.trim(),bad?'':dimM(sum(d.bay[F]),sum(d.bay[S]),HOf(d))].filter(Boolean).join('  ·  '),day=`${D.getFullYear()}.${D.getMonth()+1}.${D.getDate()} (${WD[D.getDay()]})`;
  s+=tx(36,168,cutT(who,60),fs(cutT(who,60),1490-txW(day,56),56),'#fff',600)+tx(W-36,168,day,56,'#fff',700,'end')+(bad?'':(t=>tx(36,244,t,fs(t,1528,54),'#fff',700))(countText(d)).replace(/[^\s>]+ 0[곳단]/g,'<tspan fill="#ffd54a" font-weight="800" text-decoration="underline">$&</tspan>'));
  let y=top,i=0;for(const[r,ch]of rows){const Q=r.reduce((q,c)=>q+c[2],0),U=W-32-16*(r.length-1),K0=r.length>2?2:2.4;let x=16;r.forEach(([n,t,q,sub])=>{const w=U*q/Q;if(sub||typeof t==='function'){const c=sub||[[n,t]],e=(ch-16*(c.length-1))/c.length;c.forEach(([n,t],i)=>{const o=t(w-32,e-96),v=y+i*(e+16);s+=`<rect x="${x}" y="${v}" width="${w}" height="${e}" rx="20" fill="#fff" stroke="#d5dde3" stroke-width="2"/>`+tx(x+20,v+54,n,46,'#0f1d28',800)+`<svg x="${x+16}" y="${v+80}" width="${w-32}" height="${e-96}" viewBox="0 0 ${o.w} ${o.h}" preserveAspectRatio="xMidYMid meet">${o.s}</svg>`});x+=w+16;return}const a=d.bay[t]||d.bay[F];i++;let K=K0;if(t==='등각'){   // 등각: 치수가 두 줄을 안 넘고 칸마다 숫자가 들어가는 가장 큰 배율
    const bf=d.bay[F],bs=d.bay[S],A=sum(bf)+sum(bs),sc=k=>{const z=Math.min(((w-12)/k-123)/A/.866,((ch-76)/k-82)/(A/2+HOf(d))),n=v=>picPack(v,v.map(q=>q*z),15,sum(v)*z+40,false).n,c=v=>v.every(q=>q*z>txW(m(q))+5)&&n(v)<2?1:0;return Math.max(n(bf),n(bs))>2?-1:c(bf)+c(bs)};
@@ -3607,7 +3609,7 @@ const PAGES={
   ids.length?h('h2',{},'내 스케치'):null,
   ...ids.map(i=>{const x=all[i];return h('div',{class:'item'},
    h('button',{type:'button',class:'open',onclick:()=>open(x)},thumb(x),h('span',{class:'tx'},h('b',{},x.loc||'이름 없는 도면'),
-    h('small',{},x.raw?'손그림 그리는 중, ':`${m(liveW(x,F))} × ${m(liveW(x,S))} × ${m(HOf(x))} m, `,h('span',{style:'display:inline-block'},when(x.at)+(x.raw?'':`${x.sent?(x.sent>=x.at?', 보냄':', 보낸 뒤 고침'):''}`))))),
+    h('small',{},x.raw?'손그림 그리는 중, ':dimM(liveW(x,F),liveW(x,S),HOf(x))+', ',h('span',{style:'display:inline-block'},when(x.at)+(x.raw?'':`${x.sent?(x.sent>=x.at?', 보냄':', 보낸 뒤 고침'):''}`))))),
    btn('지우기',()=>{gone.push(x);delete all[i];ids=ids.filter(q=>q!==i);store.del('d:'+i);store.set('list',ids);go('목록')},'del'))}),
   gone.length?h('h2',{class:'gonet'},`지운 스케치 ${gone.length}개`):null,
   gone.length>1?h('p',{},btn('모두 되살리기',()=>revive(gone),'main')):null,
