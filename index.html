@@ -348,10 +348,6 @@ function autoHat(d){
 function hatFollow(d,was){const old=new Set(JSON.parse(was).map(a=>JSON.stringify(a))),T=topDeck(d);
  for(const l of d.lads){if(old.has(JSON.stringify(ladK(l)))||d.hat.some(q=>hatLads(d,q).some(a=>a.l===l)))continue;const n=hatFor(d,l,(i,j)=>near(T(i,j),l.y1));if(!n)continue;
   const q=d.hat.find(q=>q.f===n.f&&q.s===n.s&&!hatLads(d,q).length);if(q){delete q.at;delete q.mx;Object.assign(q,n)}else if(!d.hat.some(q=>over2(d,q,n)))d.hat.push(n)}}
-/* PC 프로그램이 맨 위 사다리 칸으로 옮겨 버리는, 낮은 구간의 해치 (발판 없는 칸으로 떨어진 구간이면 PC 도 그대로 그림) */
-function lowHats(d){const fr=d.lads.filter(o=>o.v===F),mx=Math.max(...d.lads.map(o=>o.y1));if(!fr.some(o=>near(o.y1,mx)))return[];
- const fd=new Set(decksOf(d,F).map(k=>k.b)),sec=f=>{let a=f;while(fd.has(a-1))a--;let e=f;while(fd.has(e+1))e++;return[a,e]};
- return d.hat.filter(o=>{const[a,e]=sec(o.f),c=fr.filter(l=>l.b>=a&&l.b<=e),t=Math.max(...c.map(l=>l.y1));return c.some(l=>l.b===o.f&&near(l.y1,topDeck(d)(o.f,o.s)))&&!c.some(l=>l.b===o.f&&near(l.y1,t))})}
 /* 해치 여는 쪽 = 사다리가 올라오는 쪽 (사용자 2026-12-24). 1 = 오른쪽·뒤 끝, 0 = 왼쪽·앞 끝. x 를 안 골랐으면 가로는 쪽(side)을, 세로는 뒤 */
 const hatEnd=(o,dir)=>dir==='x'?+(o.x==='오른쪽'||o.x!=='왼쪽'&&o.side==='R'):+(o.x!=='앞');
 /* 그 끝의 사다리 자리: 가로 해치는 정면의 사다리, 세로 해치는 측면의 사다리 */
@@ -618,7 +614,6 @@ function toJSON(d){
   '평면_발판없는칸':d.nodeck.map(([i,j])=>({'정면_칸':[i+1],'측면_칸':[j+1]})),
   ...(io?{'면':facesJSON(d)}:{}),...(io&&d.ov.length?{'등각_부분고침':d.ov.map(o=>({'종류':{m:'발판표시',r:'난간',p:'안쪽수평재',h:'바깥파이프'}[o.k],'방향':o.a==='x'?'정면쪽':o.a==='y'?'앞뒤':'세로','왼쪽부터':o.i+1,'앞부터':o.j+1,'높이':o.h,...(o.h2?{'위':o.h2}:{}),...('mh'.includes(o.k)?{'지움':true}:o.k==='r'?{'개수':o.n}:o.n?{}:{'지움':true})}))}:{}),
   ...(memo.length?{'메모':memo}:{}),'확인필요':[...memo,...(d.air.length?[(d.airDot?'공기둥(평면에는 보통 검은 점으로) 자리: ':'평면 공기둥(속 빈 동그라미) 자리: ')+d.air.map(([i,j])=>`정면 ${i+1}번째·앞 ${j+1}번째`).join(', ')]:[]),
-   ...(a=>a.length?['발판이 더 낮은 구간의 해치 자리: '+a.map(o=>`정면 ${o.f+1}번 칸·측면 ${o.s+1}번 칸 ${SN[o.side]}(발판 ${m(topDeck(d)(o.f,o.s))} m)`).join(', ')]:[])(lowHats(d)),
    ...(io?partNote(d):[]),...planNote(d),...(a=>a.length?['발판에서 끝나는 사다리(위로 안 나옴): '+a.map(o=>`${V(o.v)} ${o.b+1}번 칸 발판 ${m(o.y1)} m`).join(', ')]:[])(d.lads.filter(o=>o.mid==='d')),
    ...(a=>a.length?['칸 안 빔클램프에서 옆 수직재로 가는 파이프: '+a.map(o=>`${V(o.v)} ${clIn(d,o).b+1}번 칸 높이 ${m(o.y)} m에서 ${SN[o.to]}`).join(', ')]:[])(cls.filter(o=>(o.to==='L'||o.to==='R')&&(s=>s.b>=0&&!s.up)(clIn(d,o)))),
    ...(a=>a.length?['칸 안 기둥도메 자리: '+a.map(o=>`${V(o.v)} 왼쪽에서 ${o.c+1}번 수직재 ${SN[o.side]}(${m(o.y0)}~${m(o.y1)} m, 폭 ${m(o.w)} m)`).join(', ')]:[])(d.pil.filter(o=>!pilOut(d,o)))]};
@@ -662,9 +657,6 @@ function check(d){
  for(const o of d.hat)if(!deckCell(d,o.f,o.s))bad(`해치 자리(정면 ${o.f+1}칸, 측면 ${o.s+1}칸)에 발판이 없어요. 해치나 발판을 고쳐 주세요.`,['평면','hat']);
  for(const o of d.hat)if(!hatPlace(d,o).ok)w('해치(1.82 m)가 발판 밖으로 조금 나가요. 평면에서 [돌리기]로 맞는 쪽을 골라 주세요.');
  if(d.nocell.length>=d.bay[F].length*d.bay[S].length)bad('평면에 남은 칸이 없어요.',['평면','nocell']);
- const fr=d.lads.filter(o=>o.v===F),mx=Math.max(...d.lads.map(o=>o.y1)),tf=fr.filter(o=>near(o.y1,mx));
- const low=lowHats(d);if(tf.length)for(const o of d.hat)if(!low.includes(o)&&!tf.some(l=>l.b===o.f&&l.side===o.side))
-  w(`PC 도면에서는 해치가 맨 위 사다리 자리(정면 ${tf[0].b+1}칸 ${SN[tf[0].side]})로 옮겨 그려져요. 아니면 사다리를 확인하세요.`);
  return out;
 }
 
