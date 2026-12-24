@@ -78,7 +78,7 @@ nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-w
 .sug button:last-child{border-bottom:0}.sug span{overflow-wrap:anywhere}.sug small{flex:none;max-width:45%}
 .page>input,.page>textarea{display:block}.page label{display:block;margin:14px auto 5px;font-weight:600;font-size:15px}
 .page .ck{display:flex;gap:12px;align-items:center;min-height:48px;margin:14px auto;padding:10px 12px;border:1px solid #b9c4cc;border-radius:12px;background:#fff}.ck input{appearance:none;-webkit-appearance:none;width:26px;height:26px;min-height:0;flex:none;margin:0;padding:0;border:2px solid #7d8b96;border-radius:7px;background:#fff}
-.ck input:checked{border-color:var(--blue);background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/20px no-repeat}.ck small{display:block;font-weight:400}
+.ck input:checked{border-color:var(--blue);background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/20px no-repeat}
 .page small,.hint{color:var(--sub);font-size:14px}
 .big{display:block;width:100%;min-height:54px;margin:10px auto;font-size:17px;font-weight:600}
 .big.main{box-shadow:0 8px 20px #0b4f8a38}
@@ -635,7 +635,7 @@ function limits(d){const o=[],say=(n,lim,a,to)=>{if(a.length)o.push({t:`${n} ${m
  return o}
 /* 현장 정보와 보내기에 같은 체크란. 한쪽을 바꾸면 다른 쪽도 같음 */
 const guBox=()=>h('label',{class:'ck'},h('input',{type:'checkbox',id:'igu',checked:!!d.gu,onchange:e=>{const v=e.target.checked,y=$('#page').scrollTop;commit(()=>{d.gu=v},1);if(tab==='보내기'){go(tab);$('#page').scrollTop=y}}}),
- h('span',{},'개별구조검토 대상',h('small',{},'체크하면 DWG에 등각투상도까지 넣어요.')));
+ h('span',{},'개별구조검토 대상'));
 /* 보내기 전 확인: bad = PC 가 못 그림 */
 function check(d){
  const out=[],bad=(t,to)=>out.push({bad:1,t,to}),w=(t,to)=>out.push({t,to});
