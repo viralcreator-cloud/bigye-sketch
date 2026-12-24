@@ -3504,12 +3504,11 @@ function isoSheet(j,x0,y1,W,H){const K=isoSk(cadSk(j),j);cadHB(K,j);const q=isoL
  for(const[p,x,y]of q.at){const dx=ox+x-p.b[0],dy=oy-y-p.b[3];for(const e of p.o){const P=e[e.length-1].map((v,i)=>v+(i%2?dy:dx)),k=e[0];
   if(k==='l')o.push(['i',...cs(e[1]),0,...P]);else if(k==='p')o.push(['i',CADC[e[1]],14,1,...P]);else if(k==='d')o.push(['D',e[1],...P]);else if(k==='b')o.push(['b',e[1],...P,e[2],1]);else if(k==='L')o.push(['L',e[1],e[2],P[0],P[1],e[3],e[4],...P.slice(2)]);else if(k==='c')o.push(['o',e[1],0,...P]);else if(k==='o')o.push(['o',e[1],1,...P]);else if(k==='m')o.push(['m',e[1],e[2],...P]);else o.push([...e.slice(0,-1),...P])}}
  return{s,...cadArt({s,o})}}
-/* 도각 한 장. iso = 등각투상도 장. s = 글·그림의 SVG, v = 선, t = 치수 숫자 (v·t 는 도각 자리, PDF 에 선 그대로 들어가 키워도 안 뭉개짐). 메모는 안 적음: 사진에만 (사용자 2026-12-25) */
-function dgPage(iso){const HD=2300,k=Math.min(404/DGW,281/(DGH+HD)),VW=420/k,VH=297/k,ox=(VW-DGW)/2,oy=(VH-DGH-HD)/2+HD,X=x=>ox+x,Y=y=>oy+DGH-y,n1=v=>+v.toFixed(1);
+/* 도각 한 장. iso = 등각투상도 장. s = 글·그림의 SVG, v = 선, t = 치수 숫자 (v·t 는 도각 자리, PDF 에 선 그대로 들어가 키워도 안 뭉개짐). 메모는 안 적음: 사진에만. 도각 위 큰 제목과 업체 담당자도 안 적음 (사용자 2026-12-25), DWG 에는 있음 */
+function dgPage(iso){const k=Math.min(404/DGW,281/DGH),VW=420/k,VH=297/k,ox=(VW-DGW)/2,oy=(VH-DGH)/2,X=x=>ox+x,Y=y=>oy+DGH-y,n1=v=>+v.toFixed(1);
  const V=[],N=[],ln=(a,b,c,e,w=22,q='#111')=>{V.push([q,w,0,0,[a,b,c,e]]);return''},bx=(a,b,c,e,w)=>ln(a,b,c,b,w)+ln(c,b,c,e,w)+ln(c,e,a,e,w)+ln(a,e,a,b,w),
   tt=(x,y,t,h,an='start',w=400,mx)=>{const z=h/.72,q=mx&&txW(t,z)>mx?mx/txW(t,z):1;return`<text x="${n1(X(x))}" y="${n1(Y(y))}" font-size="${n1(z*q)}" font-weight="${w}" text-anchor="${an}" fill="#111" xml:space="preserve">${esc(t)}</text>`};
- const add=g=>{for(const q of g.v)V.push(q);for(const q of g.t)if(q[7])N.push(q);else s+=tt(q[0],q[1],q[2],q[3],q[4])},loc=d.loc.trim(),own=d.owner.trim(),man=d.man.trim(),mt=v=>+(v/1000).toFixed(4)+'';let s=bx(0,0,DGW,DGH,40)+bx(879,880,39326,25410,28);
- {const t=[iso||isoOut(d)?'등각투상도면':'설치도면',[own,loc].filter(Boolean).join('  ')],c=man?`업체 담당자 : ${man}`:'',wd=q=>[...q].reduce((n,c)=>n+(c>'\u2e80'?1:c===' '?.35:.75),0),q=t.filter(Boolean).join('   '),h2=Math.min(700,14000/wd(c||'x')*.72),cw=c?wd(c)*h2/.72+900:0;s+=tt(0,DGH+620,q,Math.min(1150,(DGW-cw)/wd(q)*.72),'start',500)+(c?tt(DGW,DGH+620,c,h2,'end'):'')}
+ const add=g=>{for(const q of g.v)V.push(q);for(const q of g.t)if(q[7])N.push(q);else s+=tt(q[0],q[1],q[2],q[3],q[4])},loc=d.loc.trim(),own=d.owner.trim(),mt=v=>+(v/1000).toFixed(4)+'';let s=bx(0,0,DGW,DGH,40)+bx(879,880,39326,25410,28);
  if(iso){s+=tt((879+39326)/2,24050,'등 각 투 상 도',550,'middle');const g=isoSheet(toJSON(d),1279,23450,37647,22170);add(g);return{s,V,N,VW,VH,ox,oy,big:g.s>2}}
  // 표
  s+=DGL.split(';').map(l=>ln(...l.split(' ').map(Number),16)).join('');
