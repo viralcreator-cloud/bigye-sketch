@@ -76,8 +76,9 @@ nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-w
 .sug{margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--card);overflow:hidden}
 .sug button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-size:16px}
 .sug button:last-child{border-bottom:0}.sug span{overflow-wrap:anywhere}.sug small{flex:none;max-width:45%}
-.page label{display:block;margin:14px 0 5px;font-weight:600;font-size:15px}
-.page .ck{display:flex;gap:12px;align-items:center;min-height:48px;margin:14px 0;padding:10px 12px;border:1px solid #b9c4cc;border-radius:12px;background:#fff}.ck input{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--blue)}.ck small{display:block;font-weight:400}
+.page>input,.page>textarea{display:block}.page label{display:block;margin:14px auto 5px;font-weight:600;font-size:15px}
+.page .ck{display:flex;gap:12px;align-items:center;min-height:48px;margin:14px auto;padding:10px 12px;border:1px solid #b9c4cc;border-radius:12px;background:#fff}.ck input{appearance:none;-webkit-appearance:none;width:26px;height:26px;min-height:0;flex:none;margin:0;padding:0;border:2px solid #7d8b96;border-radius:7px;background:#fff}
+.ck input:checked{border-color:var(--blue);background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/20px no-repeat}.ck small{display:block;font-weight:400}
 .page small,.hint{color:var(--sub);font-size:14px}
 .big{display:block;width:100%;min-height:54px;margin:10px auto;font-size:17px;font-weight:600}
 .big.main{box-shadow:0 8px 20px #0b4f8a38}
@@ -2384,8 +2385,8 @@ const PAGES={
    return[h('label',{for:'i'+k},l),e,L0]};
   const file=h('input',{type:'file',accept:'.txt,.json,text/plain,application/json',hidden:'',onchange:()=>file.files[0]&&readBook(file.files[0])});
   const has=BK&&BK.man.length,book=h('div',{class:'row'},file,btn(has?'자동완성 데이터 새로 불러오기':'자동완성 데이터 불러오기',()=>file.click()),has?btn('불러온 정보 지우기',()=>{store.del('book');loadBK();go('정보')},'del'):null);
-  return[h('h1',{},'현장 정보'),...f('loc','설치위치','예: V1L 2F 3bay A5'),...f('owner','원청사'),...f('user','사용업체','비우면 원청사와 같아요'),...f('man','업체 담당자'),...f('sec','SEC 담당자','비워도 돼요'),
-   h('label',{for:'imemo'},'메모'),h('textarea',{id:'imemo',rows:3,placeholder:'예시) 철거재설치, 수정비계, 긴급 사용',value:d.memo,onchange:e=>{const v=e.target.value;commit(()=>{d.memo=v},1)}}),guBox(),
+  return[h('h1',{},'현장 정보'),guBox(),...f('loc','설치위치','예: V1L 2F 3bay A5'),...f('owner','원청사'),...f('user','사용업체','비우면 원청사와 같아요'),...f('man','업체 담당자'),...f('sec','SEC 담당자','비워도 돼요'),
+   h('label',{for:'imemo'},'메모'),h('textarea',{id:'imemo',rows:3,placeholder:'예시) 철거재설치, 수정비계, 긴급 사용',value:d.memo,onchange:e=>{const v=e.target.value;commit(()=>{d.memo=v},1)}}),
    book]},
  '보내기':()=>{withIso();const c=check(d),bad=c.some(x=>x.bad),img=h('img',{class:'shot',alt:'스케치 사진 미리보기'});let ph=null;
   try{const o=sheetSVG();img.width=o.w;img.height=o.h;photo(o).then(p=>{ph=p;img.src=p.url}).catch(()=>{img.hidden=true})}catch{img.hidden=true}
