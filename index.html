@@ -385,7 +385,7 @@ const hmFor=(d,l)=>{let b=null;for(const o of d.hm||[]){if(!near(o.h,l.y1))conti
 /* 등각에 보이는 중간 층 해치 하나(HL)를 적어 둘 모양으로 */
 const hmOf=q=>({h:q.l.y1,f:q.o.f,s:q.o.s,side:q.o.side,dir:q.dir,x:q.dir==='x'?(q.e?'오른쪽':'왼쪽'):q.e?'':'앞',...(q.o.at?{at:q.o.at}:{}),...(q.o.mx?{mx:true}:{})});
 /* 등각에서 해치 하나만 옮길 때: 나머지 층 해치는 지금 보이는 자리에 적어 두고(그 층 사다리도 그대로) fn 을 부름. ml = 옮길 사다리 */
-function hmKeep(ml){const T=topDeck(d);for(const q of HL||[])if(q.l!==ml&&!(d.hat.includes(q.o)&&near(q.l.y1,T(q.o.f,q.o.s)))&&!hmFor(d,q.l))d.hm.push(hmOf(q))}
+function hmKeep(ml){const T=topDeck(d);for(const q of hatAll(d))if(q.l!==ml&&!(d.hat.includes(q.o)&&near(q.l.y1,T(q.o.f,q.o.s)))&&!hmFor(d,q.l))d.hm.push(hmOf(q))}
 /* 해치를 고치고(fn) 그 사다리를 여는 쪽으로 옮김. 지그재그는 그대로 뒤집힘. 사다리가 없던 해치면 새로 놓음 (다른 사다리가 있으면 맨 위 하나만) */
 function moveHat(d,o,fn,solo){const mine=d.hat.includes(o)?hatLads(d,o,true).slice(0,solo?1:99):[],dirs=d.hat.map(q=>[q,hatPlace(d,q).dir]),used=new Set(d.hat.filter(q=>q!==o).flatMap(q=>hatLads(d,q).map(a=>a.l)));fn(o);
  const T=topDeck(d)(o.f,o.s),dir=hatPlace(d,o).dir,key=()=>JSON.stringify(d.lads),was=key();if(!T)return false;const E=hatEnd(o,dir),old=mine.filter(a=>!used.has(a.l));
@@ -1213,6 +1213,7 @@ function drawElev(v){
  {const at=a=>a.R?(a.R[0][0]+a.R[1][0])/2:a.q[0],O=[...go.map(b=>rectP(xs[b],Y(topOf(d,v,b)),xs[b+1],base)),...tx.filter(a=>a.R).map(a=>rectP(a.R[0][0],a.R[0][1],a.R[1][0],a.R[2][1])),...lv.map(y=>rectP(x0-exL-46,Y(y)-9,x0-exL-6,Y(y)+9)),rectP(x9+exR-4,Y(H)-(PIC?6:14),w,base)];d.outs.forEach(o=>{if(o.v===v){const R=o.side==='R',x=R?x9:x0;O.push([[x,Y(o.y1)],[x,base],[x+(R?48:-48),base]])}});
   tagJoin(tx).sort((a,b)=>!!b.o.lb-!!a.o.lb||at(b)-at(a)).forEach(a=>{const[p,q]=tag(a,O,LB,[2,2,PIC?w-4:x9+exR+8,base]);lb+=p;gh+=q})}s+=lb;
  // 바닥에서 잰 높이
+ const lds=elLads(v);
  lv.forEach((y,i)=>{if(i&&!(PIC&&lv.slice(i+1).some(z=>Y(y)-Y(z)<17&&z===lv[lv.length-1]||z===lv[i+1]&&Y(y)-Y(z)<17)))s+=T(x0-exL-26,Y(y),m(y),PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="13" fill="#4d606d"')});
  // 누르는 자리
  if(tool==='size')bay.forEach((_,b)=>!lb9(b)?0:s+=hit('bay|'+b,xs[b],mt,bw[b],base-mt));
@@ -1235,7 +1236,7 @@ function drawElev(v){
  if(tool==='out')[0,1].forEach(R=>{const x=R?x9:x0,y=Y(topOf(d,v,R?g9-1:g0)),on=d.outs.some(o=>o.v===v&&o.side===(R?'R':'L'));
   if(!on)s+=hit('out|'+R,R?x+8:x-exL+4,y,exL-12,base-y,GHOST)+T(x+(R?31:-29),(y+base)/2,'＋','font-size="24" fill="#0b4f8a"');s+=hit('out|'+R,R?x-20:x-exL,0,exL+20,base+22)});
  if(cT)d.cl.forEach((o,i)=>{if(o.v===v)s+=hit('clsel|'+i,clX(o)-20,Y(o.y)-20,40,40)});
- if(tool==='size'||tool==='post'||tool==='cl')s+=vh;
+ s+=lds;if(tool==='size'||tool==='post'||tool==='cl')s+=vh;
  // 끌어서 옮기는 자리와 거리 표시
  let dist='',mh='';if(!PIC){const on=(t,i)=>MV?MV.g===`${t}|${i}`||MV.g.startsWith(`${t}|${i}|`):isSel(t==='c'?'cl':'out',i);
   d.cl.forEach((o,i)=>{if(o.v!==v||!cx(o.c)||tool!=='cl'&&!(on('c',i)&&tool!=='dome'))return;const x=clX(o),y=Y(o.y);mh+=mvHit('c|'+i,[x,y],20);if(on('c',i)&&distOn()){const q=clIn(d,o);
@@ -1504,6 +1505,7 @@ const TAP={
   const auto=decksOf(d,v).filter(o=>o.auto&&near(o.h,y));sel={t:'deck',k:[b,y]};
   commit(()=>{auto.forEach(o=>d.decks.push({v,b:o.b,h:o.h,rail:o.rail}));if(!auto.some(o=>o.b===b))d.decks.push({v,b,h:y,rail:null})});
  },
+ ladsel(i){pick('lad',i)},
  lad(b,i){const v=tab,lv=lvOf(d),q=d.lads.findIndex(o=>o.v===v&&o.b===b&&o.y0<=lv[i]+1&&o.y1>=lv[i+1]-1);
   if(q>=0)return pick('lad',q);
   const hs=decksOf(d,v).filter(o=>o.b===b).map(o=>o.h).sort((x,y)=>x-y);
@@ -1715,11 +1717,14 @@ const INSP={
    row('난간 수',...[null,0,1,2,3].map(k=>btn(k==null?'보통':k===0?'없음':k+'개',()=>upd(o,'rail',k),o.rail===k?'on':''))),
    row('',btn('이 높이 한 줄 모두 깔기',()=>commit(()=>d.bay[tab].forEach((_,j)=>{if(deckYs(tab,j).some(q=>near(q,y))&&!d.decks.some(q=>q.v===tab&&q.b===j&&near(q.h,y)))d.decks.push({v:tab,b:j,h:y,rail:o.rail})}))))]},
  lad(i){const o=d.lads[i];if(!o)return null;const hs=levels(o.v,o.b,true),t=topOf(d,o.v,o.b);
-  return[ttl(`사다리, ${o.b+1}번 칸`,drop('lads',i)),
-   row('쪽',btn('왼쪽',()=>upd(o,'side','L'),o.side==='L'?'on':''),btn('오른쪽',()=>upd(o,'side','R'),o.side==='R'?'on':'')),
+  // 손그림에서 고른 것이면 사다리 선도 같이 바꿈. 다른 그림의 사다리(옆모습)는 이름을 밝힘
+  const own=o.v===tab,upd=(o,k,v)=>hatRun(()=>{o[k]=v});
+  return[ttl(own?`사다리, ${o.b+1}번 칸`:`사다리 옆모습, ${vn(o.v,d)} ${o.b+1}번 칸`,()=>{sel=null;hatRun(()=>d.lads.splice(i,1))}),
+   row('옮기기',btn('← 왼쪽으로',()=>ladStep(i,-1)),btn('오른쪽으로 →',()=>ladStep(i,1)),h('small',{class:'hint'},d.hat.length?'해치도 같이 옮겨져요':'')),
+   own?row('쪽',btn('왼쪽',()=>upd(o,'side','L'),o.side==='L'?'on':''),btn('오른쪽',()=>upd(o,'side','R'),o.side==='R'?'on':'')):null,
    tight('걸리는 곳',...[['상부난간',false],['중간난간',true],['발판','d']].map(([t,k])=>btn(t,()=>upd(o,'mid',k),(o.mid||false)===k?'on':''))),
    heights('ly0','아래',o.y0,hs.filter(y=>y<o.y1-1),y=>y<o.y1?upd(o,'y0',y):toast('위보다 낮아야 해요'),0,t),
-   heights('ly1','위 발판',o.y1,hs.filter(y=>y>o.y0+1&&y<t-1),y=>y>o.y0?upd(o,'y1',y):toast('아래보다 높아야 해요'),100,t)]},
+   heights('ly1','위 발판',o.y1,hs.filter(y=>y>o.y0+1&&y<t-1),y=>y>o.y0?upd(o,'y1',y):toast('아래보다 높아야 해요'),100,t)].filter(Boolean)},
  br(i){const o=d.br[i];if(!o)return null;const n=d.bay[o.v].length,H=HOf(d),hs=[0,...lvOf(d).slice(1)],rl=y=>srt([...hs,...railBy(hs,Array.from({length:o.b2-o.b+1},(_,k)=>railY(d,o.v,0,o.b+k)).flat(),y)]);
   return[ttl(`가새, ${o.b+1}${o.b2>o.b?'~'+(o.b2+1):''}번 칸`,drop('br',i)),
    row('모양',...['X','\\','/'].map(k=>btn(k,()=>upd(o,'k',k),o.k===k?'on':''))),
@@ -2197,8 +2202,8 @@ function deckOn(d){const q=solid(d,1);return(i,j,h)=>{if(q){const c=q.cell(i,j);
 /* 사다리마다 올라오는 해치와 등각 자리(모눈 칸 수): 평면 해치에 이어진 것(i = 위에서 몇 번째)과, 나머지는 제 층에 그 사다리의 해치(i = 1) */
 function hatIso(hd){if(tab!=='등각'||!d||d.raw||d.hErr&&d.hErr.length||!d.hat.length)return[];const X=postsIn(hd,'앞'),Y=postsIn(hd,sideOf(hd));if(X.length!==d.bay[F].length+1||Y.length!==d.bay[S].length+1)return[];
  return hatAll(d).map(({o,l,e,i})=>{const H=hatPlace(d,o),R=hatFit(o,H,X,Y),x=H.dir==='x',[a,b]=x?R:[R[2],R[3]],w=x?(R[2]+R[3])/2:(R[0]+R[1])/2;return{o,e,i,l,x:e?b-(b-a)*.13:a+(b-a)*.13,at:w,dir:H.dir,z0:cellZ(hd,l.y0),z1:cellZ(hd,l.y1)}})}
-/* 사다리마다 올라오는 해치 {o 해치, l 사다리, e 여는 끝, i 위에서 몇 번째} (mm. 화면과 상관없음) */
-function hatAll(d){const used=new Set,out=[],put=(o,l,e,i)=>{used.add(l);out.push({o,e,i,l})};
+/* 사다리마다 올라오는 해치 {o 해치, l 사다리, e 여는 끝, i 위에서 몇 번째, dir 해치 방향} (mm. 화면과 상관없음) */
+function hatAll(d){const used=new Set,out=[],put=(o,l,e,i)=>{used.add(l);out.push({o,e,i,l,dir:hatPlace(d,o).dir})};
  {const T=topDeck(d);for(const l of d.lads){if(d.hat.some(o=>near(T(o.f,o.s),l.y1)&&hatLads(d,o)[0]?.l===l))continue;const o=hmFor(d,l);if(o)put(o,l,hatEnd(o,o.dir),1)}}
  for(const o of d.hat)hatLads(d,o).map((a,i)=>({...a,i})).filter(a=>!used.has(a.l)).forEach(({l,e,i})=>put(o,l,e,i));
  const on=deckOn(d),T=topDeck(d);for(const l of d.lads)if(!used.has(l)&&!d.hat.some(o=>near(T(o.f,o.s),l.y1)&&(l.v!==F||o.f===l.b))){const o=hatFor(d,l,(i,j)=>on(i,j,l.y1));if(o)put(o,l,hatEnd(o,hatPlace(d,o).dir),1)}
@@ -2228,6 +2233,57 @@ function ladBars(d,all){const out={p:[],v:[]};if(d.raw||d.hErr&&d.hErr.length||!
      if(lv.some(q=>q.a===a&&ln(q)===j&&(bay(q)===i-1||bay(q)===i)&&holds(q)))return{n:ps[1]-ps[0],ps,dir}}return null},w2=[1,-1].map(way).filter(Boolean).sort((p,q)=>p.n-q.n||(hatUp?q.dir-p.dir:p.dir-q.dir))[0];
    if(w2){for(const z of hs)add(out.p,{a:c,at:U[i],u0:w2.ps[0],u1:w2.ps[1],h:z});break}}}
  return out}
+/* 사다리 옆모습과 옮기기 (사용자 2026-12-25 "정면 도면에 사다리가 있으면 측면에도 사다리 옆면", "측면에서도 수정 이동 가능하게").
+   정면 사다리는 측면에, 측면 사다리는 정면에 옆에서 본 모양으로. 화면에만 보이고 보내는 사진·값·PDF·DWG 에는 없음.
+   자리는 등각과 같음(이어진 해치의 여는 끝). 옮기면 그 층 해치와 사다리가 같이 가므로 평면·등각도 따라감.
+   ladMm = 해치 n 에 이어진 사다리의 평면 자리 mm, ladAt = 사다리마다 {i 번호, l 값, q 이어진 해치, x, y 평면 자리} */
+const ladMm=(H,e)=>{const[a,b,p,q]=H.rect,g=(s,t)=>e?t-(t-s)*.13:s+(t-s)*.13;return H.dir==='x'?{x:g(a,b),y:(p+q)/2}:{x:(a+b)/2,y:g(p,q)}};
+const ladOwn=(d,l,p)=>l.v===F?{x:ladPos(d,l),y:p.y}:{x:p.x,y:ladPos(d,l)};   // 제 그림에서는 칸의 왼쪽·오른쪽 자리
+function ladAt(d){if(d.raw||d.hErr&&d.hErr.length)return[];const A=d.hat.length?hatAll(d):[],W=sum(d.bay[F]),D=sum(d.bay[S]);
+ return d.lads.map((l,i)=>{const q=A.find(a=>a.l===l)||null,f=ladFace(d,l),p=q?ladMm(hatPlace(d,q.o),q.e):{x:f==='왼쪽'?150:W-150,y:f==='뒤'?D-150:150};return{i,l,q,...ladOwn(d,l,p)}})}
+/* 사다리 하나를 옮길 수 있는 자리들 {l 놓일 칸·쪽, x, y, n 해치에 넣을 값, top 평면 해치 번호(중간 층이면 -1), w 덜 맞는 정도 mm} */
+function ladSpots(i){const c=ladAt(d)[i],out=[];if(!c)return out;const l=c.l,on=deckOn(d),T=topDeck(d),D=sum(d.bay[S]),W=sum(d.bay[F]),far=(p,e)=>Math.abs(p.x-c.x)+Math.abs(p.y-c.y)+e;
+ if(!c.q){   // 해치가 없는 그림: 제 그림에서는 발판이 있는 칸, 옆모습에서는 앞뒤(좌우) 면
+  for(const k of decksOf(d,l.v))if(near(k.h,l.y1))for(const side of['L','R'])for(const f of l.v===F?['앞','뒤']:l.v===LS||d.two?[ladFace(d,l)]:['왼쪽','오른쪽']){const m={v:l.v,b:k.b,side,y0:l.y0,y1:l.y1,mid:l.mid||false,...faceKey(d,l.v,f)},p=ladOwn(d,m,{x:f==='왼쪽'?150:W-150,y:f==='뒤'?D-150:150});out.push({l:m,...p,w:0})}
+  return out}
+ const o=c.q.o,a=d.hat.indexOf(o),top=a>=0&&near(T(o.f,o.s),l.y1),rest=top?d.hat.filter(q=>q!==o):d.hat,D1=top?{...d,hat:rest}:d,o1=top?o:hmOf(c.q),e0=c.q.e,lo=l.y0>0?[l.y0]:[],seen1=new Set,X=cum(d.bay[F]),Y=cum(d.bay[S]);
+ // 해치 길이와 나란하지 않은 사다리(정면 사다리 + 세로 해치 등)도 그대로 그 그림의 사다리로 둠
+ const cross=(H,e)=>{const[xa,xb,ya,yb]=H.rect;if(l.v===F){const q=(xa+xb)/2,b=cellAt(d.bay[F],q);return{v:F,b,side:q>(X[b]+X[b+1])/2?'R':'L',...faceKey(d,F,e?'뒤':'앞')}}
+  const q=(ya+yb)/2,b=cellAt(d.bay[S],q),R=q>(Y[b]+Y[b+1])/2;return!e&&twin(d,S)?{v:LS,b:d.bay[S].length-1-b,side:R?'L':'R'}:{v:S,b,side:R?'R':'L',...(d.two?{}:faceKey(d,S,e?'오른쪽':'왼쪽'))}};
+ d.bay[F].forEach((_,f)=>d.bay[S].forEach((_,s)=>{if(!on(f,s,l.y1)||top&&!near(T(f,s),l.y1)||!lo.every(y=>on(f,s,y)))return;
+  for(const dir of['x','y'])for(const side of['L','R'])for(const mx of[false,true])for(const at of['','중간','뒤'])for(const x of dir==='x'?['왼쪽','오른쪽']:['','앞']){const n={...(top?{}:{h:l.y1}),f,s,side,dir,x,at,mx},H=hatPlace(D1,n);if(!H.ok||rest.some(q=>near(T(q.f,q.s),l.y1)&&over2(d,q,n)))continue;
+   const e=hatEnd(n,dir),m={...((dir==='x')===(l.v===F)?ladSpot(D1,n,e):cross(H,e)),y0:l.y0,y1:l.y1,mid:l.mid||false};if(ladGap(D1,H,e,m)[0]>=Math.max(700,d.bay[m.v][m.b]*.3))continue;
+   const p=ladOwn(d,m,ladMm(H,e)),k=[m.v,m.b,m.side,p.x,p.y].map(q=>typeof q==='number'?Math.round(q/20):q).join(),w=(dir!==c.q.dir?400:0)+(e!==e0?300:0)+(mx!==!!o1.mx||at!==(o1.at||'')?1:0)+(side!==o1.side?1:0);out.push({l:m,...p,n,top:top?a:-1,w,k})}}));
+ // 사다리가 같은 자리에 오는 것끼리는 지금 해치와 가장 비슷한 것만
+ return out.sort((p,q)=>p.w-q.w).filter(p=>!seen1.has(p.k)&&seen1.add(p.k))}
+const ladSame=(p,c)=>p.l.b===c.l.b&&p.l.side===c.l.side&&Math.abs(p.x-c.x)<30&&Math.abs(p.y-c.y)<30;
+function ladPut(i,p){const y=p.l.y1;hatRun(()=>{const l=d.lads[i],m=p.l;
+   if(p.n){const n={...p.n},dirs=d.hat.map(q=>[q,hatPlace(d,q).dir]);for(const k of['at','mx'])if(!n[k])delete n[k];hmKeep(l);
+    if(p.top>=0){const o=d.hat[p.top];delete o.at;delete o.mx;Object.assign(o,n)}else{const old=hmFor(d,l);d.hm=d.hm.filter(o=>o!==old);if(near(n.h,topDeck(d)(n.f,n.s))){const{h,...q}=n;d.hat.push(q)}else d.hm.push(n)}
+    d.lads=d.lads.filter(q=>q===l||!(q.v===m.v&&q.b===m.b&&near(q.y0,m.y0)&&near(q.y1,m.y1)&&(q.f||'')===(m.f||'')));d.autoLad=d.autoHat=false;delete l.f;Object.assign(l,m);
+    for(const[q,k]of dirs)if(!q.dir&&hatPlace(d,q).dir!==k)q.dir=k}
+   else{delete l.f;Object.assign(l,m)}});toast(p.n?'이 해치와 사다리만 옮겼어요.':'사다리를 옮겼어요.')
+ const j=ladAt(d).filter(q=>near(q.l.y1,y)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];j?pick('lad',j.i):redraw2()}
+/* 정면·측면 화면에서 사다리의 가운데 x. 제 그림이면 그린 자리, 아니면 옆모습 자리 */
+function ladPx(v,p){const own=p.l.v===v;if(!isHand()){const{xs}=G;if(own){const b=p.l.b,w=Math.min(18,(xs[b+1]-xs[b])*.3)/2;return p.l.side==='R'?xs[b+1]-8-w:xs[b]+8+w}const C=cum(d.bay[v]);return lin(C,xs,v===F?p.x:v===LS?C[C.length-1]-p.y:p.y)}
+ const P=proj(hf()).p;if(own)return P(ladLine(p.l).x,0)[0];const M=axMap(d.hand);return M?P(v===F?M.U(p.x):M.V(p.y),0)[0]:null}
+/* 정면·측면 그림에 얹을 것: 옆모습들, 고른 것 표시, 누르고 끄는 자리. SDL = 화면 자리(손그림에서 펜으로 누를 때) */
+let SDL=[];
+function elLads(v){SDL=[];if(PIC||tab!==v)return'';const hn=isHand(),k=hn?HV[tab].s:G.k*CELL,YY=hn?(P=>y=>P(0,cellZ(d.hand,y))[1])(proj(hf()).p):G.Y,g=MV&&MV.g[0]==='n'?+MV.g.slice(2):null,C='#08734a',mvR=(i,x,a,b)=>`<rect data-m="n|${i}" x="${x-14}" y="${a}" width="28" height="${Math.max(24,b-a)}" ${MVA}/>`,use=hn?false:tool==='size'||tool==='lad';let s='',t='';
+ const art=(x,a,b,own,c)=>{if(own){const w=hn?.32*k:9;let r=L(x-w,b,x-w,a,c,4)+L(x+w,b,x+w,a,c,4);for(let y=b-8;y>a;y-=11)r+=L(x-w,y,x+w,y,c,1.8);return r}const w=Math.max(2.6,Math.min(6,.11*k));let r=`<rect x="${x-w}" y="${a}" width="${2*w}" height="${b-a}" rx="1.5" fill="#fff" fill-opacity=".85" stroke="${c}" stroke-width="${c===C?lw(2.6):2.6}"/>`;for(let y=b-7;y>a+3;y-=11)r+=`<circle cx="${x}" cy="${y}" r="${Math.min(1.7,w*.5)}" fill="${c}"/>`;return r};
+ for(const p of ladAt(d)){const own=p.l.v===v;if(!own&&(p.l.v===F)===(v===F)||(gapB(d,v)||[])[own?p.l.b:-1])continue;const x=ladPx(v,p);if(x==null)continue;const a=YY(ladTop(d,p.l)),b=YY(p.l.y0),on=g!=null?g===p.i:isSel('lad',p.i);SDL.push({i:p.i,x,a,b,m:YY(p.l.y1)});
+  if(!own)s+=on&&g!=null?dim(art(x,a,b,0,C),.35):art(x,a,b,0,C);
+  if(on){const q=g!=null&&MV.lp||p,X=ladPx(v,q),c=[X,(a+b)/2];t+=art(X,a,b,own,'#e08a00')+`<circle cx="${c[0]}" cy="${c[1]}" r="15" fill="#e08a00" stroke="#fff" stroke-width="2.5"/><path d="M${X-9} ${c[1]}h18M${X-5} ${c[1]-4}l-5 4l5 4M${X+5} ${c[1]-4}l5 4l-5 4" fill="none" stroke="#fff" stroke-width="2.4"/>`+mvR(p.i,X,a,b);
+   if(g!=null&&MV.lp)t+=ladTip(v,q,X,a)}
+  else if(use)t+=tool==='lad'?mvR(p.i,x,a,b):hit('ladsel|'+p.i,x-12,a,24,b-a)}
+ return s+t}
+/* 끄는 동안의 거리: 그 그림 양 끝 기둥에서 */
+function ladTip(v,q,X,y){if(q.l.v===v)return'';const T=sum(d.bay[v]),c=v===F?q.x:q.y,[a,b]=v===F?['왼쪽','오른쪽']:v===LS?['뒤','앞']:['앞','뒤'],[m0,m1]=v===LS?[T-c,c]:[c,T-c];return distArt([X,y-6],[],[`${a} ${m(Math.round(m0/10)*10)} · ${b} ${m(Math.round(m1/10)*10)}`],$('#paper').clientWidth,1e9)}
+/* 손그림 정면·측면에서 펜으로 누른 사다리 */
+function elPick(B,r=13){if(!isE(tab)||!isHand()||!SDL.length)return null;let b=null;for(const q of SDL){const e=Math.max(q.a-B[1],B[1]-q.b,0),k=Math.hypot(q.x-B[0],e)+(B[1]<q.m?4:0);if(Math.hypot(q.x-B[0],e)<r&&(!b||k<b.k))b={k,i:q.i}}return b&&{g:'n|'+b.i,go:()=>pick('lad',b.i)}}
+/* 사다리 메뉴의 [옮기기]: 그 그림에서 왼쪽·오른쪽으로 다음 자리 */
+function ladStep(i,g){const c=ladAt(d)[i],x0=ladPx(tab,c),oth=p=>tab===F?Math.abs(p.y-c.y):Math.abs(p.x-c.x),A=ladSpots(i).map(p=>({...p,dx:(ladPx(tab,p)-x0)*g})).filter(p=>p.dx>2&&oth(p)<200).sort((p,q)=>p.dx+p.w*.05+oth(p)*.05-q.dx-q.w*.05-oth(q)*.05);
+ A.length?ladPut(i,A[0]):toast('그쪽으로는 옮길 자리가 없어요.')}
 /* 사다리 걸치는 파이프와 수직재를 등각 화면에 */
 function lbDraw(hd){if(tab!=='등각'||!d||hd!==d.hand)return'';const q=ladBars(d),M=q.p.length&&axMap(hd);if(!M)return'';const ln=(a,b)=>L(...a,...b,HC.p,lw(3.6),'stroke-linecap="round"');
  return q.p.map(o=>{const p=fpIso(hd,o);return p?ln(...p):''}).join('')+q.v.map(o=>{const P=proj('앞',HV[tab],M.V(o.y)).p,x=M.U(o.x);return ln(P(x,cellZ(hd,o.y0)),P(x,cellZ(hd,o.y1)))}).join('')}
@@ -2389,7 +2445,7 @@ function hatPut(key,n){const[k,i]=key.split('|');if(k==='a'){sel={t:'hat',k:[+i]
  const j=d.lads.findIndex(q=>q.v===a.v&&q.b===a.b&&q.side===a.side&&(q.f||'')===(a.f||'')&&near(q.y1,a.y1));if(j>=0)pick('hl',j);toast('이 해치와 사다리만 옮겼어요.')}
 const pickKey=k=>k.startsWith('dk|')?pick('dk',+k.slice(3)):k.startsWith('fp|')?pick('fp',+k.slice(3)):pick('hz',k),pickHat=k=>k[0]==='a'?pick('hat',+k.slice(2)):pick('hl',+k.slice(2));
 /* 펜으로 누른 자리의 해치, 가로 파이프, 발판 {g 끄는 값, go 고르기} */
-function isoPick(B){if(tab!=='등각')return null;const t=hatHit(B);if(t)return{g:`h|${t.key}|${Math.round(t.h)}`,go:()=>pickHat(t.key)};const k=dkHit(B),z=hzAt(B,k&&!k.k?7:15)||k&&'dk|'+k.h;return z?{g:'y|'+z,go:()=>pickKey(z)}:null}
+function isoPick(B){if(tab!=='등각')return elPick(B);const t=hatHit(B);if(t)return{g:`h|${t.key}|${Math.round(t.h)}`,go:()=>pickHat(t.key)};const k=dkHit(B),z=hzAt(B,k&&!k.k?7:15)||k&&'dk|'+k.h;return z?{g:'y|'+z,go:()=>pickKey(z)}:null}
 /* 고른 발판·해치 표시와 잡는 자리 */
 const knob=(c,x)=>{const e=(q,a)=>x?`M${c[0]+q*9} ${c[1]-5}l${q*6} 5l${-q*6} 5`:'',v=q=>`M${c[0]-5} ${c[1]+q*(x?9:7)}l5 ${q*6}l5 ${-q*6}`;return`<circle cx="${c[0]}" cy="${c[1]}" r="17" fill="#e08a00" stroke="#fff" stroke-width="2.5"/><path d="${v(-1)}${v(1)}${e(-1)}${e(1)}M${c[0]} ${c[1]-9}v18${x?`M${c[0]-9} ${c[1]}h18`:''}" fill="none" stroke="#fff" stroke-width="2.4"/>`};
 function dkMark(h){const C=isoCtx(d.hand),a=C&&dkSpan(h);if(!a)return'';const mv=MV&&MV.yh!=null,to=mv?MV.yh:h,Q=deckPoly(C,h,a.z(to));if(!Q.length)return'';const c=mid4(Q[Math.floor(Q.length/2)]);let s='',t='';
@@ -2492,7 +2548,7 @@ function drawHand0(){
  let gh='';const tf=iso?[f,...FACES.filter(g=>g!==f)]:ax(hd,f)===ax(hd,OPP[f])?[f,OPP[f]]:[f];if(tf.some(g=>hd.pg[g].some(l=>(iso||g===f)&&l.t==='k'||l.t==='c'&&l.txt))){DB.forEach(o=>o.dim=1);const O=[...tagObs(hd,f),...DB,...(iso?[rectP(0,0,176,PIC?22:34),...(PIC?[]:[rectP(W-140,0,W,50)])]:[])],bd=[2,2,iso?W-4:W-(PIC?4:60),iso?Hh-4:p(0,0)[1]];
   for(const g of tf){const a=lab2(g,O,bd),v=a.map(q=>q[0]).join('');s+=g===f||!iso?v:dim(v,PIC||full()?.75:.38);gh+=a.map(q=>q[1]).join('')}}
  s+='<g id="live"></g>'+gh;
- s+=sH;if(!PIC)s+=mvHand(f);
+ if(!iso)s+=elLads(tab);s+=sH;if(!PIC)s+=mvHand(f);
  if(sel&&(sel.t==='hc'||sel.t==='hv')&&!PIC){const g=sel.k[1]||f,l=hd.pg[g][sel.k[0]],o=l&&'cv'.includes(l.t)&&pieces(g,l)[0];if(o&&!o.no){const P=proj(g,V,o.at).p,a=P(l.x0,l.t==='v'?l.z1:l.z0),R=rowSpots(g,l);
   if(l.t==='v')s+=L(...P(l.x0,l.z0),...a,'#ffb300',13,'stroke-linecap="round" opacity=".6" pointer-events="none"')+L(...P(l.x0,l.z0),...a,HC.v,lw(3.6),'stroke-linecap="round"');
   if(R.length){const e=R.reduce((b,q)=>Math.hypot(q.q[0]-a[0],q.q[1]-a[1])>Math.hypot(b.q[0]-a[0],b.q[1]-a[1])?q:b),n=rowsH(hd,g).length-1;s+=L(...a,...e.q,'#e08a00',2.4,'stroke-dasharray="6 5"')+R.map(({k,q,p})=>{const on=MV&&MV.rk===k;return(p?L(...q,...p,'#e08a00',on?3.6:2,on?'':'stroke-dasharray="4 4" opacity=".8"'):'')+`<circle cx="${q[0]}" cy="${q[1]}" r="${on?15:12}" fill="${on?'#e08a00':'#fff'}" stroke="#e08a00" stroke-width="2.4"/>`+T(q[0],q[1],k===0||k===n?rowNm(g,k,n)[0]:k+1,`font-size="13" font-weight="700" fill="${on?'#fff':'#a86400'}"`)+hit('hrow|'+k,q[0]-19,q[1]-19,38,38)}).join('')}}}
@@ -2781,14 +2837,14 @@ function showLive(){const e=$('#live');if(!e)return;if(htool==='dbl'||!sk||sk.a|
   ('cs'.includes(l.t)?handDist(c.f,l,p,Math.hypot(B[0]-A[0],B[1]-A[1])>10&&B[1]<A[1]):'')+(len==null?'':`<text x="${Math.max(30,Math.min($('#paper').clientWidth-30,B[0]))}" y="${Math.max(20,B[1]-46)}" text-anchor="middle" font-size="20" font-weight="700" fill="#0b4f8a" stroke="#fff" stroke-width="5" paint-order="stroke">${m(len)}</text>`)}
 /* 빔클램프·지지대 끌어 옮기기. [data-m] 을 잡으면 도구보다 먼저. 끄는 동안은 값만 바꿔 그리고, 놓을 때 한 번에 저장(되돌리기 한 번) */
 {const box=$('#paper'),stop=e=>{e.preventDefault();e.stopImmediatePropagation()},show=()=>isHand()?drawHand():drawElev(tab);let end=0,fr=0;
- const part=()=>{const[t,i,f,k]=MV.g.split('|');if(t==='y'||t==='h')return{t,o:{}};if(t==='q'||t==='w')return{t,i:+i,k:f,o:(t==='q'?d.str:d.dbl)[i]};return isHand()?{t,i:+i,f:FACES[f],k:+k,o:d.hand.pg[FACES[f]][i]}:{t,i:+i,k:+f,o:(t==='c'?d.cl:d.outs)[i]}};
+ const part=()=>{const[t,i,f,k]=MV.g.split('|');if(t==='y'||t==='h'||t==='n')return{t,i:+i,o:{}};if(t==='q'||t==='w')return{t,i:+i,k:f,o:(t==='q'?d.str:d.dbl)[i]};return isHand()?{t,i:+i,f:FACES[f],k:+k,o:d.hand.pg[FACES[f]][i]}:{t,i:+i,k:+f,o:(t==='c'?d.cl:d.outs)[i]}};
  const at=e=>{const r=$('#paper svg').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
  // 잡은 것이 지금 놓인 화면 자리 (손가락과의 차이를 그대로 유지)
- const home=()=>{const{t,f,k,o}=part();if(t==='q'||t==='w'||t==='x'||t==='y'||t==='h')return MV.A;if(isHand()){const P=proj(f,HV[tab],pieces(f,o)[0].at).p;return t==='c'||k?P(o.x0,o.z0):P(o.x1,0)}
+ const home=()=>{const{t,f,k,o}=part();if(t==='q'||t==='w'||t==='x'||t==='y'||t==='h'||t==='n')return MV.A;if(isHand()){const P=proj(f,HV[tab],pieces(f,o)[0].at).p;return t==='c'||k?P(o.x0,o.z0):P(o.x1,0)}
   const{xs}=G,n=xs.length-1,mm=(q,w0)=>w0+(q-350)*G.k;if(t==='c')return[clIn(d,o).b<0&&o.off?(o.off<0?xs[0]-mm(-o.off,outPx(350,G.k)):xs[n]+mm(o.off,outPx(350,G.k))):clX(o),G.Y(o.y)];
   const x=xs[o.side==='R'?n:0];return k?[x,G.Y(o.y1)]:[x+(o.side==='R'?1:-1)*ow(o.w),G.base]};
  const ow=w=>{const b=OUTW[tab];return Math.max(26,Math.min(48,b*G.k))+(w-b)*G.k};
- const move=(x,y)=>{const{t,i,f,k,o}=part();if(t==='h'){const w=MV.g.split('|'),key=w[1]+'|'+w[2];if(!MV.hs){const a=hatSeen().filter(a=>a.key===key);MV.hs=hatSpots(key,+w[3]);MV.hc=mid4((a.find(e=>near(e.h,+w[3]))||a[0]).q)}MV.hq=hatNear(MV.hs,[MV.hc[0]+x-MV.A[0],MV.hc[1]+y-MV.A[1]]);return}if(t==='y'){MV.yh=hzTo(MV.g.slice(2),y-MV.A[1])??MV.yh;return}if(t==='q'){const q=strDrag(MV.v,i,k,MV.box,x-MV.A[0],y-MV.A[1]);if(q&&strFlip(d,o,MV.v)){MV.q=q;const w=flipQ(d,MV.v,q),X=cum(d.bay[o.v]);o.w=null;o.dl=w.x0-X[o.b];o.dr=w.x1-X[o.b2+1];o.y0=w.y0;o.y1=w.y1;o.live=1;return}if(q&&MV.v!==o.v){MV.q=q;const D=sum(d.bay[MV.v]),[a,b]=MV.v===LS?[D-q.x1,D-q.x0]:[q.x0,q.x1];o.el=a;o.er=b-D;o.y0=q.y0;o.y1=q.y1;o.live=1;return}if(q){MV.q=q;const X=cum(d.bay[o.v]);o.w=null;o.dl=q.x0-X[o.b];o.dr=q.x1-X[o.b2+1];o.y0=q.y0;o.y1=q.y1;o.live=1}return}if(t==='w'){const q=dblDrag(k,x-MV.A[0],y-MV.A[1]);if(q){MV.dq=q;MV.grp.forEach((g,n)=>Object.assign(d.dbl[g],q[n]))}return}const set=(v,keys)=>{for(const q of keys)delete o[q];Object.assign(o,v)};
+ const move=(x,y)=>{const{t,i,f,k,o}=part();if(t==='n'){const c=ladAt(d)[i];if(!c)return;if(!MV.sp)MV.sp=ladSpots(i);const X=ladPx(tab,c)+x-MV.A[0],w=p=>Math.abs(ladPx(tab,p)-X)+(p.w+(tab===F?Math.abs(p.y-c.y):Math.abs(p.x-c.x)))*.08;MV.lp=MV.sp.reduce((a,p)=>!a||w(p)<w(a)?p:a,null);return}if(t==='h'){const w=MV.g.split('|'),key=w[1]+'|'+w[2];if(!MV.hs){const a=hatSeen().filter(a=>a.key===key);MV.hs=hatSpots(key,+w[3]);MV.hc=mid4((a.find(e=>near(e.h,+w[3]))||a[0]).q)}MV.hq=hatNear(MV.hs,[MV.hc[0]+x-MV.A[0],MV.hc[1]+y-MV.A[1]]);return}if(t==='y'){MV.yh=hzTo(MV.g.slice(2),y-MV.A[1])??MV.yh;return}if(t==='q'){const q=strDrag(MV.v,i,k,MV.box,x-MV.A[0],y-MV.A[1]);if(q&&strFlip(d,o,MV.v)){MV.q=q;const w=flipQ(d,MV.v,q),X=cum(d.bay[o.v]);o.w=null;o.dl=w.x0-X[o.b];o.dr=w.x1-X[o.b2+1];o.y0=w.y0;o.y1=w.y1;o.live=1;return}if(q&&MV.v!==o.v){MV.q=q;const D=sum(d.bay[MV.v]),[a,b]=MV.v===LS?[D-q.x1,D-q.x0]:[q.x0,q.x1];o.el=a;o.er=b-D;o.y0=q.y0;o.y1=q.y1;o.live=1;return}if(q){MV.q=q;const X=cum(d.bay[o.v]);o.w=null;o.dl=q.x0-X[o.b];o.dr=q.x1-X[o.b2+1];o.y0=q.y0;o.y1=q.y1;o.live=1}return}if(t==='w'){const q=dblDrag(k,x-MV.A[0],y-MV.A[1]);if(q){MV.dq=q;MV.grp.forEach((g,n)=>Object.assign(d.dbl[g],q[n]))}return}const set=(v,keys)=>{for(const q of keys)delete o[q];Object.assign(o,v)};
   if(isHand()){const hd=d.hand,at=pieces(f,JSON.parse(MV.was))[0].at,[u,z]=proj(f,HV[tab],at).q(x,y);
    if(t==='x'){const w=JSON.parse(MV.was),[a,b]=proj(f,HV[tab],at).q(...MV.A),v=brMove(f,w,k,u-a,z-b);if(v){set(v,['e']);if(MV.tw===undefined){const w=JSON.parse(MV.was),g=OPP[f];MV.tw=d.hand.link[AX[f]]&&d.hand.pg[g].find(l=>isD(l)&&pairH(d.hand,g,l)&&['x0','x1','z0','z1'].every(q=>Math.abs(l[q]-w[q])<.02))||null;MV.tw0=MV.tw&&{...MV.tw}}if(MV.tw){delete MV.tw.e;Object.assign(MV.tw,v)}}return}
    if(t==='c'){const old=JSON.parse(MV.was);
@@ -2808,9 +2864,10 @@ function showLive(){const e=$('#live');if(!e)return;if(htool==='dbl'||!sk||sk.a|
   // 다시 그리면 잡은 자리가 화면에서 빠져 터치가 끊기므로, 스크롤 막기는 그 자리에 직접 걸고 첫 그림은 한 박자 뒤에
   t.addEventListener('touchmove',e=>e.cancelable&&e.preventDefault(),{passive:false});if(!fr)fr=requestAnimationFrame(()=>{fr=0;if(MV)show()})},true);
  box.addEventListener('pointermove',e=>{if(!MV)return;stop(e);if(e.pointerId!==MV.id)return;const q=at(e);if(!MV.mv&&Math.hypot(q[0]-MV.A[0],q[1]-MV.A[1])<7)return;MV.mv=1;move(q[0]+MV.D[0],q[1]+MV.D[1]);if(!fr)fr=requestAnimationFrame(()=>{fr=0;if(MV)show()})},true);
- const up=e=>{if(!MV)return;stop(e);if(e.pointerId!==MV.id)return;end=Date.now();const{t,i,f,k,o}=part(),now=JSON.parse(JSON.stringify(o)),h=isHand(),same=JSON.stringify(o)===MV.was,mv=MV.mv,q=at(e);const yk=MV.g.slice(2),yh=MV.yh,hq=MV.hq,sq=MV.q,sv=MV.v,dq=MV.dq,gr=MV.grp,gw=MV.gw,rk=MV.rk,hc0=MV.hc;back();if(t==='w')gr.forEach((g,n)=>Object.assign(d.dbl[g],gw[n]));delete now.px;MV=null;
+ const up=e=>{if(!MV)return;stop(e);if(e.pointerId!==MV.id)return;end=Date.now();const{t,i,f,k,o}=part(),now=JSON.parse(JSON.stringify(o)),h=isHand(),same=JSON.stringify(o)===MV.was,mv=MV.mv,q=at(e);const yk=MV.g.slice(2),yh=MV.yh,hq=MV.hq,sq=MV.q,sv=MV.v,dq=MV.dq,gr=MV.grp,gw=MV.gw,rk=MV.rk,hc0=MV.hc,lp=MV.lp;back();if(t==='w')gr.forEach((g,n)=>Object.assign(d.dbl[g],gw[n]));delete now.px;MV=null;
   if(e.type!=='pointerup')return show();
   if(t==='c'&&h&&mv&&rk!=null)return rowPut(f,i,rk);
+  if(t==='n'){const c=ladAt(d)[i];if(mv&&!lp)toast('옮길 자리가 없어요.');return mv&&lp&&c&&!ladSame(lp,c)?ladPut(i,lp):pick('lad',i)}
   // 안 움직였으면 여느 때처럼 고르기
   if(t==='h'){const w=yk.split('|').slice(0,2).join('|');if(!mv)return pickHat(w);if(!hq){toast(HATN);return show()}const o=w[0]==='a'&&d.hat[+w.slice(2)],H=o&&hatPlace(d,o);if(!o){const q0=(HL||[]).find(q=>q.l===d.lads[+w.slice(2)]);if(q0&&q0.dir===hq.n.dir&&Math.hypot(hq.c[0]-hc0[0],hq.c[1]-hc0[1])<3)return pickHat(w)}if(H&&hatPlace({...d,hat:[hq.n]},hq.n).rect.every((v,i)=>Math.abs(v-H.rect[i])<30)&&H.dir===hq.n.dir)return pickHat(w);return hatPut(w,hq.n)}
   if(t==='y'){if(yh!=null)return hzPut(yk,yh);if(yk.startsWith('dk|'))return show();const H=hzHang(yk);if(H&&!H.hs.length)toast(NOHANG);return show()}
@@ -2877,6 +2934,8 @@ function finish(k){const A=k.pts[0],B=k.pts[k.pts.length-1],ps=sel;sel=null;
   const kl=kz.filter(z=>!kp.includes(z));if(JSON.stringify(d.hand)===snap&&!kl.length)n=0;if(!n){showLive();inspect();return}
   const after=d.hand;d.hand=JSON.parse(snap);killZ=kl;hc(()=>{d.hand=after;healCorner(after,k.f)},0,k.f);return}
  if(htool==='pen'&&k.pts.every(q=>Math.hypot(q[0]-A[0],q[1]-A[1])<=10)){const c=clAtPx(k.f,A,16);if(c){showLive();return pick('hc',c.i,c.f)}const v=vpAtPx(k.f,A);if(v){showLive();return pick('hv',v.i,v.f)}const q=brAtPx(k.f,A)||propTake(k.f,A);if(q){showLive();return pick('hx',q.i,q.f)}const z=isoPick(A);if(z){showLive();return z.go()}}
+ // 사다리 도구로 옆모습을 콕 누르면 고르기
+ if(htool==='l'&&isE(tab)&&k.pts.every(q=>Math.hypot(q[0]-A[0],q[1]-A[1])<=10)){const z=elPick(A,10);if(z&&(d.lads[+z.g.slice(2)].v===F)!==(tab===F)){showLive();return z.go()}}
  // 이미 있는 빔클램프·지지대를 콕 누르면 고르기
  const g=()=>d.hand.pg[k.f],KD={c:'hc',s:'hs',k:'hk'},kd=KD[htool];
  // 기둥도메: 있는 빔클램프를 누르면 글자를 붙이고, 있는 기둥 자리면 그 기둥을 고름
@@ -3720,7 +3779,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')){const w=na
  w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{})}
 store.set('ok',1);loadBK();go('목록');
 /* 시험용 */
-window.__bigye={ladBars,get PLV(){return PLV},setSel:pick,plBox,plPut,hzCopy,hzGet,makePdf,usePeriod,setW,hatSeen,hatSpots,dkHit,dkPut,hatPut,deckPoly,propLns,pairH,airP,hangAt,hzHang,hzTo,rowPut,rowSpots,midOld,clampC,strFoot,dblV,dbls,glMap,inner,get tool(){return tool},get via(){return via},strBox,strLegs,strPut,hzAt,hzGet,floatP,fpGet,strBox3,strBoxV,strIn,strLink,clPipe,clIn,get sel(){return sel},get GEO(){return GEO},cutEnds,addLine,hc,autoHat,hatLads,hatPlace,oddLads,ladTop,get HL(){return HL},inner,withIso,setTwo,edges,isoCtx,isoSegs,isoErase,isoAdd,lineP,decksOf,railsOf,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get gone(){return gone},get ids(){return ids},get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladEnd,handDecks,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
+window.__bigye={ladBars,ladAt,ladSpots,ladPut,ladStep,ladPx,get PLV(){return PLV},setSel:pick,plBox,plPut,hzCopy,hzGet,makePdf,usePeriod,setW,hatSeen,hatSpots,dkHit,dkPut,hatPut,deckPoly,propLns,pairH,airP,hangAt,hzHang,hzTo,rowPut,rowSpots,midOld,clampC,strFoot,dblV,dbls,glMap,inner,get tool(){return tool},get via(){return via},strBox,strLegs,strPut,hzAt,hzGet,floatP,fpGet,strBox3,strBoxV,strIn,strLink,clPipe,clIn,get sel(){return sel},get GEO(){return GEO},cutEnds,addLine,hc,autoHat,hatLads,hatPlace,oddLads,ladTop,get HL(){return HL},inner,withIso,setTwo,edges,isoCtx,isoSegs,isoErase,isoAdd,lineP,decksOf,railsOf,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get gone(){return gone},get ids(){return ids},get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladEnd,handDecks,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
 }
 </script>
 </body>
