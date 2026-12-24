@@ -798,26 +798,33 @@ function label(a,x,y,w,hh,t,on){return`<rect x="${x+3}" y="${y+5}" width="${w-6}
 /* 기둥도메·빔클램프 글자와 지시선 */
 const tagW=t=>[...t].reduce((a,q)=>a+(q>'\u00ff'?14:8),0),rectP=(a,b,c,e)=>[[a,b],[c,b],[c,e],[a,e]];
 /* O = 도면이 차지한 자리(볼록한 다각형들), B = 이미 놓은 글자들, bd = 화면 안. 겹치지 않는 자리 가운데 가장 가까운 곳 */
-function tagSpot(q,w,O,B,bd){const sd=(p,q,o)=>(q[0]-p[0])*(o[1]-p[1])-(q[1]-p[1])*(o[0]-p[0]),cross=(a,b,e,f)=>sd(a,b,e)*sd(a,b,f)<0&&sd(e,f,a)*sd(e,f,b)<0;
+function tagSpot(Q,w,O,B,bd){const sd=(p,q,o)=>(q[0]-p[0])*(o[1]-p[1])-(q[1]-p[1])*(o[0]-p[0]),cross=(a,b,e,f)=>sd(a,b,e)*sd(a,b,f)<0&&sd(e,f,a)*sd(e,f,b)<0;
  const P=O.map(o=>({o,x0:Math.min(...o.map(a=>a[0])),x1:Math.max(...o.map(a=>a[0])),y0:Math.min(...o.map(a=>a[1])),y1:Math.max(...o.map(a=>a[1]))})),inP=(k,x,y)=>{if(x<k.x0||x>k.x1||y<k.y0||y>k.y1)return false;let g=0;return k.o.every((a,i)=>{const v=sd(a,k.o[(i+1)%k.o.length],[x,y]);if(!v)return true;if(!g)g=v;return v*g>0})};
- let b=null,bc=1/0;for(let y=bd[1]+11;y<=bd[3]-11;y+=5)for(let x=bd[0]+w/2+2;x<=bd[2]-w/2-2;x+=6){const e=tagEnd(q,x,y,w);let c=Math.hypot(e[0]-q[0],e[1]-q[1]);if(c<30)continue;if(e[0]===x&&Math.abs(e[1]-q[1])<Math.abs(e[0]-q[0])*.7)c+=60;if(c>=bc)continue;   // 글자 밑을 스치듯 누운 지시선은 피함
-  for(const o of B){if(Math.abs(x-o.x)<(w+o.w)/2+6&&Math.abs(y-o.y)<22)c+=1500;if(cross(q,e,o.q,o.e))c+=120;for(let t=.1;t<1.01;t+=.1)if(Math.abs(q[0]+(e[0]-q[0])*t-o.x)<o.w/2+3&&Math.abs(q[1]+(e[1]-q[1])*t-o.y)<12||Math.abs(o.q[0]+(o.e[0]-o.q[0])*t-x)<w/2+3&&Math.abs(o.q[1]+(o.e[1]-o.q[1])*t-y)<12){c+=400;break}}
-  if(c>=bc)continue;for(const k of P){if(k.o.dim)for(let t=.1;t<1;t+=.1)if(inP(k,q[0]+(e[0]-q[0])*t,q[1]+(e[1]-q[1])*t))c+=40;if(x+w/2+3<k.x0||x-w/2-3>k.x1||y+11<k.y0||y-11>k.y1)continue;for(let i=0;i<=6;i++)for(const v of[-11,0,11])if(inP(k,x-w/2-3+(w+6)*i/6,y+v))c+=60}
+ let b=null,bc=1/0;for(let y=bd[1]+11;y<=bd[3]-11;y+=5)for(let x=bd[0]+w/2+2;x<=bd[2]-w/2-2;x+=6){const e=tagEnd(Q,x,y,w);let c=0,s=0;for(const q of Q){const l=Math.hypot(e[0]-q[0],e[1]-q[1]);if(l<30)s=1;c+=l;if(e[0]===x&&Math.abs(e[1]-q[1])<Math.abs(e[0]-q[0])*(Q.length>1?.35:.7))c+=60}if(s||c>=bc)continue;   // 글자 밑을 스치듯 누운 지시선은 피함
+  for(const o of B){if(Math.abs(x-o.x)<(w+o.w)/2+6&&Math.abs(y-o.y)<22)c+=1500;for(const q of Q){if(cross(q,e,o.q,o.e))c+=120;for(let t=.1;t<1.01;t+=.1)if(Math.abs(q[0]+(e[0]-q[0])*t-o.x)<o.w/2+3&&Math.abs(q[1]+(e[1]-q[1])*t-o.y)<12||Math.abs(o.q[0]+(o.e[0]-o.q[0])*t-x)<w/2+3&&Math.abs(o.q[1]+(o.e[1]-o.q[1])*t-y)<12){c+=400;break}}}
+  if(c>=bc)continue;for(const k of P){if(k.o.dim)for(const q of Q)for(let t=.1;t<1;t+=.1)if(inP(k,q[0]+(e[0]-q[0])*t,q[1]+(e[1]-q[1])*t))c+=40;if(x+w/2+3<k.x0||x-w/2-3>k.x1||y+11<k.y0||y-11>k.y1)continue;for(let i=0;i<=6;i++)for(const v of[-11,0,11])if(inP(k,x-w/2-3+(w+6)*i/6,y+v))c+=60*Q.length**2}
   if(c<bc){bc=c;b=[x,y]}}
- return b||[q[0],q[1]-32]}
+ return b||[Q[0][0],Q[0][1]-32]}
 /* 지시선이 글자에 닿는 자리: 글자 네 변의 가운데 중 가까운 곳 */
-const tagEnd=(q,x,y,w)=>{const D=(b,i)=>Math.hypot(b[0]-q[0],b[1]-q[1])+(i>1&&Math.abs(b[1]-q[1])>Math.abs(b[0]-q[0])?500:0),P=[[x,y+10],[x,y-10],[x-w/2-3,y],[x+w/2+3,y]];return P[P.map(D).reduce((a,v,i,L)=>v<L[a]?i:a,0)]};   // 가파르게 올라가는 지시선은 글자 옆이 아니라 아래·위에
+const tagEnd=(Q,x,y,w)=>{const P=[[x,y+10],[x,y-10],[x-w/2-3,y],[x+w/2+3,y]],D=(b,i)=>sum(Q.map(q=>Math.hypot(b[0]-q[0],b[1]-q[1])+(i>1&&Math.abs(b[1]-q[1])>Math.abs(b[0]-q[0])?500:0)));return P[P.map(D).reduce((a,v,i,L)=>v<L[a]?i:a,0)]};   // 가파르게 올라가는 지시선은 글자 옆이 아니라 아래·위에
+/* 가까이(4m 안) 있는 같은 글은 하나만 쓰고 지시선을 모음 (사용자 2026-12-24). 끌어서 옮긴 글자가 있으면 그 글자로 모으고, 옮긴 것이 여럿이면 따로 */
+function tagJoin(L){const k=lbK(),p=a=>a.R?[(a.R[0][0]+a.R[1][0])/2,(a.R[0][1]+a.R[1][1])/2]:a.q,D=(a,b)=>{const[x,y]=p(a),[u,v]=p(b);return Math.hypot(x-u,y-v)},left=new Set(L),out=[];
+ while(left.size){const g=[left.values().next().value];left.delete(g[0]);for(const a of g)for(const b of left)if(a.t===b.t&&a.c===b.c&&D(a,b)<=4000/CELL*a.u){g.push(b);left.delete(b)}
+  const h=g.filter(a=>a.o[k]),H=h.length?h:[g[0]];H.forEach(a=>a.m=[a]);for(const a of g)if(!H.includes(a))H.reduce((x,y)=>D(y,a)<D(x,a)?y:x).m.push(a);out.push(...H)}
+ return out}
 /* 글자 하나. a = {o: 자료(lb 정면·측면, li 등각의 글자 자리: 기둥 꼭대기 가운데에서 모눈 칸 수, tp 지시선이 시작하는 자리 0~1), t, c, u: 모눈 한 칸의 px, id, R: 기둥 네모 [왼위, 오른위, 왼아래], q: 빔클램프 자리}
    끌어서 옮긴 것은 그 자리에, 아니면 도면과 안 겹치게 (사용자 2026-12-24). 돌려주는 값 [그림, 끄는 자리] */
 let GEO={},GR=null;const lbK=()=>tab==='등각'?'li':'lb';
-function tag(a,O,B,bd){const w=tagW(a.t),R=a.R,mix=(i,j)=>[0,1].map(k=>R[0][k]+(R[1][k]-R[0][k])*i+(R[2][k]-R[0][k])*j),t0=R?mix(.5,0):a.q,q=R&&a.o.tp?mix(...a.o.tp):t0,lb=a.o[lbK()],bx=t0[0]<bd[0]||t0[0]>bd[2]?[Math.min(bd[0],t0[0]-90),bd[1],Math.max(bd[2],t0[0]+90),bd[3]]:bd;
- let[x,y]=lb?[t0[0]+lb[0]*a.u,t0[1]-lb[1]*a.u]:tagSpot(q,w,O,B,PIC?bd:bx);if(lb&&(PIC||!GR)){x=Math.max(bd[0]+w/2+2,Math.min(bd[2]-w/2-2,x));y=Math.max(bd[1]+11,Math.min(bd[3]-11,y))}
- const e=tagEnd(q,x,y,w),n=Math.hypot(e[0]-q[0],e[1]-q[1])||1,u=(e[0]-q[0])/n,v=(e[1]-q[1])/n,k=R?0:Math.min(8,n),A=[q[0]+u*k,q[1]+v*k],E=R?[e[0]-9*u,e[1]-9*v]:e;B.push({x,y,w,q,e});
- const s=(a.on?`<rect x="${x-w/2-6}" y="${y-14}" width="${w+12}" height="28" rx="7" fill="#fff3c4" stroke="#e08a00" stroke-width="1.2" stroke-dasharray="4 3"/>`:'')+L(...A,...E,'#fff',4.5)+L(...A,...E,a.c,1.8)+(R?`<polygon points="${[e,[E[0]-4.5*v,E[1]+4.5*u],[E[0]+4.5*v,E[1]-4.5*u]].map(a=>a.map(n=>n.toFixed(1)).join()).join(' ')}" fill="${a.c}"/>`:'')
-  +T(x,y,a.t,`font-size="14" font-weight="700" fill="${a.c}" stroke="#fff" stroke-width="4" paint-order="stroke"`);
- if(PIC)return[s,''];GEO[a.id]={...a,t0,q,c:[x,y]};const na='style="touch-action:none;cursor:move" fill="transparent"';let g=`<rect data-g="L|${a.id}" x="${x-w/2-10}" y="${y-20}" width="${w+20}" height="40" ${na}/>`;
+function tag(a,O,B,bd){const w=tagW(a.t),M=(a.m||[a]).map(a=>{const R=a.R,mix=(i,j)=>[0,1].map(k=>R[0][k]+(R[1][k]-R[0][k])*i+(R[2][k]-R[0][k])*j),t0=R?mix(.5,0):a.q;return{...a,t0,q:R&&a.o.tp?mix(...a.o.tp):t0}}),Q=M.map(a=>a.q),on=M.some(a=>a.on),t0=M[0].t0,lb=a.o[lbK()],
+  X0=Math.min(...M.map(a=>a.t0[0])),X1=Math.max(...M.map(a=>a.t0[0])),bx=X0<bd[0]||X1>bd[2]?[Math.min(bd[0],X0-90),bd[1],Math.max(bd[2],X1+90),bd[3]]:bd;
+ let[x,y]=lb?[t0[0]+lb[0]*a.u,t0[1]-lb[1]*a.u]:tagSpot(Q,w,O,B,PIC?bd:bx);if(lb&&(PIC||!GR)){x=Math.max(bd[0]+w/2+2,Math.min(bd[2]-w/2-2,x));y=Math.max(bd[1]+11,Math.min(bd[3]-11,y))}
+ const e=tagEnd(Q,x,y,w);let s=on?`<rect x="${x-w/2-6}" y="${y-14}" width="${w+12}" height="28" rx="7" fill="#fff3c4" stroke="#e08a00" stroke-width="1.2" stroke-dasharray="4 3"/>`:'',ln='';
+ for(const{q,R}of M){const n=Math.hypot(e[0]-q[0],e[1]-q[1])||1,u=(e[0]-q[0])/n,v=(e[1]-q[1])/n,k=R?0:Math.min(8,n),A=[q[0]+u*k,q[1]+v*k],E=R?[e[0]-9*u,e[1]-9*v]:e;B.push({x,y,w,q,e});
+  s+=L(...A,...E,'#fff',4.5);ln+=L(...A,...E,a.c,1.8)+(R?`<polygon points="${[e,[E[0]-4.5*v,E[1]+4.5*u],[E[0]+4.5*v,E[1]-4.5*u]].map(a=>a.map(n=>n.toFixed(1)).join()).join(' ')}" fill="${a.c}"/>`:'')}
+ s+=ln+T(x,y,a.t,`font-size="14" font-weight="700" fill="${a.c}" stroke="#fff" stroke-width="4" paint-order="stroke"`);
+ if(PIC)return[s,''];const na='style="touch-action:none;cursor:move" fill="transparent"';let g=`<rect data-g="L|${a.id}" x="${x-w/2-10}" y="${y-20}" width="${w+20}" height="40" ${na}/>`;
  // 고른 기둥: ↕ 를 끌면 높이, 작은 동그라미를 끌면 지시선이 시작하는 자리
- if(a.on&&R){const h=R[2][1]-R[0][1],j=[t0[0],t0[1]+Math.min(46,Math.max(h*.5,24))];
+ for(const a of M){const{R,q,t0}=a;GEO[a.id]={...a,c:[x,y]};if(!a.on||!R)continue;const h=R[2][1]-R[0][1],j=[t0[0],t0[1]+Math.min(46,Math.max(h*.5,24))];
   g+=`<circle cx="${q[0]}" cy="${q[1]}" r="6" fill="#fff" stroke="${a.c}" stroke-width="2.4"/><circle data-g="A|${a.id}" cx="${q[0]}" cy="${q[1]}" r="19" ${na}/><g data-g="H|${a.id}" style="touch-action:none;cursor:ns-resize"><circle cx="${j[0]}" cy="${j[1]}" r="22" fill="transparent"/><circle cx="${j[0]}" cy="${j[1]}" r="14" fill="#e08a00" stroke="#fff" stroke-width="2"/><path d="M${j[0]} ${j[1]-8}v16m-4-12l4-4 4 4m-8 8l4 4 4-4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
   if(GR&&GR.k==='H'&&GR.mv)g+=T(j[0]-52,Math.max(16,j[1]),m(GR.y)+' m','font-size="20" font-weight="700" fill="#0b4f8a" stroke="#fff" stroke-width="5" paint-order="stroke"')}
  return[s,g]}
@@ -878,7 +885,7 @@ function drawElev(v){
   s+=`<circle cx="${x}" cy="${y}" r="${isSel('cl',i)?11:8}" fill="${HC.c}" ${isSel('cl',i)?'stroke="#ffe08a" stroke-width="4"':''}/>`;
   if(o.txt)tx.push({o,t:o.txt,c:HC.c,u:k*CELL,id:'c|'+i,on:isSel('cl',i),q:[x,y]})});
  {const at=a=>a.R?(a.R[0][0]+a.R[1][0])/2:a.q[0],O=[...go.map(b=>rectP(xs[b],Y(topOf(d,v,b)),xs[b+1],base)),...tx.filter(a=>a.R).map(a=>rectP(a.R[0][0],a.R[0][1],a.R[1][0],a.R[2][1])),...lv.map(y=>rectP(x0-exL-46,Y(y)-9,x0-exL-6,Y(y)+9)),rectP(x9+exR-4,Y(H)-(PIC?6:14),w,base)];d.outs.forEach(o=>{if(o.v===v){const R=o.side==='R',x=R?x9:x0;O.push([[x,Y(o.y1)],[x,base],[x+(R?48:-48),base]])}});
-  tx.sort((a,b)=>!!b.o.lb-!!a.o.lb||at(b)-at(a)).forEach(a=>{const[p,q]=tag(a,O,LB,[2,2,PIC?w-4:x9+exR+8,base]);lb+=p;gh+=q})}s+=lb;
+  tagJoin(tx).sort((a,b)=>!!b.o.lb-!!a.o.lb||at(b)-at(a)).forEach(a=>{const[p,q]=tag(a,O,LB,[2,2,PIC?w-4:x9+exR+8,base]);lb+=p;gh+=q})}s+=lb;
  // 바닥에서 잰 높이
  lv.forEach((y,i)=>{if(i&&!(PIC&&lv.slice(i+1).some(z=>Y(y)-Y(z)<17&&z===lv[lv.length-1]||z===lv[i+1]&&Y(y)-Y(z)<17)))s+=T(x0-exL-26,Y(y),m(y),PIC?'font-size="17" font-weight="700" fill="#33454f"':'font-size="13" fill="#4d606d"')});
  // 누르는 자리
@@ -1680,7 +1687,7 @@ function drawHand(){
  else{if(iso)s+=deckFill(hd)+dim(innerDraw(hd),.38)+dim(inEdge(),.7)+FACES.filter(g=>g!==f).map(g=>dim(other(g,.8,l=>l.t!=='l'),.38)+dim(ladsOf(g),.85)).join('');s+=mine()}
  // 빔클램프 글·기둥도메의 지시선과 글자는 모든 선 위에
  const LB=[],DB=[],lab2=(g,O,bd)=>{const t=[],D=handDecks(hd,g);hd.pg[g].forEach((l,i)=>{if((l.t!=='k'||!iso&&g!==f)&&!(l.t==='c'&&l.txt))return;const o=pieces(g,l,vis(hd,g,D,l))[0];if(o.no)return;t.push({o:l,t:l.t==='k'?DOME:l.txt,c:HC[l.t],u:V.s,id:`${l.t}|${i}|${FACES.indexOf(g)}`,on:l.t==='c'?isSel('hc',i)&&(sel.k[1]||f)===g:g===f&&isSel('hk',i),...(l.t==='k'?{R:domeR(g,o)}:{q:proj(g,V,o.at).p(l.x0,l.z1)})})});
-  const X=a=>a.R?a.R[0][0]:a.q[0];return t.sort((a,b)=>!!b.o[lbK()]-!!a.o[lbK()]||X(b)-X(a)).map(a=>tag(a,O,LB,bd))};
+  const X=a=>a.R?a.R[0][0]:a.q[0];return tagJoin(t).sort((a,b)=>!!b.o[lbK()]-!!a.o[lbK()]||X(b)-X(a)).map(a=>tag(a,O,LB,bd))};
  if(!PIC)GEO={};
  if(iso)s+=`<text x="${PIC?6:12}" y="${PIC?16:24}" font-size="${PIC?16:14}" font-weight="700" fill="#0b4f8a" stroke="#fff" stroke-width="4" paint-order="stroke">${nearF()}·${nearS()}에서 본 모습</text>`;
  // 치수: 눌러서 적기. 점선 = 모눈으로 짐작한 값
