@@ -1088,8 +1088,10 @@ const railY=(d,v,c,b)=>srt(decksOf(d,v).filter(k=>b!=null?k.b===b:k.b===c-1||k.b
 /* 높이 단추에 함께 낼 난간대: 지금 높이 y 의 바로 위아래 단까지만 */
 const railBy=(lv,rs,y)=>{const a=Math.max(...lv.filter(q=>q<y-1),0),b=Math.min(...lv.filter(q=>q>y+1),1e9);return rs.filter(q=>q>a+1&&q<b-1)};
 const nearY=(ys,py,r)=>ys.reduce((a,y)=>{const e=Math.abs(G.Y(y)-py);return e<r&&(a==null||e<Math.abs(G.Y(a)-py))?y:a},null);
+/* 끌 때: 단은 8px, 난간대는 20cm 안쪽(많아야 8px)일 때만 걸림. 작게 보일 때도 그 사이에 놓을 수 있게 */
+const snapY=(lv,rs,py)=>nearY([nearY(lv.filter(y=>y>0),py,8),nearY(rs,py,Math.min(8,200*G.k))].filter(y=>y!=null),py,9);
 /* 끌어 옮길 때: 화면 어디든 → 빔클램프 값 */
-function clAny(v,px,py){const{xs}=G,n=xs.length-1,r=Math.min(12,...xs.slice(1).map((x,i)=>(x-xs[i])/4)),c=xs.reduce((a,x,i)=>Math.abs(x-px)<Math.abs(xs[a]-px)?i:a,0),y0=Math.max(50,Math.round(G.iY(py)/50)*50),y=nearY([...G.lv.filter(y=>y),...railY(d,v,px>xs[n]?n:px<xs[0]?0:c)],py,8)??y0;
+function clAny(v,px,py){const{xs}=G,n=xs.length-1,r=Math.min(12,...xs.slice(1).map((x,i)=>(x-xs[i])/4)),c=xs.reduce((a,x,i)=>Math.abs(x-px)<Math.abs(xs[a]-px)?i:a,0),y0=Math.max(50,Math.round(G.iY(py)/50)*50),y=snapY(G.lv,railY(d,v,px>xs[n]?n:px<xs[0]?0:c),py)??y0;
  if(Math.abs(xs[c]-px)<=r)return{c,off:0,y};if(px>xs[0]&&px<xs[n])return clBay(v,xs.findIndex((x,i)=>px<xs[i+1]),px,py);
  const R=px>xs[n];if(y>topOf(d,v,R?n-1:0)+14/G.k)return{c:R?n:0,off:0,y};return{c:R?n:0,off:(R?1:-1)*outMm(R?px-xs[n]:xs[0]-px),y}}
 function flip(k,i,j){commit(()=>{d[k]=has(d[k],i,j)?d[k].filter(p=>p[0]!==i||p[1]!==j):[...d[k],[i,j]];
@@ -2006,10 +2008,11 @@ function showLive(){const e=$('#live');if(!e)return;if(!sk||sk.a||sk.pts.length<
  const move=(x,y)=>{const{t,f,k,o}=part(),set=(v,keys)=>{for(const q of keys)delete o[q];Object.assign(o,v)};
   if(isHand()){const hd=d.hand,at=pieces(f,JSON.parse(MV.was))[0].at,[u,z]=proj(f,HV[tab],at).q(x,y);
    if(t==='c'){const l=clPut(f,u,z,snaps(f));if(!l)return;const old=JSON.parse(MV.was),s=clHand(hd,f,l);if(old.to!=null&&s.b>=0&&!s.up&&s.o.some(q=>q.to===old.to))l.to=old.to;set({x0:l.x0,x1:l.x1,z0:l.z0,z1:l.z1,...(l.e?{e:l.e}:{}),...(l.to?{to:l.to}:{})},['e','to']);return}
-   if(k){const lf=o.x1<o.x0,L=[...endLv(hd,f,lf?'L':'R'),...handDecks(hd,f).filter(D=>lf?D.x0===o.x0:D.x1===o.x0).flatMap(D=>D.rails)].filter(q=>q>0);if(!L.length)return;o.z0=L.reduce((a,q)=>Math.abs(q-z)<Math.abs(a-z)?q:a);if(o.e){o.e={...o.e};delete o.e.y0}if(o.st)o.st=o.st.filter(q=>q<o.z0-.1);return}
-   const w=Math.max(100,Math.round((o.x1<o.x0?o.x0-u:u-o.x0)*CELL/50)*50);o.x1=o.x0+(o.x1<o.x0?-1:1)*Math.max(1,Math.round(w/30)/10);o.e={...o.e,w};return}
+   // 지지대: 위 끝은 단·발판·난간대가 가까우면 거기, 아니면 눈금. 발은 눈금 (사용자 2026-12-24)
+   if(k){const T=Math.max(0,...endLv(hd,f,o.x1<o.x0?'L':'R')),st=JSON.parse(MV.was).st;if(!T)return;o.z0=Math.min(T,Math.max(1,snaps(f).R(o.x0,z)));if(o.e){o.e={...o.e};delete o.e.y0}if(st)o.st=st.filter(q=>q<o.z0-.1);return}
+   const sg=o.x1<o.x0?-1:1,c=Math.max(1,Math.round((Math.round(u)-o.x0)*sg*10)/10);o.x1=o.x0+sg*c;o.e={...o.e,w:Math.round(c*CELL)};return}
   if(t==='c'){const v=clAny(o.v,x,y),old=JSON.parse(MV.was),s=clIn(d,{...v,v:o.v});if(old.to!=null&&s.b>=0&&!s.up&&s.o.some(q=>q.to===old.to))v.to=old.to;return set(v,['to'])}
-  if(k){const eb=endBay(d,o.v,o.side),L=[...bayLv(d,o.v,eb),...railY(d,o.v,0,eb)].filter(q=>q>0);o.y1=L.reduce((a,q)=>Math.abs(G.Y(q)-y)<Math.abs(G.Y(a)-y)?q:a);o.st=o.st.filter(q=>q<o.y1-1);return}
+  if(k){const eb=endBay(d,o.v,o.side);o.y1=nearY([...bayLv(d,o.v,eb),...railY(d,o.v,0,eb)].filter(q=>q>0),y,Math.min(8,200*G.k))??Math.max(100,Math.min(topOf(d,o.v,eb),Math.round(G.iY(y)/50)*50));o.st=JSON.parse(MV.was).st.filter(q=>q<o.y1-1);return}
   const n=G.xs.length-1,dx=o.side==='R'?x-G.xs[n]:G.xs[0]-x,b=OUTW[tab];o.w=Math.max(100,Math.round((b+(dx-ow(b))/G.k)/50)*50);o.px=Math.max(14,Math.min(G.ex[o.side==='R'?1:0]-6,dx))};
  const back=()=>{const{o}=part(),w=JSON.parse(MV.was);for(const k in o)delete o[k];Object.assign(o,w)};
  box.addEventListener('pointerdown',e=>{if(MV)return stop(e);if(!d||GR||PT.size||e.button>0||!(isHand()||isE(tab))||isHand()&&htool==='del')return;const t=document.elementFromPoint(e.clientX,e.clientY),a=t&&t.closest('[data-m]');if(!a)return;stop(e);
