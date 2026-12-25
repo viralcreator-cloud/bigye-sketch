@@ -82,7 +82,6 @@ nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-w
 .page>input,.page>textarea{display:block}.page label{display:block;margin:14px auto 5px;font-weight:600;font-size:15px}
 .page .gub{display:flex;gap:8px;align-items:center;margin:14px auto}.page .gub .ck{flex:1;margin:0}.page .ck{display:flex;gap:12px;align-items:center;min-height:48px;margin:14px auto;padding:10px 12px;border:1px solid #b9c4cc;border-radius:12px;background:#fff}.ck input{appearance:none;-webkit-appearance:none;width:26px;height:26px;min-height:0;flex:none;margin:0;padding:0;border:2px solid #7d8b96;border-radius:7px;background:#fff}
 .ck input:checked{border-color:var(--blue);background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/20px no-repeat}
-.plog{margin:8px 0 18px}.plog:empty{display:none}.plog>p{margin:8px 0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}.plog .ask{padding:10px 14px;border-radius:12px;background:#fff1cf}.plog .row{margin:8px 0 0}
 .page small,.hint{color:var(--sub);font-size:14px}
 .big{display:block;width:100%;min-height:54px;margin:10px auto;font-size:17px;font-weight:600}
 .big.main{box-shadow:0 8px 20px #0b4f8a38}
@@ -216,7 +215,7 @@ function toMM(t){const n=parseFloat(String(t).replace(',','.'));if(!isFinite(n)|
 function blank(o){
  const lift=[...Array(o.nl).fill(o.hl),o.rail],f=Array(o.nf).fill(o.wf),s=Array(o.ns).fill(o.ws);
  const d={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),sent:0,
-  loc:'',owner:'',user:'',man:'',dept:'',sec:'',memo:'',
+  loc:'',owner:'',user:'',man:'',sec:'',memo:'',
   bay:{[F]:f,[S]:s},lift,top:{[F]:f.map(()=>null),[S]:s.map(()=>null)},bot:{[F]:f.map(()=>0),[S]:s.map(()=>0)},
   decks:[],lads:[],br:[],cl:[],pil:[],outs:[],posts:[],vp:[],off:[],hat:[],hm:[],nocell:[],nodeck:[],nopost:[],nomark:[],air:[],ov:[],str:[],dbl:[],fp:[],gl:[],base:null,fs:[],fbr:[],fown:{},iso:false,gu:false,mode:'tap'};
  if(o.two){d.two=true;d.bay[LS]=[...s];d.top[LS]=s.map(()=>null);d.bot[LS]=s.map(()=>0)}
@@ -743,7 +742,7 @@ function toJSON(d){
   mk=o=>[o['뷰'],o['칸'],o['위치'],o['아래'],o['위']].join(),mid1=midJ.filter((o,i)=>midJ.findIndex(q=>mk(q)===mk(o))===i),two2=[...d.cl.filter(o=>!cls.includes(o)).map(clJ),...midJ.filter(o=>!mid1.includes(o))],memo=d.memo.split('\n').map(x=>x.trim()).filter(Boolean);
  return mmJSON({
   '만든곳':'폰스케치 '+VER,'설치위치':d.loc.trim(),'원청사':d.owner.trim(),'사용업체':d.user.trim()||d.owner.trim(),
-  '담당자':d.man.trim(),'SEC부서':deptOf(d),'SEC담당자':d.sec.trim(),
+  '담당자':d.man.trim(),'SEC담당자':d.sec.trim(),
   '정면_칸':d.bay[F],'측면_칸':d.bay[S],'단_간격':d.lift,
   '정면_칸_높이':d.top[F].map(t=>t??H),'측면_칸_높이':d.top[S].map(t=>t??H),
   '정면_칸_바닥':d.bot[F],'측면_칸_바닥':d.bot[S],
@@ -907,7 +906,6 @@ function check(d){
  }
  if(d.gu&&d.nocell.length&&d.two&&!twin(d,S))w('좌측면도와 우측면도의 칸이 다르면 ㄱ자·T자 등각투상도를 못 만들어요. 칸을 맞추면 등각투상도도 같이 나가요.',[LS,'size'],()=>d.bay[LS].map((_,i)=>({w:[LS,i]})));
  if(d.gu&&!d.iso&&!(d.nocell.length&&d.two&&!twin(d,S)))w('개별구조검토 대상에 체크했지만 정면과 측면을 둘 다 그려야 등각투상도가 나가요.',[d.fs.some(f=>AX[f]===F)?S:F,'size']);
- if(BK&&d.ownq&&d.owner.trim()===d.ownq)w(`원청사 '${d.ownq}': 업체목록에 없는 이름이에요.`,['정보','owner']);
  if(!d.loc.trim()&&!isoOut(d))w('설치위치가 비어 있어요.',['정보','loc']);
  if(isoOut(d)&&d.base){const g=d.base,W=sum(d.bay[F]),D=sum(d.bay[S]);if(g.nw)w(`하부구조물(${g.p}) H빔의 간격과 규격이 처음 값 그대로예요. 실제와 맞는지 봐 주세요.`,['정보','base']);if(g.at[0]+W>sum(g.xs)+1||g.at[1]+D>sum(g.ys)+1)w('비계가 하부구조물 H빔 밖으로 나가요. 간격이나 비계 자리를 고쳐 주세요.',['정보','base'])}
  for(const[n,has,to]of[['발판이',d.decks.length,[F,'deck']],['해치가',d.hat.length,['평면','hat']],['사다리가',d.lads.length,[F,'lad']],['가새가',d.br.length||(d.fbr||[]).length,[F,'br']],['빔클램프가',d.cl.length,[F,'cl']]])if(!has)w(n+' 없어요.',to);
@@ -1061,7 +1059,7 @@ function hiDraw(){if(!HI||PIC)return 0;const v=$('#paper svg');if(!v)return 0;co
   for(const k of hiKeys(o)){if(!k||seen1.has(k))continue;const t=v.querySelector(`[data-a="${k}"]`);if(!t)continue;seen1.add(k);const e=document.createElementNS(NS,'rect'),g=a=>+t.getAttribute(a);for(const[a,b]of[['x',g('x')+1],['y',g('y')+3],['width',g('width')-2],['height',g('height')-6],['rx',9]])e.setAttribute(a,b);e.setAttribute('class','hi');t.parentNode.append(e);n++}}
  return n}
 /* 확인할 것 x 의 자리로 */
-function fixGo(x){const[t,k,q]=x.to;if(k==='base')return toBase();if(k==='loc'||k==='owner'){go(t);const e=$('#i'+k);if(e)e.focus();return}
+function fixGo(x){const[t,k,q]=x.to;if(k==='base')return toBase();if(k==='loc'){go(t);const e=$('#iloc');if(e)e.focus();return}
  via=false;tool=k||'size';htool={deck:'d',lad:'l',br:'pen',cl:'c'}[k]||'pen';if(q&&q.hand&&isE(t))d.mode='hand';go(t);if(q&&q.f&&t==='등각'&&canFace(q.f)){face=q.f;keepIn();bar();redraw2()}
  HI=x.hi||null;if(!HI)return;draw();const n=document.querySelectorAll('#paper .hi').length,a=x.t.includes('치수를 안 적은')?HI().length-n:0;
  toast(n?'노란 테두리로 표시한 곳이에요.'+(a>0?` 다른 도면에도 ${a}곳 있어요.`:''):'',4500);$('#toast').classList.add('up')}
@@ -3155,7 +3153,7 @@ const WD='일월화수목금토',when=t=>{const x=new Date(t);return`${x.getMont
 let gone=[];
 function revive(a){for(const x of a){all[x.id]=x;ids.push(x.id);store.set('d:'+x.id,x)}ids.sort((p,q)=>all[q].at-all[p].at);gone=gone.filter(x=>!a.includes(x));store.set('list',ids);go('목록')}
 function open(x){d=x;HI=null;undo=[];redo=[];zoom=1;tool='size';via=false;for(const k in HV)delete HV[k];face='앞';turn=0;setAll(true);
- x.outs=x.outs||[];x.nomark=x.nomark||[];x.air=x.air||[];x.dept=x.dept||'';x.pil=x.pil||[];x.vp=x.vp||[];x.hm=x.hm||[];x.ov=x.ov||[];x.str=x.str||[];x.dbl=x.dbl||[];x.fp=x.fp||[];x.gl=x.gl||[];x.fs=x.fs||[];x.fbr=x.fbr||[];x.fown=x.fown||{};x.mode=x.mode||'tap';
+ x.outs=x.outs||[];x.nomark=x.nomark||[];x.air=x.air||[];x.pil=x.pil||[];x.vp=x.vp||[];x.hm=x.hm||[];x.ov=x.ov||[];x.str=x.str||[];x.dbl=x.dbl||[];x.fp=x.fp||[];x.gl=x.gl||[];x.fs=x.fs||[];x.fbr=x.fbr||[];x.fown=x.fown||{};x.mode=x.mode||'tap';
  if(x.autoHat&&!x.raw&&!(x.hErr&&x.hErr.length)){const a=autoHat(x);if(x.hat.length&&JSON.stringify(a)!==JSON.stringify(x.hat)&&x.hat.some(h=>h.x||h.at||h.mx||h.dir))x.autoHat=false;else x.hat=a}
  if(x.hand){x.hand.link=x.hand.link||{[F]:true,[S]:true};for(const f of FACES)x.hand.pg[f]=x.hand.pg[f].filter(l=>l.t!=='r');if(!x.raw&&!x.hOld&&!(x.hErr&&x.hErr.length)&&healCorner(x.hand))derive(x);if(!x.hOld&&!x.hand.fx)midOld(x);x.hand.fx=1;if(!x.raw&&!x.hOld&&!(x.hErr&&x.hErr.length))for(const f of['앞',mainF(x,S)])if((x.hand.pg[f]||[]).some(l=>pairH(x.hand,f,l)))pairBr(x.hand,f)}
  go(x.home||F)}
@@ -3613,7 +3611,7 @@ function dgPage(iso){const k=Math.min(404/DGW,281/DGH),VW=420/k,VH=297/k,ox=(VW-
  for(const[x,y,h,t]of DGT){let b=y-h;for(const q of t.split('\n')){if(q.trim()){s+=tt(x,b,q,h);b-=h*5/3}else b-=h*.55}}
  const cell=(k,t)=>{if(!t)return;const[a,b,c,e]=DGC[k],w=[...t].reduce((q,c)=>q+(c>'\u2e80'?1.3:.8),0),h=Math.min(242,(b-a-200)/w);s+=tt((a+b)/2,(c+e)/2-h/2,t,h,'middle')};
  const fb=d.bay[F],sb=d.bay[S],L0=sum(fb),D0=sum(sb),H0=HOf(d),vol=(Math.round(L0*D0*H0/1e7+1e-6)/100).toLocaleString('en-US',{maximumFractionDigits:2});
- cell('site',loc.split(/\s+/)[0]);cell('loc',loc);cell('area',`${mt(L0)}M X ${mt(D0)}M X ${mt(H0)}M = ${vol}M3`);cell('own',own);cell('ins','세종산업개발');cell('use',d.user.trim()||own);cell('per',usePeriod());cell('sec',deptOf(d));cell('man',d.sec.trim());
+ cell('site',loc.split(/\s+/)[0]);cell('loc',loc);cell('area',`${mt(L0)}M X ${mt(D0)}M X ${mt(H0)}M = ${vol}M3`);cell('own',own);cell('ins','세종산업개발');cell('use',d.user.trim()||own);cell('per',usePeriod());cell('sec','시공그룹');cell('man',d.sec.trim());
  s+=ln(879,22230,11080,22230,16)+ln(11080,22230,11080,23500,16)+ln(3840,22230,3840,23500,16)+tt(2360,22700,'관 리 번 호',334,'middle');
  for(const[c,w,f,z,q]of cadArt({s:1,o:[['b','클램프',21900.5,18848,0,1],['L','BEAM CLAMP','L',22793,18951,0,1,22122,18848]]}).v)V.push([c,w,f,z,q]);s+=tt(22843,18751,'BEAM CLAMP',200);
  // 정면·측면·평면: PC 가 DWG 에 그리는 것과 같은 자리, 같은 선 (사용자 2026-12-24 "캐드로 그린것처럼")
@@ -3695,67 +3693,11 @@ function suggest(k,text){const q=nk(text),B=BK||{own:[],man:[],sec:[],mp:[],sp:[
   return out.slice(0,7)}
  const own=k==='owner'||k==='user',src=own?B.own:B[k],pr=k==='sec'?B.sp:B.mp,o=d.owner.trim(),mate=own?d.man.trim():o,w=new Map,top=new Map;
  for(const[a,b,n]of pr){const me=own?a:b,ot=own?b:a;if(mate&&ot===mate)w.set(me,(w.get(me)||0)+n);if(!top.has(me))top.set(me,ot)}
- const c=new Map(src);pastOf(k).forEach(v=>c.has(v)||c.set(v,1));if(k==='dept')c.set(DEPT,1);
+ const c=new Map(src);pastOf(k).forEach(v=>c.has(v)||c.set(v,1));
  [...c].map(([v,n])=>[rankOf(q,nk(v)),w.get(v)||0,n,v]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]||b[1]-a[1]||b[2]-a[2]).slice(0,7).forEach(x=>put(x[3],own?'':w.has(x[3])?o:top.get(x[3])||''));
  return out}
-/* ==================================================================== 카톡 작업일지 붙여넣기 (사용자 2026-12-25)
-   '업체명: …' 같은 줄을 읽어 현장 정보 칸에 넣음. 이름 목록은 앱에 없고, 휴대폰에 불러온 자동완성 데이터로만 맞춤 */
-const DEPT='시공그룹',deptOf=d=>(d.dept||'').trim()||DEPT;
-const LOGF={owner:'원청사',user:'사용업체',man:'업체 담당자',loc:'설치위치',dept:'SEC 부서',sec:'SEC 담당자'};
-const logBul=/^[\s\-–—ㅁ□■◻◼▪▫◦•·●○◆◇▶▷►*#✔✅☑]+/,logTtl='(?:프로님|프로|책임|선임|수석|과장|대리|차장|부장|이사|팀장|소장|반장|실장|상무|주임|기사|사원|매니저)';
-/* 항목 이름 → [칸, 이름에 적힌 부서] */
-function logKey(t){const L=t.replace(/[()[\]]/g,' ').trim(),k=L.replace(/\s/g,'').toUpperCase();
- if(/^사용업체명?$/.test(k))return['user'];if(/^(원청|원청사|시공|협력)?(업체|회사)명?$|^원청사?명?$|^협력사명?$/.test(k))return['owner'];
- if(/^(설치|작업|상세|시공|현장)?(위치|장소)$/.test(k))return['loc'];if(/^(작업|공사)(명|내용)$/.test(k))return['work'];
- if(/^(전자|SEC|삼성|삼성전자)?부서명?$/.test(k))return['dept'];if(/^(업체|원청|원청사|협력사)?담당자?(명|이름)?$/.test(k))return['man'];
- const q=L.replace(/\s*담당자?\s*(명|이름)?$/,''),b=q.replace(/^(전자|SEC|삼성전자|삼성|발주처)\s*/i,''),g=b.replace(/^담당자?\s*/,'');if(b!==q&&(!g||/(그룹|팀|파트)$/.test(g)))return['sec',g];
- return/그룹$/.test(q)?['sec',q]:null}
-/* 전화번호와 직함을 뺀 낱말들 */
-const logWho=t=>t.replace(/\+?\d{2,3}[-.\s)]*\d{3,4}[-.\s]*\d{4}/g,' ').split(/[\s,/()[\]]+/).map(x=>x.replace(new RegExp('^([가-힣]{2,}?)'+logTtl+'님?$'),'$1').replace(/^([가-힣]{3,})님$/,'$1')).filter(x=>x&&!new RegExp('^'+logTtl+'?님?$').test(x));
-/* 전자담당자 줄: 부서와 이름으로 나눔 */
-function logSec(t){const a=logWho(t),nm=x=>/^[가-힣]{2,4}$/.test(x),J=(n,p)=>({sec:n.join(n.every(nm)?', ':' '),dept:p.join(' ')});let i=a.length-1;while(i>=0&&!/(그룹|팀|파트|부서|센터)$/.test(a[i]))i--;
- if(i>=0){if(i<a.length-1)return J(a.slice(i+1),a.slice(0,i+1));return i>0&&nm(a[0])?J(a.slice(0,1),a.slice(1)):J([],a)}
- const k=a.findIndex(nm);return k>0?J(a.slice(k),a.slice(0,k)):J(a,[])}
-/* 붙인 글 → 일지마다 {칸: 값, work, rest: 안 넣은 줄} */
-function readLog(t){const out=[];let e=null,last='';const nw=()=>{e={rest:[]};out.push(e);last=''};
- for(let l of t.split(/\r?\n/)){l=l.replace(/^\[[^\]]+\]\s*\[(오전|오후)?\s*\d+:\d+\]\s*/,'').replace(/^\d{4}[년.].{0,30}?\d{1,2}:\d{2}, [^:]{1,30} : /,'').replace(/[\u200b\ufeff]/g,'').trim();if(!l){last='';continue}
-  const bul=(l.match(logBul)||[''])[0],b=l.slice(bul.length).trim(),c=b.match(/^([^:：=]{1,24}?)\s*[:：=]\s*(.*)$/)||(bul?b.match(/^(업체명|담당자|작업명|설치\s?위치|위치|전자\s?담당자)\s+(.+)$/):null),k=c&&logKey(c[1]);
-  if(!c&&(/[ㅁ□■◻◼◆▶●○]/.test(bul)||/^(설치|해체|수정|변경|철거)\s*(중|완료|작업|예정)?$/.test(b))){nw();continue}
-  if(!k){if(c){if(e)e.rest.push(b);last=''}else if(e&&last&&(last==='work'||!e[last]))e[last]=((e[last]||'')+' '+b).trim();continue}
-  if(!e||(k[0]==='owner'||k[0]==='loc')&&e[k[0]])nw();
-  if(k[0] in e){e.rest.push(b);last='';continue}e[k[0]]=c[2].trim();if(k[1])e.lab=k[1];last=k[0]}
- return out.map(e=>{const o={work:e.work||'',rest:e.rest};for(const k of['owner','user','loc'])if(e[k])o[k]=e[k].replace(/\s+/g,' ');if(e.man)o.man=logWho(e.man).join(' ');
-  if(e.sec||e.lab){const q=logSec(e.sec||'');if(q.sec)o.sec=q.sec;o.dept=q.dept||e.lab||''}if(e.dept)o.dept=e.dept;if(o.sec&&!o.dept)o.dept=DEPT;for(const k in LOGF)if(!o[k])delete o[k];return o}).filter(o=>Object.keys(LOGF).filter(k=>o[k]).length>1)}
-/* 업체 이름 → 업체목록의 이름. {v: 이름, how: 'same'|'list'|'ask'|'none'(목록이 없음), c: 고를 만한 이름}. 하나로 정해지지 않으면 안 바꿈 */
-const ownEnd=/(엔지니어링|이엔지|기술공업|기술산업|기공|공업|산업|건설|기술|테크|텍|케미[칼컬]|세미텍|시스템|솔루션|엠이씨|이앤씨|이엔씨|코리아|ENGINEERING|ENG|CHEMICALS?|CHEM|TECH|SYSTEMS?|KOREA|CORP|CO|LTD|INC)$/,
- ownCore=s=>{let t=String(s).toUpperCase().replace(/\(주\)|㈜|주식회사/g,'').replace(/[^A-Z0-9가-힣]/g,'');for(let q;(q=t.replace(ownEnd,''))!==t&&q.length>1;)t=q;return nk(t)};
-function ownFind(raw,man){const B=BK&&BK.own.length?BK.own:null,al=store.get('alias')||{},w0=al[nk(raw)],q=nk(raw).replace(/[^A-Z0-9가-힣]/g,'');if(w0)return{v:w0,how:w0===raw?'same':'list',c:[]};if(!B)return{v:raw,how:'none',c:[]};
- const N=B.map(x=>x[0]),mate=n=>BK.mp.some(p=>p[0]===n&&p[1]===man),sub=(a,b)=>{let i=0;for(const c of b)if(c===a[i])i++;return i===a.length},core=ownCore(raw);
- for(const f of[n=>nk(n)===q,n=>q.length>1&&nk(n).startsWith(q),n=>nk(n).length>2&&q.includes(nk(n)),n=>q.length>2&&nk(n)[0]===q[0]&&sub(q,nk(n)),n=>core.length>1&&ownCore(n)===core]){let c=N.filter(f);if(!c.length)continue;
-  if(c.length>1){const w=c.filter(mate);if(w.length!==1)return{v:raw,how:'ask',c};c=w}return{v:c[0],how:c[0]===raw?'same':'list',c:[]}}
- const top=B.map(([n,k])=>[mate(n)?2:nk(n)[0]===q[0]?1:0,k,n]).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);return{v:raw,how:'ask',c:top.slice(0,20).map(x=>x[2])}}
-const ownLearn=(raw,v)=>store.set('alias',{...store.get('alias'),[nk(raw)]:v});
-function logBox(){let es=[],at=0,put={},own=null,key='',tm=0;const id=d.id,out=h('div',{class:'plog',role:'status'}),
-  ta=h('textarea',{id:'ilog',rows:3,placeholder:'카톡 작업일지를 넣으세요',oninput:e=>{clearTimeout(tm);if(/^insertFromPaste|^insertFromDrop/.test(e.inputType||'')){run();if(es.length)ta.blur()}else tm=setTimeout(run,700)}});
- const show=()=>{for(const k in LOGF){const e=$('#i'+k);if(e)e.value=d[k]}};
- const setOwn=(v,keep)=>{ownLearn(own.raw,v);own={...own,v,how:v===own.raw?'same':'list'};put.owner=v;commit(()=>{d.owner=v;d.ownq=''},1);show();view();if(keep)toast('다음부터 이 이름으로 넣을게요.')};
- const fill=()=>{const e=es[at],n={};for(const k in LOGF)if(e[k])n[k]=e[k];own=null;if(n.owner){own={raw:n.owner,...ownFind(n.owner,n.man||'')};n.owner=own.v}if(n.user)n.user=ownFind(n.user,n.man||'').v;
-  if(!n.dept&&!(d.dept||'').trim())n.dept=DEPT;
-  // 앞에 붙인 일지에서 들어온 값이 다른 일지에 남지 않게: 이번 글에 없는 칸은 비움. 손으로 적은 값은 그대로
-  commit(()=>{for(const k in LOGF)if(n[k])d[k]=n[k];else if(put[k]&&d[k]===put[k])d[k]=k==='dept'?DEPT:'';d.ownq=own&&(own.how==='ask'||own.how==='none')?own.raw:''},1);put=n;show();view()};
- const view=()=>{const e=es[at],ps=[];if(es.length>1)ps.push(h('div',{class:'ask'},`일지가 ${es.length}건이에요. 이 도면 것을 고르세요.`,h('div',{class:'row'},...es.map((q,i)=>{const b=btn(`${i+1}. ${q.loc||q.owner||'위치 없음'}`,()=>{at=i;fill()},i===at?'on':'');b.setAttribute('aria-pressed',i===at);return b}))));
-  if(own&&own.how==='ask')ps.push(h('div',{class:'ask'},`업체명 '${own.raw}': 업체목록에서 하나로 못 정했어요. 맞는 업체를 고르세요.`,h('div',{class:'row'},...own.c.map(c=>btn(c,()=>setOwn(c,1))),btn('적힌 그대로',()=>setOwn(own.raw)))));
-  const no=['owner','man','loc','sec'].filter(k=>!e[k]);ps.push(h('p',{},'넣은 칸: '+Object.keys(LOGF).filter(k=>put[k]).map(k=>LOGF[k]).join(', ')+(no.length?`. 글에 없는 칸: ${no.map(k=>LOGF[k]).join(', ')}`:'')));
-  if(own&&own.how==='list'&&own.v!==own.raw)ps.push(h('div',{class:'row'},h('b',{},`${own.raw} → ${own.v}`),btn('적힌 그대로',()=>setOwn(own.raw))));
-  if(own&&own.how==='none')ps.push(h('p',{class:'ask'},'이 휴대폰에 업체목록이 없어서 업체명을 적힌 그대로 넣었어요. 맨 아래 [자동완성 데이터 불러오기]를 하면 목록 이름으로 바꿔요.'));
-  if(e.work)ps.push(h('div',{class:'row'},h('p',{class:'hint',style:'flex:1 1 200px;margin:0'},'작업명은 넣을 칸이 없어요: '+e.work),d.memo.includes(e.work)?null:btn('메모에 넣기',()=>{commit(()=>{d.memo=(d.memo.trim()+'\n'+e.work).trim()},1);$('#imemo').value=d.memo;view()})));
-  if(e.rest.length)ps.push(h('p',{class:'hint'},'안 넣은 줄: '+e.rest.join(' / ')));out.replaceChildren(...ps)};
- const run=()=>{if(!d||d.id!==id||!ta.isConnected)return;const t=ta.value,a=readLog(t),k=JSON.stringify(a);if(k===key&&a.length)return;key=k;es=a;at=0;if(a.length)fill();else out.replaceChildren(...(t.trim()?[h('p',{class:'ask'},"읽을 줄을 못 찾았어요. '업체명:', '위치:' 같은 줄이 있어야 해요.")]:[]))};
- return[h('label',{for:'ilog'},'작업일지 붙여넣기'),ta,out]}
 function readBook(f){const r=new FileReader;r.onload=()=>{try{const j=JSON.parse(String(r.result).replace(/^\uFEFF/,''));if(j['종류']!=='비계 도각정보')throw 0;
-   store.set('book',{at:j['만든날'],own:j['원청사'],man:j['업체담당자'],sec:j['SEC담당자'],mp:j['업체짝'],sp:j['SEC짝'],line:j['라인'],loc:j['설치위치']});loadBK();
-   // 목록이 없을 때 붙여넣은 업체명은 목록을 불러오면 바꿈
-   if(BK&&d&&d.ownq&&d.owner===d.ownq){const o=ownFind(d.ownq,d.man);if(o.how!=='ask')commit(()=>{d.owner=o.v;d.ownq=''},1)}toast(BK?'불러왔어요. 이제 한 글자만 써도 나와요.':'이 브라우저에는 저장이 안 돼요.');go('정보')}
+   store.set('book',{at:j['만든날'],own:j['원청사'],man:j['업체담당자'],sec:j['SEC담당자'],mp:j['업체짝'],sp:j['SEC짝'],line:j['라인'],loc:j['설치위치']});loadBK();toast(BK?'불러왔어요. 이제 한 글자만 써도 나와요.':'이 브라우저에는 저장이 안 돼요.');go('정보')}
   catch{toast('자동완성 데이터 파일이 아니에요. 폰_도각정보.txt 를 골라 주세요.')}};r.readAsText(f)}
 const PAGES={
  '목록':()=>[hero(ids.length),h('div',{class:'cta'},tb('pen','새로 그리기',()=>go('새로'),'big')),
@@ -3795,15 +3737,15 @@ const PAGES={
     st('빈 등각투상 모눈','비스듬한 모눈만 있는 빈 종이',G(true),()=>handDoc(true)))]},
  '정보':()=>{
   const f=(k,l,ph)=>{const e=h('input',{id:'i'+k,value:d[k],placeholder:ph||'',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done'}),L0=h('div',{class:'sug',hidden:''});
-   const keep=()=>{const v=e.value.trim();if(v!==d[k])commit(()=>{if(k==='owner'&&d.ownq){if(BK&&BK.own.some(x=>x[0]===v))ownLearn(d.ownq,v);d.ownq=''}d[k]=v},1)};
+   const keep=()=>{const v=e.value.trim();if(v!==d[k])commit(()=>{d[k]=v},1)};
    const show=()=>{const a=suggest(k,e.value);L0.hidden=!a.length;L0.replaceChildren(...a.map(([v,s])=>{const b=h('button',{type:'button',onclick:()=>{e.value=v;keep();if(v.endsWith(' ')){e.focus();show();return}
       if(k==='man'&&!d.owner.trim()&&BK){const p=BK.mp.find(x=>x[1]===v);if(p){commit(()=>{d.owner=p[0]},1);$('#iowner').value=p[0]}}
       L0.hidden=true;e.blur()}},h('span',{},v.trim()+(v.endsWith(' ')?' …':'')),s?h('small',{},s):null);b.onpointerdown=x=>x.preventDefault();b.onmousedown=x=>x.preventDefault();return b}))};
    e.onfocus=e.oninput=show;e.onblur=()=>{L0.hidden=true;keep()};e.onchange=keep;e.onkeydown=x=>{if(x.key==='Enter'&&!x.isComposing)e.blur()};
    return[h('label',{for:'i'+k},l),e,L0]};
   const file=h('input',{type:'file',accept:'.txt,.json,text/plain,application/json',hidden:'',onchange:()=>file.files[0]&&readBook(file.files[0])});
-  const has=BK&&BK.man.length,book=h('div',{class:'row'},file,btn(has?'자동완성 데이터 새로 불러오기':'자동완성 데이터 불러오기',()=>file.click()),has?btn('불러온 정보 지우기',()=>{store.del('book');store.del('alias');loadBK();go('정보')},'del'):null);
-  return[h('h1',{},'현장 정보'),...logBox(),guBox(),baseBox(),...f('loc','설치위치','예: V1L 2F 3bay A5'),...f('owner','원청사'),...f('user','사용업체','비우면 원청사와 같아요'),...f('man','업체 담당자'),...f('dept','SEC 부서','비우면 시공그룹'),...f('sec','SEC 담당자','비워도 돼요'),
+  const has=BK&&BK.man.length,book=h('div',{class:'row'},file,btn(has?'자동완성 데이터 새로 불러오기':'자동완성 데이터 불러오기',()=>file.click()),has?btn('불러온 정보 지우기',()=>{store.del('book');loadBK();go('정보')},'del'):null);
+  return[h('h1',{},'현장 정보'),guBox(),baseBox(),...f('loc','설치위치','예: V1L 2F 3bay A5'),...f('owner','원청사'),...f('user','사용업체','비우면 원청사와 같아요'),...f('man','업체 담당자'),...f('sec','SEC 담당자','비워도 돼요'),
    h('label',{for:'imemo'},'메모'),h('textarea',{id:'imemo',rows:3,placeholder:'예시) 철거재설치, 수정비계, 긴급 사용',value:d.memo,onchange:e=>{const v=e.target.value;commit(()=>{d.memo=v},1)}}),h('p',{class:'hint'},'메모는 보내는 사진에만 나와요. PDF와 도면에는 안 나와요.'),
    book]},
  '보내기':()=>{withIso();const c=check(d),bad=c.some(x=>x.bad),img=h('img',{class:'shot',alt:'스케치 사진 미리보기'});let ph=null;
@@ -3838,7 +3780,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')){const w=na
  w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{})}
 store.set('ok',1);loadBK();go('목록');
 /* 시험용 */
-window.__bigye={readLog,ownFind,ladBars,ladAt,ladSpots,ladPut,ladStep,ladPx,get PLV(){return PLV},setSel:pick,plBox,plPut,hzCopy,hzGet,makePdf,usePeriod,setW,hatSeen,hatSpots,dkHit,dkPut,hatPut,deckPoly,propLns,pairH,airP,hangAt,hzHang,hzTo,rowPut,rowSpots,midOld,clampC,strFoot,dblV,dbls,glMap,inner,get tool(){return tool},get via(){return via},strBox,strLegs,strPut,hzAt,hzGet,floatP,fpGet,strBox3,strBoxV,strIn,strLink,clPipe,clIn,get sel(){return sel},get GEO(){return GEO},cutEnds,addLine,hc,autoHat,hatLads,hatPlace,oddLads,ladTop,get HL(){return HL},inner,withIso,setTwo,edges,isoCtx,isoSegs,isoErase,isoAdd,lineP,decksOf,railsOf,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get gone(){return gone},get ids(){return ids},get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladEnd,handDecks,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
+window.__bigye={ladBars,ladAt,ladSpots,ladPut,ladStep,ladPx,get PLV(){return PLV},setSel:pick,plBox,plPut,hzCopy,hzGet,makePdf,usePeriod,setW,hatSeen,hatSpots,dkHit,dkPut,hatPut,deckPoly,propLns,pairH,airP,hangAt,hzHang,hzTo,rowPut,rowSpots,midOld,clampC,strFoot,dblV,dbls,glMap,inner,get tool(){return tool},get via(){return via},strBox,strLegs,strPut,hzAt,hzGet,floatP,fpGet,strBox3,strBoxV,strIn,strLink,clPipe,clIn,get sel(){return sel},get GEO(){return GEO},cutEnds,addLine,hc,autoHat,hatLads,hatPlace,oddLads,ladTop,get HL(){return HL},inner,withIso,setTwo,edges,isoCtx,isoSegs,isoErase,isoAdd,lineP,decksOf,railsOf,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get gone(){return gone},get ids(){return ids},get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladEnd,handDecks,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
 }
 </script>
 </body>
