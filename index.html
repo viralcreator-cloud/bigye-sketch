@@ -162,6 +162,7 @@ ul.chk li.ok{background:#dcefe5;color:#07563a;font-weight:600}
 @media(max-height:640px){#tools .ic{display:none}#tools button{min-height:40px;font-size:14px}#top{margin:3px 8px}#bar button{min-height:34px}#turn{min-height:40px}.hero h1{font-size:28px}.hero.sm h1{font-size:26px}}
 @media(max-width:380px){#tools.hd{grid-template-columns:106px repeat(4,minmax(0,1fr))}#tools.hd>button{font-size:12.5px;letter-spacing:-.05em}#tools #pe .pn small{font-size:10.5px}}
 @media(max-width:350px){header #title{font-size:14px}#tools.hd{grid-template-columns:95px repeat(4,minmax(0,1fr))}#tools.hd>button{font-size:11.5px;letter-spacing:-.07em}#tools #pe button{font-size:12.5px;gap:2px}#tools #pe .pn small{font-size:10px;letter-spacing:-.08em}#tools #pe .ic{width:17px}#bar button{font-size:13px}#turn{font-size:13px;padding:0 7px;gap:2px}#tools button{font-size:12px;letter-spacing:-.04em}#hist button{width:46px}.st{gap:9px;padding:9px}.st .pic,.st svg{flex-basis:68px;width:68px;height:51px}.st b{font-size:16px}.hero h1{font-size:29px}.hero.sm h1{font-size:25px}}
+.backup-tools{margin:12px 16px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:14px}.backup-actions{display:flex;gap:8px;flex-wrap:wrap}.backup-actions button{flex:1;white-space:nowrap;font-weight:700;color:var(--blue)}.backup-actions button:disabled{opacity:.45}.backup-tools p{font-size:13px;margin:8px 0 0;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -4017,8 +4018,84 @@ function suggest(k,text){const q=nk(text),B=BK||{own:[],man:[],sec:[],mp:[],sp:[
 function readBook(f){const r=new FileReader;r.onload=()=>{try{const j=JSON.parse(String(r.result).replace(/^\uFEFF/,''));if(j['종류']!=='비계 도각정보')throw 0;
    store.set('book',{at:j['만든날'],own:j['원청사'],man:j['업체담당자'],sec:j['SEC담당자'],mp:j['업체짝'],sp:j['SEC짝'],line:j['라인'],loc:j['설치위치']});loadBK();toast(BK?'불러왔어요. 이제 한 글자만 써도 나와요.':'이 브라우저에는 저장이 안 돼요.');go('정보')}
   catch{toast('자동완성 데이터 파일이 아니에요. 폰_도각정보.txt 를 골라 주세요.')}};r.readAsText(f)}
+/* SEJONG: device-only sketch backup / additive restore. No network or account. */
+const BACKUP_FORMAT='sejong-bigye-sketch-backup';
+function sketchBackup(){
+ const drawings=ids.map(i=>all[i]).filter(Boolean);
+ return {format:BACKUP_FORMAT,version:1,createdAt:new Date().toISOString(),drawings};
+}
+function exportSketchBackup(){
+ if(!ids.length)return toast('백업할 도면이 없어요.');
+ const data=JSON.stringify(sketchBackup()),name='비계스케치_백업_'+new Date().toISOString().slice(0,10)+'.json';
+ const blob=new Blob([data],{type:'application/json;charset=utf-8'});
+ const u=URL.createObjectURL(blob),a=h('a',{href:u,download:name});
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);
+ toast('백업 파일을 저장한 뒤 보관해 주세요.');
+}
+function validBackupDrawing(x){
+ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ const nums=v=>Array.isArray(v)&&v.length>0&&v.length<=1000&&v.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0);
+ if(!obj(x)||typeof x.id!=='string'||!/^[a-zA-Z0-9_-]{1,120}$/.test(x.id)||
+    !Number.isFinite(x.at)||x.at<0||x.at>8640000000000000||!obj(x.bay)||!nums(x.bay[F])||!nums(x.bay[S])||!nums(x.lift)||
+    !obj(x.top)||!obj(x.bot)||![F,S].every(v=>Array.isArray(x.top[v])&&Array.isArray(x.bot[v]))||
+    !['loc','owner','user','man','sec','memo'].every(k=>typeof x[k]==='string')||
+    !['decks','lads','br','cl','off','hat','nocell','nodeck','nopost'].every(k=>Array.isArray(x[k])))return false;
+ if(x.raw&&(!obj(x.hand)||!obj(x.hand.pg)||!Array.isArray(x.hand.pg['앞'])))return false;
+ // Reject prototype-polluting keys and nonfinite values anywhere in the file.
+ const check=(v,n=0)=>n<=80&&(v===null||typeof v==='string'||typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v))||
+  (typeof v==='object'&&Object.keys(v).every(k=>!['__proto__','constructor','prototype'].includes(k)&&check(v[k],n+1))));
+ if(!check(x))return false;
+ try{if(!x.raw){liveW(x,F);liveW(x,S);HOf(x)}thumb(x);return true}catch{return false}
+}
+function mergeSketchBackup(j){
+ if(!j||j.format!==BACKUP_FORMAT||j.version!==1||!Array.isArray(j.drawings)||!j.drawings.length||
+    j.drawings.length>5000||!j.drawings.every(validBackupDrawing))throw Error('올바른 비계 스케치 백업 파일이 아니에요.');
+ // Re-read the saved index to avoid replacing records written in another tab.
+ const oldListRaw=localStorage.getItem(KEY+'list');
+ const oldIds=oldListRaw===null?[]:JSON.parse(oldListRaw);
+ if(!Array.isArray(oldIds)||!oldIds.every(i=>typeof i==='string'))throw Error('기존 도면 목록을 확인할 수 없어요. 백업 후 다시 시도해 주세요.');
+ const merged=Object.create(null);
+ for(const i of oldIds){const raw=localStorage.getItem(KEY+'d:'+i);if(raw===null)throw Error('기존 도면 일부를 읽을 수 없어요. 원본 도면을 확인해 주세요.');merged[i]=JSON.parse(raw)}
+ const staged=[],seen=new Set(oldIds);let skipped=0,copied=0;
+ const canonical=x=>{const {id,...rest}=x;return JSON.stringify(rest)};
+ for(const x of j.drawings){
+  let id=x.id;const base=id.slice(0,100),same=y=>y&&canonical(y)===canonical(x);
+  if(same(merged[id])||Object.keys(merged).some(k=>k.startsWith(base+'-backup-')&&same(merged[k]))){skipped++;continue}
+  if(seen.has(id)||localStorage.getItem(KEY+'d:'+id)!==null){let k=1;do{id=base+'-backup-'+k++}while(seen.has(id)||localStorage.getItem(KEY+'d:'+id)!==null);copied++}
+  const record={...x,id};merged[id]=record;seen.add(id);staged.push(record);
+ }
+ if(!staged.length)return {added:0,skipped,copied:0};
+ const next=[...seen].sort((a,b)=>(merged[b]?.at||0)-(merged[a]?.at||0));
+ const written=[];
+ try{
+  for(const x of staged){const k=KEY+'d:'+x.id;localStorage.setItem(k,JSON.stringify(x));written.push(k)}
+  localStorage.setItem(KEY+'list',JSON.stringify(next));
+ }catch(e){
+  for(const k of written){try{localStorage.removeItem(k)}catch{}}
+  throw Error('저장 공간이 부족하거나 저장이 제한되어 있어요. 기존 도면은 변경하지 않았어요.');
+ }
+ all=merged;ids=next;canSave=true;$('#nosave').hidden=true;
+ return {added:staged.length,skipped,copied};
+}
+async function importSketchBackup(file){
+ if(!file)return;
+ try{
+  if(file.size>20*1024*1024)throw Error('백업 파일이 너무 커요. 파일을 나눠 주세요.');
+  const j=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+  const r=mergeSketchBackup(j);go('목록');
+  toast('도면 '+r.added+'개 추가 · 중복 '+r.skipped+'개 건너뜀'+(r.copied?' · 충돌 '+r.copied+'개 별도 보존':''));
+ }catch(e){toast(e instanceof SyntaxError?'JSON 백업 파일을 확인해 주세요.':e.message||'불러오지 못했어요. 기존 도면은 그대로예요.',5000)}
+}
+function sketchBackupControls(){
+ const picker=h('input',{type:'file',accept:'.json,application/json',hidden:'',onchange:()=>importSketchBackup(picker.files[0])});
+ const saveBtn=btn('도면 백업',exportSketchBackup);saveBtn.disabled=!ids.length;
+ return h('section',{class:'backup-tools','aria-label':'도면 기록 이전'},h('div',{class:'backup-actions'},saveBtn,btn('백업 불러오기',()=>picker.click()),picker),
+  h('p',{},'기존 도면은 덮어쓰지 않아요. 백업 파일로 다른 주소나 기기에 직접 이전할 수 있어요.'));
+}
+
 const PAGES={
  '목록':()=>[hero(ids.length),h('div',{class:'cta'},tb('pen','새로 그리기',()=>go('새로'),'big')),
+  sketchBackupControls(),
   ids.length?h('h2',{},'내 스케치'):null,
   ...ids.map(i=>{const x=all[i];return h('div',{class:'item'},
    h('button',{type:'button',class:'open',onclick:()=>open(x)},thumb(x),h('span',{class:'tx'},h('b',{},x.loc||'이름 없는 도면'),
