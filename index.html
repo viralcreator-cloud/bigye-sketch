@@ -215,7 +215,7 @@ function toMM(t){const n=parseFloat(String(t).replace(',','.'));if(!isFinite(n)|
 function blank(o){
  const lift=[...Array(o.nl).fill(o.hl),o.rail],f=Array(o.nf).fill(o.wf),s=Array(o.ns).fill(o.ws);
  const d={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),sent:0,
-  loc:'',owner:'',user:'',man:'',sec:'',memo:'',
+  loc:'',owner:'',user:'',man:'',dept:'',sec:'',memo:'',
   bay:{[F]:f,[S]:s},lift,top:{[F]:f.map(()=>null),[S]:s.map(()=>null)},bot:{[F]:f.map(()=>0),[S]:s.map(()=>0)},
   decks:[],lads:[],br:[],cl:[],pil:[],outs:[],posts:[],gap:[],vp:[],off:[],hat:[],hm:[],nocell:[],nodeck:[],nopost:[],nomark:[],air:[],ov:[],str:[],dbl:[],fp:[],gl:[],base:null,fs:[],fbr:[],fown:{},iso:false,gu:false,mode:'tap',rv:2};
  if(o.two){d.two=true;d.bay[LS]=[...s];d.top[LS]=s.map(()=>null);d.bot[LS]=s.map(()=>0)}
@@ -836,7 +836,7 @@ function toJSON(d){
   mk=o=>[o['뷰'],o['칸'],o['위치'],o['아래'],o['위']].join(),mid1=midJ.filter((o,i)=>midJ.findIndex(q=>mk(q)===mk(o))===i),two2=[...d.cl.filter(o=>!cls.includes(o)).map(clJ),...midJ.filter(o=>!mid1.includes(o))],memo=d.memo.split('\n').map(x=>x.trim()).filter(Boolean);
  return mmJSON({
   '만든곳':'폰스케치 '+VER,'설치위치':d.loc.trim(),'원청사':d.owner.trim(),'사용업체':d.user.trim()||d.owner.trim(),
-  '담당자':d.man.trim(),'SEC담당자':d.sec.trim(),
+  '담당자':d.man.trim(),...((d.dept||'').trim()?{'SEC부서':d.dept.trim()}:{}),'SEC담당자':d.sec.trim(),   // SEC부서는 적었을 때만. 없으면 도각과 PC 프로그램이 '시공그룹'
   '정면_칸':d.bay[F],'측면_칸':d.bay[S],'단_간격':d.lift,
   '정면_칸_높이':d.top[F].map(t=>t??H),'측면_칸_높이':d.top[S].map(t=>t??H),
   '정면_칸_바닥':d.bot[F],'측면_칸_바닥':d.bot[S],
@@ -3954,7 +3954,7 @@ function dwgSheet(j,B){const G=cadSheet(j),{s,dk}=G,D=new Dwg(B.b,B.J),M=D.ms,T=
  {const P=[{p:T.h.map(sq),b:1}];D.hatch(M,5,'SOLID',1,P);D.circle(M,0,...sq(T.c))}
  // 표에 들어가는 값
  const mt=v=>+(v/1000).toFixed(4)+'',vol=(Math.round(K.L*K.D*K.H/1e7+1e-6)/100).toLocaleString('en-US',{maximumFractionDigits:2}),loc=j['설치위치'],own=j['원청사'];
- for(const[k,t]of[['site',loc.split(/\s+/)[0]],['loc',loc],['area',`${mt(K.L)}M X ${mt(K.D)}M X ${mt(K.H)}M = ${vol}M3`],['own',own],['ins','세종산업개발'],['use',j['사용업체']],['per',usePeriod()],['sec','시공그룹'],['man',j['SEC담당자']]]){if(!t)continue;const[a,b,c,e]=DGC[k],w=[...t].reduce((q,c)=>q+(c>'\u3000'?1:.7),0);D.text(M,(a+b)/2*s,(c+e)/2*s,t,Math.min(242,(b-a-200)/Math.max(1,w))*s)}
+ for(const[k,t]of[['site',loc.split(/\s+/)[0]],['loc',loc],['area',`${mt(K.L)}M X ${mt(K.D)}M X ${mt(K.H)}M = ${vol}M3`],['own',own],['ins','세종산업개발'],['use',j['사용업체']],['per',usePeriod()],['sec',j['SEC부서']||'시공그룹'],['man',j['SEC담당자']]]){if(!t)continue;const[a,b,c,e]=DGC[k],w=[...t].reduce((q,c)=>q+(c>'\u3000'?1:.7),0);D.text(M,(a+b)/2*s,(c+e)/2*s,t,Math.min(242,(b-a-200)/Math.max(1,w))*s)}
  for(const p of[[879,23500,879,22230],[879,22230,11080,22230],[11080,22230,11080,23500],[3840,22230,3840,23500]])D.line(M,7,...sq(p));D.mtext(M,256,2359.5*s,22865*s,'{\\fMalgun Gothic|b0|i0|c129|p50;\\H2.3333x;관 리 번 호}',143*s,5,2961*s,334*s,2000*s);
  D.leader(M,dwF('BEAM CLAMP '),'L',22793*s,18951*s,0,s,sq([22122,18848]));
  // 정면·측면·평면 (cadSheet)와 등각 조각에 같이 쓰는 그림들
@@ -4057,7 +4057,7 @@ function dgPage(iso,j=toJSON(d)){const V=[],ln=(a,b,c,e)=>V.push(['#000',1,0,0,[
  for(const l of DGL.split(';'))ln(...l.split(' ').map(Number));ln(879,22230,11080,22230);ln(11080,22230,11080,23500);ln(3840,22230,3840,23500);
  const K=cadSk(j),loc=j['설치위치']||'',own=j['원청사'],mt=v=>+(v/1000).toFixed(4)+'',vol=(Math.round(K.L*K.D*K.H/1e7+1e-6)/100).toLocaleString('en-US',{maximumFractionDigits:2}),
   cell=(k,t)=>{if(!t)return;const[a,b,c,e]=DGC[k],h=Math.min(242,(b-a-160)/strTxt(t,1,'S').w);tx((a+b)/2,(c+e)/2-h/2,t,h,'middle','#000',0,'S')};
- cell('site',loc.split(/\s+/)[0]);cell('loc',loc);cell('area',`${mt(K.L)}M X ${mt(K.D)}M X ${mt(K.H)}M = ${vol}M3`);cell('own',own);cell('ins','세종산업개발');cell('use',j['사용업체']);cell('per',usePeriod());cell('sec','시공그룹');cell('man',j['SEC담당자']);
+ cell('site',loc.split(/\s+/)[0]);cell('loc',loc);cell('area',`${mt(K.L)}M X ${mt(K.D)}M X ${mt(K.H)}M = ${vol}M3`);cell('own',own);cell('ins','세종산업개발');cell('use',j['사용업체']);cell('per',usePeriod());cell('sec',j['SEC부서']||'시공그룹');cell('man',j['SEC담당자']);
  for(const q of cadArt({s:1,o:[['b','클램프',21900.5,18848,0,1],['L','BEAM CLAMP','L',22793,18951,0,1,22122,18848]]}).v)V.push(q);tx(22762,18756,'BEAM CLAMP',200,'start','#000',0,'L');
  // 정면·측면·평면: PC 가 DWG 에 그리는 것과 같은 자리, 같은 선 (사용자 2026-12-24 "캐드로 그린것처럼")
  const G=cadSheet(j);add(cadArt(G));return{V,Q:dgForm(),big:G.s>1}}
@@ -4142,7 +4142,7 @@ function suggest(k,text){const q=nk(text),B=BK||{own:[],man:[],sec:[],mp:[],sp:[
   p.filter(v=>rankOf(q,nk(v))>=0).slice(0,3).forEach(v=>put(v,'이 폰에서 씀'));
   for(const r of[0,1]){for(let i=0;i<B.loc.length&&out.length<7;i++)if(rankOf(q,B.k[i])===r)put(B.loc[i],'')}
   return out.slice(0,7)}
- const own=k==='owner'||k==='user',src=own?B.own:B[k],pr=k==='sec'?B.sp:B.mp,o=d.owner.trim(),mate=own?d.man.trim():o,w=new Map,top=new Map;
+ const own=k==='owner'||k==='user',src=own?B.own:B[k]||[],pr=k==='sec'?B.sp:k==='dept'?[]:B.mp,o=d.owner.trim(),mate=own?d.man.trim():o,w=new Map,top=new Map;
  for(const[a,b,n]of pr){const me=own?a:b,ot=own?b:a;if(mate&&ot===mate)w.set(me,(w.get(me)||0)+n);if(!top.has(me))top.set(me,ot)}
  const c=new Map(src);pastOf(k).forEach(v=>c.has(v)||c.set(v,1));
  [...c].map(([v,n])=>[rankOf(q,nk(v)),w.get(v)||0,n,v]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]||b[1]-a[1]||b[2]-a[2]).slice(0,7).forEach(x=>put(x[3],own?'':w.has(x[3])?o:top.get(x[3])||''));
@@ -4263,8 +4263,8 @@ const PAGES={
     st('빈 일반 모눈','네모 모눈만 있는 빈 종이',G(false),()=>handDoc(false)),
     st('빈 등각투상 모눈','비스듬한 모눈만 있는 빈 종이',G(true),()=>handDoc(true)))]},
  '정보':()=>{
-  const f=(k,l,ph)=>{const e=h('input',{id:'i'+k,value:d[k],placeholder:ph||'',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done'}),L0=h('div',{class:'sug',hidden:''});
-   const keep=()=>{const v=e.value.trim();if(v!==d[k])commit(()=>{d[k]=v},1)};
+  const f=(k,l,ph)=>{const e=h('input',{id:'i'+k,value:d[k]||'',placeholder:ph||'',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done'}),L0=h('div',{class:'sug',hidden:''});
+   const keep=()=>{const v=e.value.trim();if(v!==(d[k]||''))commit(()=>{d[k]=v},1)};
    const show=()=>{const a=suggest(k,e.value);L0.hidden=!a.length;L0.replaceChildren(...a.map(([v,s])=>{const b=h('button',{type:'button',onclick:()=>{e.value=v;keep();if(v.endsWith(' ')){e.focus();show();return}
       if(k==='man'&&!d.owner.trim()&&BK){const p=BK.mp.find(x=>x[1]===v);if(p){commit(()=>{d.owner=p[0]},1);$('#iowner').value=p[0]}}
       L0.hidden=true;e.blur()}},h('span',{},v.trim()+(v.endsWith(' ')?' …':'')),s?h('small',{},s):null);b.onpointerdown=x=>x.preventDefault();b.onmousedown=x=>x.preventDefault();return b}))};
@@ -4272,7 +4272,7 @@ const PAGES={
    return[h('label',{for:'i'+k},l),e,L0]};
   const file=h('input',{type:'file',accept:'.txt,.json,text/plain,application/json',hidden:'',onchange:()=>file.files[0]&&readBook(file.files[0])});
   const has=BK&&BK.man.length,book=h('div',{class:'row'},file,btn(has?'자동완성 데이터 새로 불러오기':'자동완성 데이터 불러오기',()=>file.click()),has?btn('불러온 정보 지우기',()=>{store.del('book');loadBK();go('정보')},'del'):null);
-  return[h('h1',{},'현장 정보'),guBox(),baseBox(),...f('loc','설치위치','예: V1L 2F 3bay A5'),...f('owner','원청사'),...f('user','사용업체','비우면 원청사와 같아요'),...f('man','업체 담당자'),...f('sec','SEC 담당자','비워도 돼요'),
+  return[h('h1',{},'현장 정보'),guBox(),baseBox(),...f('loc','설치위치','예: V1L 2F 3bay A5'),...f('owner','원청사'),...f('user','사용업체','비우면 원청사와 같아요'),...f('man','업체 담당자'),...f('dept','SEC 부서','비우면 시공그룹으로 나와요'),...f('sec','SEC 담당자','비워도 돼요'),
    h('label',{for:'imemo'},'메모'),h('textarea',{id:'imemo',rows:3,placeholder:'예시) 철거재설치, 수정비계, 긴급 사용',value:d.memo,onchange:e=>{const v=e.target.value;commit(()=>{d.memo=v},1)}}),h('p',{class:'hint'},'메모는 보내는 사진에만 나와요. PDF와 도면에는 안 나와요.'),
    book]},
  '보내기':()=>{withIso();const c=check(d),bad=c.some(x=>x.bad),img=h('img',{class:'shot',alt:'스케치 사진 미리보기'});let ph=null;
