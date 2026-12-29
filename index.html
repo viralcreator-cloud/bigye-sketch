@@ -3378,6 +3378,8 @@ function usePeriod(D=new Date){let a=new Date(D.getFullYear(),D.getMonth(),D.get
 const RS='우측면',cadPick=(a,f)=>a.reduce((p,q)=>{const x=f(p),y=f(q);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return y[i]<x[i]?q:p;return p});
 const cadRuns=a=>{const o=[];for(const i of srt(a)){const l=o[o.length-1];if(l&&i===l[1]+1)l[1]=i;else o.push([i,i])}return o};
 /* 값 읽기 */
+/* 체적(M3): 소수 둘째 자리까지, 그 아래는 버림 (PC 의 fmt_vol 과 같게). 치수가 정수 mm 라 1e7 로 나눈 뒤 버리면 1.15 같은 값이 1.14 로 줄지 않음 */
+const volOf=K=>(Math.floor(K.L*K.D*K.H/1e7)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 function cadSk(j){const M=v=>Math.round(v<=100?v*1000:v),Z=v=>v?M(v):0,A=k=>j[k]||[],ix=v=>(Array.isArray(v)?v:v==null?[]:[v]).map(x=>x-1),SD=v=>v?/^오/.test(v)?'R':'L':null,OFF=p=>p['옆']?(SD(p['옆'])==='L'?-1:1)*M(p['거리']):0,PT=k=>A(k).map(p=>[p[0]-1,p[1]-1]);
  const lf=A('단_간격').map(M),H=sum(lf),bay={},tops={},bots={};for(const v of[F,S,LS,RS]){bay[v]=A(v+'_칸').map(M);const t=A(v+'_칸_높이'),b=A(v+'_칸_바닥');tops[v]=t.length?t.map(M):bay[v].map(()=>H);bots[v]=b.length?b.map(Z):bay[v].map(()=>0)}
  const split=!!(bay[LS].length||bay[RS].length),lad=A('사다리').map(p=>({v:p['뷰'],b:p['칸']-1,y0:Z(p['아래']),y1:M(p['위']),d:SD(p['쪽']),e:p['끝']||''})),cl=A('빔클램프').map(p=>({v:p['뷰'],c:p['기둥']-1,y:M(p['높이']),off:OFF(p),t:(p['글']||'').trim(),to:SD(p['파이프'])}));
@@ -3943,7 +3945,7 @@ function dwgSheet(j,B){const G=cadSheet(j),{s,dk}=G,D=new Dwg(B.b,B.J),M=D.ms,T=
  for(const[c,...p]of T.p)D.poly(M,c,p.map(sq));for(const[c,...p]of T.l)D.line(M,c?7:0,...sq(p));for(const[x,y,h,w,eh,ew,t]of T.t)D.mtext(M,0,x*s,y*s,t,h*s,1,w*s,eh*s,ew*s);
  {const P=[{p:T.h.map(sq),b:1}];D.hatch(M,5,'SOLID',1,P);D.circle(M,0,...sq(T.c))}
  // 표에 들어가는 값
- const mt=v=>+(v/1000).toFixed(4)+'',vol=(Math.round(K.L*K.D*K.H/1e7+1e-6)/100).toLocaleString('en-US',{maximumFractionDigits:2}),loc=j['설치위치'],own=j['원청사'];
+ const mt=v=>+(v/1000).toFixed(4)+'',vol=volOf(K),loc=j['설치위치'],own=j['원청사'];
  for(const[k,t]of[['site',loc.split(/\s+/)[0]],['loc',loc],['area',`${mt(K.L)}M X ${mt(K.D)}M X ${mt(K.H)}M = ${vol}M3`],['own',own],['ins','세종산업개발'],['use',j['사용업체']],['per',usePeriod()],['sec','시공그룹'],['man',j['SEC담당자']]]){if(!t)continue;const[a,b,c,e]=DGC[k],w=[...t].reduce((q,c)=>q+(c>'\u3000'?1:.7),0);D.text(M,(a+b)/2*s,(c+e)/2*s,t,Math.min(242,(b-a-200)/Math.max(1,w))*s)}
  for(const p of[[879,23500,879,22230],[879,22230,11080,22230],[11080,22230,11080,23500],[3840,22230,3840,23500]])D.line(M,7,...sq(p));D.mtext(M,256,2359.5*s,22865*s,'{\\fMalgun Gothic|b0|i0|c129|p50;\\H2.3333x;관 리 번 호}',143*s,5,2961*s,334*s,2000*s);
  D.leader(M,dwF('BEAM CLAMP '),'L',22793*s,18951*s,0,s,sq([22122,18848]));
@@ -4045,7 +4047,7 @@ function dgPage(iso,j=toJSON(d)){const V=[],ln=(a,b,c,e)=>V.push(['#000',1,0,0,[
  if(iso){tx((879+39326)/2,24050,'등 각 투 상 도',550,'middle','#000',0,'T');const g=isoSheet(j,1279,23450,37647,22170);add(g);return{V,Q:[],big:g.s>2}}
  // 표
  for(const l of DGL.split(';'))ln(...l.split(' ').map(Number));ln(879,22230,11080,22230);ln(11080,22230,11080,23500);ln(3840,22230,3840,23500);
- const K=cadSk(j),loc=j['설치위치']||'',own=j['원청사'],mt=v=>+(v/1000).toFixed(4)+'',vol=(Math.round(K.L*K.D*K.H/1e7+1e-6)/100).toLocaleString('en-US',{maximumFractionDigits:2}),
+ const K=cadSk(j),loc=j['설치위치']||'',own=j['원청사'],mt=v=>+(v/1000).toFixed(4)+'',vol=volOf(K),
   cell=(k,t)=>{if(!t)return;const[a,b,c,e]=DGC[k],h=Math.min(242,(b-a-160)/strTxt(t,1,'S').w);tx((a+b)/2,(c+e)/2-h/2,t,h,'middle','#000',0,'S')};
  cell('site',loc.split(/\s+/)[0]);cell('loc',loc);cell('area',`${mt(K.L)}M X ${mt(K.D)}M X ${mt(K.H)}M = ${vol}M3`);cell('own',own);cell('ins','세종산업개발');cell('use',j['사용업체']);cell('per',usePeriod());cell('sec','시공그룹');cell('man',j['SEC담당자']);
  for(const q of cadArt({s:1,o:[['b','클램프',21900.5,18848,0,1],['L','BEAM CLAMP','L',22793,18951,0,1,22122,18848]]}).v)V.push(q);tx(22762,18756,'BEAM CLAMP',200,'start','#000',0,'L');
