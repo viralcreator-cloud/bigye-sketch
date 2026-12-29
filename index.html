@@ -558,7 +558,7 @@ function fpGet(d,o){const X=cum(d.bay[F]),Y=cum(d.bay[S]),[U,W]=o.a==='x'?[X,Y]:
    옮기면 여기서 빼고 옮긴 자리에 d.fp 로 넣음. 맨 바깥 선은 비계 틀이라 정면·측면에서 고침.
    glMap = 안쪽 선마다 {a, i, j, h 원래 높이들, now 지금 남은 높이들} */
 const glK=(a,i,j)=>a+'|'+i+'|'+j;
-function glMap(d){const M=new Map;if(d.raw||d.hErr&&d.hErr.length)return M;const A=inner({...d,gl:[]}).e,B=(d.gl||[]).length?inner(d).e:A;
+function glMap(d){const M=new Map;if(d.raw||d.hErr&&d.hErr.length)return M;const K=solid(d,1),A=inner({...d,gl:[]}).e.filter(e=>!K||!(e.x?['앞','뒤']:['왼쪽','오른쪽']).some(f=>K.skin[f].some(s=>s.b===(e.x?e.i:e.j)&&s.k===(e.x?e.j:e.i)))),B=(d.gl||[]).length?inner(d).e:A;
  for(const e of A){const a=e.x?'x':'y',n=B===A?e:B.find(q=>q.x===e.x&&q.i===e.i&&q.j===e.j);M.set(glK(a,e.i,e.j),{a,i:e.i,j:e.j,h:e.h,now:n?n.h:[]})}return M}
 let glAll=true;   // 고를 때 줄 전체 / 이 칸만
 /* (a,i,j) 에서 이어진 줄. 지운 자리면 이어서 지운 자리들 */
@@ -699,7 +699,7 @@ function solid(d,all){
 /* 등각의 부분부분: 발판 한 장 한 장의 가장자리(칸 하나 길이). 정면·측면 그림은 이것들이 겹쳐 보이는 것 (사용자 2026-12-24)
    a = 'x' 정면 쪽으로 가는 선(i 칸, j 앞에서부터 수직재 줄) / 'y' 앞뒤로 가는 선(i 왼쪽부터 수직재 줄, j 칸). h 발판 높이.
    발판이 끝나는 자리에만 발판 표시(mark)와 난간이 있음. f = 바깥이 향한 면, ext = 비계의 바깥 벽 (아니면 안쪽).
-   d.ov = 사람이 부분만 고친 것 {k: 'm' 발판 표시 지움 / 'r' 난간 수 n / 'p' 안쪽 수평재 n 1 더함·0 지움 / 'h' 바깥 파이프 한 토막 안 보임, a, i, j, h}
+   d.ov = 사람이 부분만 고친 것 {k: 'm' 발판 표시 지움 / 'r' 난간 수 n / 'p' 안쪽 수평재 n 1 더함·0 지움 / 'h' 바깥 파이프 한 토막 안 보임 / 't' 통로 칸에 난간대를 이음 (passOf), a, i, j, h}
    'h' 는 세로(a = 'z', i·j 번째 수직재 줄, h~h2)도 있음. 맞은편이 남아 있어 정면·측면 그림은 그대로 */
 let edC=['',null];
 function edges(d){
@@ -714,8 +714,17 @@ function edges(d){
  edC=[key,out];return out}
 /* 부분만 고친 난간이 있는 칸의 입면 난간 수. 없으면 null */
 function projN(d,v,b,h){if(!d.ov||!d.ov.some(o=>o.k==='r'&&near(o.h,h)))return null;const E=edges(d);if(!E)return null;const j=v===LS?d.bay[LS].length-1-b:b,g=E.filter(e=>near(e.h,h)&&(v===F?e.a==='x'&&e.i===b:e.a==='y'&&e.j===j));return g.some(e=>e.ov)?Math.max(...g.map(e=>e.z.length)):null}
+/* 발판 없는 통로 칸을 지나는 이은 파이프 (사용자 2026-12-29: 실제 난간이 아니라 양옆 난간대를 긴 파이프 하나로 쭉 이은 것, 색은 띠장).
+   passOf = 이을 수 있는 자리 [{a, i, j, h 양옆 발판 높이, f 면, z 이어지는 난간 높이들}]: 같은 벽에서 양옆 칸에 같은 높이 발판과 난간이 있고 사이 칸에는 발판이 없는 곳.
+   길이만으로는 잇는지 알 수 없어 사람이 고른 것만: d.ov {k:'t', a, i, j, h}. ovPipe = 그 파이프들을 'p' 처럼 한 토막씩. 입면(정면도·측면도)에는 안 나옴 */
+function passOf(d){const E=edges(d),q=E&&solid(d,1),M=new Map,out=[];if(!q)return out;const at=e=>e.a==='x'?e.i:e.j;
+ for(const e of E)if(e.ext){const k=[e.a,e.a==='x'?e.j:e.i,e.f,Math.round(e.h)].join();M.has(k)?M.get(k).push(e):M.set(k,[e])}
+ for(const l of M.values()){l.sort((a,b)=>at(a)-at(b));l.slice(1).forEach((b,k)=>{const a=l[k],x=a.a==='x',o=[];for(let c=at(a)+1;c<at(b);c++){const i=x?c:a.i,j=x?a.j:c,w=[q.cell(i,j),x?q.cell(i,j-1):q.cell(i-1,j)].filter(Boolean),z=a.z.filter(y=>b.z.some(v=>near(v,y))&&w.some(([lo,hi])=>lo<=y+1&&y<=hi+1));if(!z.length||E.some(e=>e.a===a.a&&e.i===i&&e.j===j&&near(e.h,a.h)))return;o.push({a:a.a,i,j,h:a.h,f:a.f,z})}out.push(...o)})}
+ return out}
+const sameE=(o,e)=>o.a===e.a&&o.i===e.i&&o.j===e.j;
+function ovPipe(d){const T=(d.ov||[]).filter(o=>o.k==='t');if(!T.length)return[];return passOf(d).filter(p=>T.some(o=>sameE(o,p)&&near(o.h,p.h))).flatMap(p=>p.z.filter(h=>!d.ov.some(o=>o.k==='p'&&sameE(o,p)&&near(o.h,h))).map(h=>({k:'p',a:p.a,i:p.i,j:p.j,h,n:1})))}
 /* 쓸모없어진 부분 고침 정리: 그 자리에 발판이 없어졌으면 뺌 */
-function cleanOv(d){if(!d.ov||!d.ov.length||d.hErr&&d.hErr.length)return;const E=edges(d);if(E)d.ov=d.ov.filter(o=>o.k==='p'||o.k==='h'&&(o.a==='z'?o.h2-o.h>1&&o.h2<=HOf(d)+1:bayLv(d,o.a==='x'?F:S,o.a==='x'?o.i:o.j).some(y=>near(y,o.h)))||o.k==='m'&&!E.some(e=>near(e.h,o.h))&&d.hand&&d.hand.pg['앞'].some(l=>l.t==='d'&&Math.abs(l.z0-cellZ(d.hand,o.h))<.3)||E.some(e=>e.a===o.a&&e.i===o.i&&e.j===o.j&&near(e.h,o.h)))}
+function cleanOv(d){if(!d.ov||!d.ov.length||d.hErr&&d.hErr.length)return;const E=edges(d),T=E&&d.ov.some(o=>o.k==='t')?passOf(d):[];if(E)d.ov=d.ov.filter(o=>o.k==='t'?T.some(p=>sameE(p,o)&&near(p.h,o.h)):o.k==='p'||o.k==='h'&&(o.a==='z'?o.h2-o.h>1&&o.h2<=HOf(d)+1:bayLv(d,o.a==='x'?F:S,o.a==='x'?o.i:o.j).some(y=>near(y,o.h)))||o.k==='m'&&!E.some(e=>near(e.h,o.h))&&d.hand&&d.hand.pg['앞'].some(l=>l.t==='d'&&Math.abs(l.z0-cellZ(d.hand,o.h))<.3)||E.some(e=>e.a===o.a&&e.i===o.i&&e.j===o.j&&near(e.h,o.h)))}
 /* 안쪽 선: 칸과 칸 사이 수직재를 잇는 수평재와, 네 칸이 만나는 가운데 수직재 (평면의 안쪽 선. 사용자 2026-12-23)
    e = {x 정면 쪽으로 가는 선인지, i, j 시작 수직재, h 높이들}, p = {i, j, lo, hi}. 양쪽이 다 발판이면 그 위 난간 높이의 선은 없음. 바깥에 드러난 벽 자리는 벽이 그림 */
 const railOn=(q,dz,i,j,h)=>{const c=q.cell(i,j);return!!c&&dz.some(y=>y<h-1&&y>=h-1201&&q.deck({i,j,A:c[0],B:c[1]},y))};
@@ -726,14 +735,14 @@ function inner(d){const q=solid(d,1),o={e:[],p:[]};if(!q)return o;const nf=d.bay
  for(let j=1;j<ns;j++)for(let i=0,z=low(S,j);i<nf;i++)put(true,i,j,[i,j-1],[i,j],pipeLv(d,F,i).filter(y=>y>=z));
  for(let i=1;i<nf;i++)for(let j=1;j<ns;j++){const c=[[i-1,j-1],[i,j-1],[i-1,j],[i,j]].map(a=>q.cell(...a));if(c.some(a=>!a)||has(d.nopost,i,j))continue;const lo=Math.max(...c.map(a=>a[0]),ptLo(d,i,j,Math.min(...c.map(a=>a[1]))),low(F,i),low(S,j)),hi=Math.min(top.get(i+','+j)??0,...c.map(a=>a[1]));if(hi>lo+1)for(const[a,b]of gapCut(gapP(d,i,j),lo,hi))o.p.push({i,j,lo:a,hi:b})}
  for(const g of d.gl||[]){const e=o.e.find(e=>e.x===(g.a==='x')&&e.i===g.i&&e.j===g.j);if(e)e.h=[]}
- for(const w of d.ov||[]){if(w.k!=='p')continue;let e=o.e.find(e=>e.x===(w.a==='x')&&e.i===w.i&&e.j===w.j);if(w.n){if(!e)o.e.push(e={x:w.a==='x',i:w.i,j:w.j,h:[]});if(!e.h.some(h=>near(h,w.h)))e.h=[...e.h,w.h]}else if(e)e.h=e.h.filter(h=>!near(h,w.h))}
+ for(const w of[...d.ov||[],...ovPipe(d)]){if(w.k!=='p')continue;let e=o.e.find(e=>e.x===(w.a==='x')&&e.i===w.i&&e.j===w.j);if(w.n){if(!e)o.e.push(e={x:w.a==='x',i:w.i,j:w.j,h:[]});if(!e.h.some(h=>near(h,w.h)))e.h=[...e.h,w.h]}else if(e)e.h=e.h.filter(h=>!near(h,w.h))}
  return o}
 /* 벽 하나에 통째로 놓을 것(가새·지지대·사다리)의 자리: 그 높이가 다 들어가는 가장 바깥 벽 */
 const homeOf=(K,b,y0,y1,ok)=>{const a=K.filter(s=>s.b===b);return a.find(s=>s.A<=y0+1&&s.B>=y1-1&&(!ok||ok(s)))||a.find(s=>s.A<=y0+1&&s.B>=y1-1)||a[0]||K[0]};
 /* 등각에서 부분만 고친 곳을 말로 (PC 의 등각은 아직 바깥 면 단위로만 그림) */
 const ovAt=o=>o.a==='z'?`왼쪽에서 ${o.i+1}번째·앞에서 ${o.j+1}번째 수직재`:o.a==='x'?`정면 ${o.i+1}번 칸의 앞에서 ${o.j+1}번째 줄`:`왼쪽에서 ${o.i+1}번째 수직재 줄${o.j?` 앞에서 ${o.j+1}번째 칸`:''}`;
 function partNote(d){const E=edges(d)||[],t=[...E.filter(e=>!e.ext&&e.z.length).map(e=>`${ovAt(e)} 안쪽에 난간 ${e.z.length}개(발판 ${m(e.h)} m 위)`),...E.filter(e=>e.ext&&e.ov).map(e=>`${ovAt(e)} 난간 ${e.z.length?e.z.length+'개만':'없음'}(발판 ${m(e.h)} m 위)`),
-  ...d.ov.filter(o=>o.k!=='r').map(o=>`${ovAt(o)} ${m(o.h)}${o.h2?'~'+m(o.h2):''} m ${o.k==='h'?'파이프 없음':o.k==='m'?'발판 표시 없음':'안쪽 수평재 '+(o.n?'있음':'없음')}`)];return t.length?['등각투상 부분: '+t.join(' / ')]:[]}
+  ...d.ov.filter(o=>o.k!=='r').map(o=>o.k==='t'?`${ovAt(o)} 발판 ${m(o.h)} m 위 난간대를 파이프로 이음`:`${ovAt(o)} ${m(o.h)}${o.h2?'~'+m(o.h2):''} m ${o.k==='h'?'파이프 없음':o.k==='m'?'발판 표시 없음':'안쪽 수평재 '+(o.n?'있음':'없음')}`)];return t.length?['등각투상 부분: '+t.join(' / ')]:[]}
 /* PC 프로그램은 측면 난간 수를 정면에 적힌 수(보통인 칸은 뺌)로 정함. 그 값과 화면이 다르면 측면 수를 적어 보냄 */
 const sideRails=(d,dk)=>VS(d).filter(v=>v!==F).flatMap(v=>decksOf(d,v)).filter(o=>!dk.some(k=>k.v===o.v&&k.b===o.b&&near(k.h,o.h)&&k.rail!=null)).flatMap(o=>{const ks=d.decks.filter(k=>k.v===F&&near(k.h,o.h)&&k.rail!=null).map(k=>k.rail),n=railsOf(d,o).length;return ks.length&&n&&Math.max(...ks)!==n?[{...o,rail:n}]:[]});
 /* 공기둥이라 맨 위만 보이는 입면 기둥 {v, c, y0}, 수직재 없음으로 안 보이는 기둥 {v, c} */
@@ -828,7 +837,7 @@ function toJSON(d){
   // 사다리 걸치는 수직재: 등각투상도에만 (모두 mm)
   ...(io&&lb.v.length?{'추가수직재':lb.v.map(q=>({'왼쪽부터':q.x,'앞부터':q.y,'아래':q.y0,'위':q.y1}))}:{}),
   '평면_발판없는칸':d.nodeck.map(([i,j])=>({'정면_칸':[i+1],'측면_칸':[j+1]})),
-  ...(io?{'면':facesJSON(d)}:{}),...(io&&d.ov.length+d.gl.length?{'등각_부분고침':[...d.ov,...[...glMap(d).values()].filter(e=>d.gl.some(g=>g.a===e.a&&g.i===e.i&&g.j===e.j)).flatMap(e=>e.h.filter(h=>!d.ov.some(o=>o.k==='p'&&o.a===e.a&&o.i===e.i&&o.j===e.j&&near(o.h,h))).map(h=>({k:'p',a:e.a,i:e.i,j:e.j,h,n:0})))].map(o=>({'종류':{m:'발판표시',r:'난간',p:'안쪽수평재',h:'바깥파이프'}[o.k],'방향':o.a==='x'?'정면쪽':o.a==='y'?'앞뒤':'세로','왼쪽부터':o.i+1,'앞부터':o.j+1,'높이':o.h,...(o.h2?{'위':o.h2}:{}),...('mh'.includes(o.k)?{'지움':true}:o.k==='r'?{'개수':o.n}:o.n?{}:{'지움':true})}))}:{}),
+  ...(io?{'면':facesJSON(d)}:{}),...(io&&d.ov.length+d.gl.length?{'등각_부분고침':[...d.ov.filter(o=>o.k!=='t'),...ovPipe(d),...[...glMap(d).values()].filter(e=>d.gl.some(g=>g.a===e.a&&g.i===e.i&&g.j===e.j)).flatMap(e=>e.h.filter(h=>!d.ov.some(o=>o.k==='p'&&o.a===e.a&&o.i===e.i&&o.j===e.j&&near(o.h,h))).map(h=>({k:'p',a:e.a,i:e.i,j:e.j,h,n:0})))].map(o=>({'종류':{m:'발판표시',r:'난간',p:'안쪽수평재',h:'바깥파이프'}[o.k],'방향':o.a==='x'?'정면쪽':o.a==='y'?'앞뒤':'세로','왼쪽부터':o.i+1,'앞부터':o.j+1,'높이':o.h,...(o.h2?{'위':o.h2}:{}),...('mh'.includes(o.k)?{'지움':true}:o.k==='r'?{'개수':o.n}:o.n?{}:{'지움':true})}))}:{}),
   ...(memo.length?{'메모':memo}:{}),'확인필요':[...memo,
    ...(io?partNote(d):[]),...planNote(d),...(a=>a.length?['발판에서 끝나는 사다리(위로 안 나옴): '+a.map(o=>`${V(o.v)} ${o.b+1}번 칸 발판 ${m(o.y1)} m`).join(', ')]:[])(d.lads.filter(o=>o.mid==='d')),
    ...(a=>a.length?['칸 안 빔클램프에서 옆 수직재로 가는 파이프: '+a.map(o=>`${V(o.v)} ${clIn(d,o).b+1}번 칸 높이 ${m(o.y)} m에서 ${SN[o.to]}`).join(', ')]:[])(cls.filter(o=>(o.to==='L'||o.to==='R')&&(s=>s.b>=0&&!s.up)(clIn(d,o)))),
@@ -1670,6 +1679,10 @@ function tieRows(ys,lv,y1,set){const e=[0,...ys.filter(y=>y>0),y1],g=e.slice(1).
 /* 그림에서 누른 높이 y: 있던 가로선이면(tol 안) 지우고 없으면 넣음 */
 function tieTap(ys,y,y1,tol){const q=ys.filter(v=>Math.abs(v-y)<=tol).sort((a,b)=>Math.abs(a-y)-Math.abs(b-y))[0];if(q!=null)return ys.filter(v=>v!==q);if(y>y1-50){toast('지지대가 닿는 곳보다 아래를 눌러 주세요.');return null}return addY(ys,near10(y))}
 const levels=(v,b,lo=false)=>[...new Set([...(lo?[0]:[]),...lvOf(d).filter(y=>y>0)])].filter(y=>y<=topOf(d,v,b)+1);
+/* 통로 칸에서 이을 난간대 고르기 (면마다) */
+function passRows(v,b){const P=passOf(d).filter(p=>v===F?p.a==='x'&&p.i===b:p.a==='y'&&(d.two?p.f===(v===LS?'왼쪽':'오른쪽'):true)&&p.j===(v===LS?d.bay[LS].length-1-b:b));if(!P.length)return[];
+ const on=p=>d.ov.some(o=>o.k==='t'&&sameE(o,p)&&near(o.h,p.h)),flip=q=>{const a=q.every(on);strRun(()=>{d.ov=d.ov.filter(o=>!q.some(p=>sameE(o,p)&&(o.k==='t'&&near(o.h,p.h)||o.k==='p'&&p.z.some(h=>near(h,o.h)))));if(!a)d.ov.push(...q.map(p=>({k:'t',a:p.a,i:p.i,j:p.j,h:p.h})))})};
+ return[h('p',{class:'hint'},'발판 없는 통로 칸이에요. 옆 칸 난간대를 긴 파이프로 이었으면 그 발판 높이를 누르세요. 등각투상에만 나와요.'),...['앞','뒤','왼쪽','오른쪽'].map(f=>[f,P.filter(p=>p.f===f)]).filter(q=>q[1].length).map(([f,a])=>row(FN[f],...srt(a.map(p=>Math.round(p.h))).map(y=>{const q=a.filter(p=>near(p.h,y));return btn(m(y),()=>flip(q),q.every(on)?'on':'')})))]}
 function bayInsp(v,b,t){
  const W=d.bay[v],n=W.length,H=HOf(d),lv=lvOf(d),id='w'+b;
  const next=()=>{if(b<n-1){pick(t,b+1);$('#w'+(b+1)).focus()}else document.activeElement.blur()};
@@ -1677,7 +1690,7 @@ function bayInsp(v,b,t){
  return[ttl(`${vn(v,d)} ${b+1}번 칸`,n>1?()=>{sel=null;commit(()=>delBay(d,v,b))}:null),
   row('폭',num(id,W[b],100,30000,x=>commit(()=>setW(d,v,b,x),1),next),btn('← 칸 추가',()=>commit(()=>addBay(d,v,b,-1,W[b]))),btn('칸 추가 →',()=>commit(()=>addBay(d,v,b,1,W[b])))),
   row('꼭대기',...lv.slice(1).map(y=>btn(near(y,H)?'맨 위':m(y),()=>commit(()=>{d.top[v][b]=near(y,H)?null:y;tidy(d)}),near(y,top)?'on':''))),
-  row('바닥',...lv.slice(0,-1).filter(y=>y<top-1).map(y=>btn(y?m(y):'지면',()=>commit(()=>{d.bot[v][b]=y;tidy(d)}),near(y,bot)?'on':''))),
+  row('바닥',...lv.slice(0,-1).filter(y=>y<top-1).map(y=>btn(y?m(y):'지면',()=>commit(()=>{d.bot[v][b]=y;tidy(d)}),near(y,bot)?'on':''))),...passRows(v,b),
   h('p',{},'바닥을 올리면 옆으로 내민 칸이 돼요.')];
 }
 /* 기둥도메를 넣는 두 방식: 빔클램프에 지시선과 글자(cl) / 기둥을 그리고 지시선과 글자(pil) (사용자 2026-12-23) */
@@ -3069,7 +3082,7 @@ TAP.hw=(k,i)=>pick('hw',k,i);
 INSP.hw=(k,i)=>{const r=rulers(d.hand)[k],g=r.gap[i];if(!g)return null;const key=g.a+'_'+g.b,n=r.gap.length;
  const next=()=>{if(i<n-1){pick('hw',k,i+1);$('#h'+k+'_'+(i+1)).focus()}else document.activeElement.blur()};
  return[ttl(k===2?`아래에서 ${i+1}번째 단 높이`:`${k?'앞에서':tab==='등각'&&turn>1?'정면 왼쪽에서':'왼쪽에서'} ${i+1}번째 칸 폭`),
-  row('치수',num(`h${k}_${i}`,g.mm,50,30000,v=>hc(()=>setGap(k,key,v),1),next),'m',g.typed?btn('모눈대로',()=>hc(()=>setGap(k,key))):btn('이 값이 맞아요',()=>{hc(()=>setGap(k,key,g.mm),1);next();inspect()}))]};
+  row('치수',num(`h${k}_${i}`,g.mm,50,30000,v=>hc(()=>setGap(k,key,v),1),next),'m',g.typed?btn('모눈대로',()=>hc(()=>setGap(k,key))):btn('이 값이 맞아요',()=>{hc(()=>setGap(k,key,g.mm),1);next();inspect()})),...(k===2||r.gap.length!==d.bay[k===3?LS:k?S:F].length?[]:passRows(k===3?LS:k?S:F,i))]};
 /* 등각 옆면은 왼쪽·오른쪽이 헷갈려서 앞쪽·뒤쪽으로 */
 const outNm=(iso,f,L)=>iso&&AX[f]===S?(L?'앞쪽':'뒤쪽'):SN[L?'L':'R'];
 /* 손그림에서 고른 빔클램프 / 지지대 */
@@ -3095,7 +3108,7 @@ function cpInsp(){const key=cpKey(),g=hzGet(key);if(!g)return null;const H=hzHan
  return[h('h2',{},`${g.nm} 복사 (${m(g.h)} m)`,btn('끝',()=>{CPY=null;inspect();draw()})),row('',btn('위에 붙이기',()=>go(1)),btn('아래에 붙이기',()=>go(-1))),
   row('높이',...hs.map(y=>btn(m(y),()=>hzCopy(key,y),cpHas(key,y)?'on':'')),num('cph',g.h,0,HOf(d)+3000,v=>hzCopy(key,v))),h('p',{class:'hint'},'위와 아래는 다음 단의 같은 자리에 붙어요. 높이를 누르면 그 높이에 붙고, 색이 찬 높이에는 이미 있어요.')]}
 INSP.hz=key=>{const g=hzGet(key);if(!g)return null;const a=key.split('|'),C=isoCtx(d.hand),H=hzHang(key),hs=srt([...lvOf(d),...C.hs]).filter(y=>!H||H.ok(y)).filter((y,k,b)=>y>0&&(!k||y-b[k-1]>1));
- return[ttl(g.nm+(a[0]==='pg'?', '+FN[a[1]]:', 안쪽'),()=>{sel=null;a[0]==='ip'?hc(()=>{const e={a:a[1],i:+a[2],j:+a[3],h:g.h},w=d.ov.some(o=>o.k==='p'&&o.n&&o.a===e.a&&o.i===e.i&&o.j===e.j&&near(o.h,e.h));setOv('p',e,w?null:0)},0,()=>null):hc(()=>d.hand.pg[a[1]].splice(+a[2],1),0,a[1])},cpGo),
+ return[ttl(a[0]==='ip'&&ovPipe(d).some(o=>o.a===a[1]&&o.i===+a[2]&&o.j===+a[3]&&near(o.h,g.h))?'통로 칸에 이은 파이프':g.nm+(a[0]==='pg'?', '+FN[a[1]]:', 안쪽'),()=>{sel=null;a[0]==='ip'?hc(()=>{const e={a:a[1],i:+a[2],j:+a[3],h:g.h},w=d.ov.some(o=>o.k==='p'&&o.n&&o.a===e.a&&o.i===e.i&&o.j===e.j&&near(o.h,e.h));setOv('p',e,w?null:0)},0,()=>null):hc(()=>d.hand.pg[a[1]].splice(+a[2],1),0,a[1])},cpGo),
   row('높이',...hs.map(y=>btn(m(y),()=>hzPut(key,y),near(y,g.h)?'on':'')),num('hzh',g.h,0,HOf(d)+3000,v=>{const h=hangFit(H,v);if(h==null)return toast(NOHANG);hzPut(key,h)})),h('p',{class:'hint'},'위아래로 끌면 높이가 바뀌어요. 파이프에 걸리는 높이로만 가요.')]};
 INSP.fp=i=>{const o=d.fp[i];if(!o)return null;const K=tab==='평면'?fpSame(i):[i],q=fpGet(d,o),H=hangAt(d,q,i),set=z=>{if(K.length>1)return fpAll(i,{...q,...z});const w={...q,...z},h=hangFit(hangAt(d,w,i),w.h);if(h==null){inspect();return toast(NOHANG)}strRun(()=>{d.fp[i]=fpPut(d,{...w,h})})},hs=(H?H.hs:srt([...lvOf(d),...VS(d).flatMap(v=>decksOf(d,v)).map(k=>k.h)])).filter((y,k,a)=>!k||y-a[k-1]>1);
  return[ttl(fpN(o)+(K.length>1?` ${K.length}개, 같은 자리`:', 기둥 없이'),()=>{sel=null;strRun(()=>{d.fp=d.fp.filter((_,k)=>!K.includes(k))})},tab==='등각'?cpGo:null),K.length>1?h('p',{class:'hint'},`높이 ${srt(K.map(k=>d.fp[k].h)).map(m).join(', ')} m. 높이는 등각투상에서 하나씩 옮길 수 있어요.`):row('높이',...hs.map(y=>btn(m(y),()=>set({h:y}),near(y,o.h)?'on':'')),num('fph',o.h,0,HOf(d)+3000,v=>set({h:v}))),
@@ -4243,7 +4256,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')){const w=na
  w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{})}
 store.set('ok',1);loadBK();go('목록');
 /* 시험용 */
-window.__bigye={ladBars,ladAt,ladSpots,ladPut,ladStep,ladPx,get PLV(){return PLV},setSel:pick,plBox,plPut,hzCopy,hzGet,makePdf,usePeriod,setW,hatSeen,hatSpots,dkHit,dkPut,hatPut,deckPoly,propLns,pairH,airP,hangAt,hzHang,hzTo,rowPut,rowSpots,midOld,clampC,strFoot,strGnd,strDel,strTap,upL,dblV,dbls,glMap,inner,get tool(){return tool},get via(){return via},strBox,strLegs,strPut,hzAt,hzGet,floatP,fpGet,strBox3,strBoxV,strIn,strLink,clPipe,clIn,get sel(){return sel},get GEO(){return GEO},cutEnds,addLine,hc,autoHat,hatLads,hatPlace,oddLads,ladTop,get HL(){return HL},inner,withIso,setTwo,edges,isoCtx,isoSegs,isoErase,isoAdd,lineP,decksOf,railsOf,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get gone(){return gone},get ids(){return ids},get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladEnd,handDecks,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
+window.__bigye={passOf,ovPipe,ladBars,ladAt,ladSpots,ladPut,ladStep,ladPx,get PLV(){return PLV},setSel:pick,plBox,plPut,hzCopy,hzGet,makePdf,usePeriod,setW,hatSeen,hatSpots,dkHit,dkPut,hatPut,deckPoly,propLns,pairH,airP,hangAt,hzHang,hzTo,rowPut,rowSpots,midOld,clampC,strFoot,strGnd,strDel,strTap,upL,dblV,dbls,glMap,inner,get tool(){return tool},get via(){return via},strBox,strLegs,strPut,hzAt,hzGet,floatP,fpGet,strBox3,strBoxV,strIn,strLink,clPipe,clIn,get sel(){return sel},get GEO(){return GEO},cutEnds,addLine,hc,autoHat,hatLads,hatPlace,oddLads,ladTop,get HL(){return HL},inner,withIso,setTwo,edges,isoCtx,isoSegs,isoErase,isoAdd,lineP,decksOf,railsOf,choose,projAtT:(...a)=>projAt(...a),solid,healCorner,projP:(f,at)=>proj(f,HV[tab],at),pieces,get HU(){return HU},toHand,derive,facesJSON,proj:f=>proj(f),HV,go,check,get gone(){return gone},get ids(){return ids},get tab(){return tab},get d(){return d},set d(x){d=x},blank,toJSON,outText,open,addBay,delBay,setLift,addLift,delLift,lvOf,commit,fresh,ladEnd,handDecks,get turn(){return turn},get face(){return face},autoLads,suggest,rankOf,nk,sheetSVG,photo,readBook,limits,twin,get G(){return G}};
 }
 </script>
 </body>
