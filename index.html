@@ -1246,6 +1246,8 @@ function strDrag(v,i,k,was,dx,dy){const g=SGEO[i];if(!g)return null;const{A,B,C,
  return{x0,x1,y0,y1:y}}
 /* 화면에서 기둥도메의 왼쪽 끝과 폭 */
 function pilX(o){const{xs,k}=G,b=pilBay(o),bay=d.bay[o.v],q=b>=0&&b<bay.length?xs[b+1]-xs[b]:0,w=q?Math.min(q-14,Math.max(12,o.w*q/bay[b])):Math.max(14,Math.min(40,o.w*k));return[o.side==='R'?xs[o.c]+6:xs[o.c]-6-w,w]}
+/* 지면 글자: 등각투상과 정면·측면의 지면 선 끝 밑에 (사용자 2026-12-29). 보내는 사진에는 안 넣고, 하부구조물이 있으면 비계 밑이 지면이 아니라 안 씀 */
+const gndT=(x,y)=>PIC||baseOn()?'':T(x,y,'지면','font-size="14" font-weight="700" fill="#4d606d" stroke="#fff" stroke-width="4" paint-order="stroke" pointer-events="none"');
 function drawElev(v){
  const box=sheet(),W=box.clientWidth,Hh=box.clientHeight,bay=d.bay[v],lv=lvOf(d),H=HOf(d),n=bay.length;
  const cT=tool==='cl'||tool==='dome'&&domeBy==='cl',pT=tool==='dome'&&domeBy==='pil',LB=[],tx=[];let lb='';
@@ -1354,7 +1356,7 @@ function drawElev(v){
  s+=`<g id="gB"><rect x="0" y="${base+5}" width="${w}" height="${mb}" fill="#ffffffe6"/>`;
  if(PIC)s+=picWid(xs.map(x=>[x,base]),bay,41,8,w);else bay.forEach((q,b)=>!lb9(b)?0:s+=label('bay|'+b,xs[b],base+5,bw[b],44,m(q),isSel('bay',b)));
  s+=`</g><g id="gR" data-e="${xs[n]-x9}"><rect ${PIC?'display="none"':''} x="${x9+exR+10}" y="0" width="${mr+xs[n]-x9}" height="${hh}" fill="#ffffffe6"/>`;
- if(PIC)s+=picHgt(lv.map(Y),d.lift,xs[n]+exR,xs[n]+exR+24,hh);else d.lift.forEach((q,i)=>s+=label('lift|'+i,x9+exR+12,Y(lv[i+1])+(lh[i]-44)/2,52,44,m(q),isSel('lift',i)));s+='</g>';
+ if(PIC)s+=picHgt(lv.map(Y),d.lift,xs[n]+exR,xs[n]+exR+24,hh);else d.lift.forEach((q,i)=>s+=label('lift|'+i,x9+exR+12,Y(lv[i+1])+(lh[i]-44)/2,52,44,m(q),isSel('lift',i)));if(gndT(0,0))s+=`<rect x="${x9+exR+11}" y="${base+5}" width="56" height="${mb-5}" fill="#fff"/>`+gndT(x9+exR+29,base+16);s+='</g>';
  s+=gh+sH+mh+dist;if(PIC)PIC.m={k,fw:w-sum(bw),fh:hh-Ht*k0,base};paint(w,hh,s);
 }
 /* 칸 안 빔클램프를 골랐을 때: 파이프가 붙을 수 있는 네 쪽을 점선으로 미리 보여 주고, 화살표를 누르면 그쪽으로 (사용자 2026-12-24) */
@@ -2661,7 +2663,7 @@ function drawHand0(){
  if(!iso){const y=p(0,0)[1];if(y<Hh)s+=`<rect y="${y}" width="${W}" height="${Hh-y}" fill="#ffffffb0"/>`;s+=L(0,y,W,y,'#8a9aa5',lw(4));
   R[2].ps.slice(1).forEach(z=>s+=L(0,p(0,z)[1],W,p(0,z)[1],'#0b4f8a',1,'stroke-dasharray="3 6" opacity=".5"'))}
  else{const H=Math.max(6,...R[2].ps),q=[p(0,0),p(far,0),p(far,H),p(0,H)];
-  s+=(PIC?[]:HU&&HU[f]?HU[f].map(w=>{const P=proj(f,V,w.at).p;return[P(w.x0,w.z0),P(w.x1,w.z0),P(w.x1,w.z1),P(w.x0,w.z1)]}):[q]).map(q=>`<polygon points="${q.map(a=>a.join()).join(' ')}" fill="#0b4f8a12"/>`).join('')+L(...p(-1,0),...p(far+1.5,0),'#8a9aa5',lw(4),'stroke-linecap="round"')+((a,b)=>{const[q,o]=a[1]<b[1]?[a,b]:[b,a];return PIC||baseOn()?'':T(q[0]+(q[0]>o[0]?8:-8),q[1]+15,'지면','font-size="14" font-weight="700" fill="#4d606d" stroke="#fff" stroke-width="4" paint-order="stroke"')})(p(far+1.5,0),p(-1,0));
+  s+=(PIC?[]:HU&&HU[f]?HU[f].map(w=>{const P=proj(f,V,w.at).p;return[P(w.x0,w.z0),P(w.x1,w.z0),P(w.x1,w.z1),P(w.x0,w.z1)]}):[q]).map(q=>`<polygon points="${q.map(a=>a.join()).join(' ')}" fill="#0b4f8a12"/>`).join('')+L(...p(-1,0),...p(far+1.5,0),'#8a9aa5',lw(4),'stroke-linecap="round"')+((a,b)=>{const[q,o]=a[1]<b[1]?[a,b]:[b,a];return gndT(q[0]+(q[0]>o[0]?8:-8),q[1]+15)})(p(far+1.5,0),p(-1,0));
   s+=baseIso(hd);{const[a,b]=strIso(hd);s+=a;sH+=b}sH+=baseGapIso(hd,W)}
  // 구조물에 가린 곳 (strCut): 선마다 기둥·가새·나머지로 나눠서
  const SA=iso?null:strHandCut(hd,f),cutL=(l,g)=>!SA?g:!l||!isP(l)?SA.bay(g):isV(l)?SA.post(SA.col(l.x0),g):isD(l)?SA.face(g):SA.bay(g);
@@ -2692,7 +2694,9 @@ function drawHand0(){
   const[x,y]=out(c,t);s+=lab(`hw|${k}|${i}`,x,y,g,isSel('hw',k,i))})};
  if(!iso){const k=ri(hd,f),Hh=box.clientHeight-(PIC?0:cov);
   if(R[k].gap.length&&!PIC)s+=`<rect y="${Hh-40}" width="${W}" height="40" fill="#ffffffd8"/>`;if(R[2].gap.length&&!PIC)s+=`<rect x="${W-56}" width="56" height="${Hh}" fill="#ffffffd8"/>`;
-  place(k,q=>[p(q,0)[0],0],(c,t)=>[c[0],Hh-20-t*32],47);place(2,z=>[0,p(0,z)[1]],(c,t)=>[W-28-t*49,Math.min(c[1],Hh-58)],31)}
+  place(k,q=>[p(q,0)[0],0],(c,t)=>[c[0],Hh-20-t*32],47);place(2,z=>[0,p(0,z)[1]],(c,t)=>[W-28-t*49,Math.min(c[1],Hh-58)],31);
+  // 지면: 비계 오른쪽 옆, 밀거나 키워도 화면 안에. 치수 단추에 걸리면 왼쪽으로 비키고, 밑에 자리가 없으면 선 위로
+  const y=p(0,0)[1];if(!PIC&&y>0&&y<Hh-(R[k].gap.length?6:0)){const x0=Math.max(20,Math.min(W-(R[2].gap.length?56:0)-20,p(ex,0)[0]+24)),ok=(x,y)=>y+9<Hh&&DB.every(q=>{const X=q.map(a=>a[0]),Y=q.map(a=>a[1]);return x+16<=Math.min(...X)||x-16>=Math.max(...X)||y+8<=Math.min(...Y)||y-8>=Math.max(...Y)});let x=x0;while(x>20&&!ok(x,y+15))x-=3;s+=ok(x,y+15)?gndT(x,y+15):gndT(x0,y-12)}}
  else{const[X0,Lx]=liveX(0)||[0,extOf(hd,F)],[Y0,Dp]=liveX(1)||[0,dep(hd)],cu=cutR(0)||cutR(1),A=proj(nearF(),V,cu?nearF()==='뒤'?Dp:Y0:undefined).p,B=proj(nearS(),V,cu?nearS()==='오른쪽'?Lx:X0:undefined).p,g=turn%2?-1:1;   // 가까운 두 면의 아래에 폭, 화면 오른쪽 끝에 높이
   const[ovF,ovS]=baseOv(hd).map(v=>v*V.s);   // 폭 치수는 하부구조물 바깥에
   const ends=[[A,Lx],[B,Dp],[A,X0],[B,Y0]],lend=[[B,Dp],[A,X0],[B,Y0],[A,Lx]],[rx,lx]=turn%2?[Dp,Lx]:[Lx,Dp],r=rx||!lx,[E,u]=(r?ends:lend)[turn];
