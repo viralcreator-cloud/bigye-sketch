@@ -122,8 +122,7 @@ nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-w
 .step input{width:92px;text-align:right;font-weight:600;font-size:17px}
 /* 보내기 */
 #base:empty{display:none}#base .sw{flex:0 0 32px;width:32px;height:32px;min-width:0;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #c3ced6}#base .sw.on{box-shadow:0 0 0 3.5px var(--ink)}#base{margin:0 auto 18px}#base .card{padding:12px 14px}#base .row{margin:10px 0 0}#base h2{margin:0;font-size:17px}#base svg{display:block;width:100%;height:auto;margin-top:8px;touch-action:manipulation}#base .pk{margin-top:8px;padding:12px;border-radius:12px;background:var(--soft)}
-.half{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.shot{display:block;width:100%;height:auto;margin:0 auto 16px;background:#eef2f5;color:transparent}@media(max-width:592px){.page>.shot{width:calc(100% + 32px);max-width:none;margin:-4px -16px 16px}}
+.shot{display:block;width:100%;height:auto;margin:0 auto 16px;background:#eef2f5;color:transparent}@media(max-width:592px){.page>.shot{width:calc(100% + 32px);max-width:none;margin:-4px -16px 16px}}.shotno{padding:20px 16px;margin:0 0 16px;border-radius:12px;background:#eef2f5;text-align:center}
 ul.chk{padding:0;list-style:none;margin:14px auto}
 ul.chk li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 14px;margin:8px 0;border-radius:12px;background:#fff1cf;font-size:15px}
 ul.chk li button{flex:none;min-height:40px;font-size:14px;font-weight:600;color:var(--blue);border-color:#e6d3a0}
@@ -3386,8 +3385,9 @@ function open(x){d=x;HI=null;undo=[];redo=[];zoom=1;tool='size';via=false;for(co
  if(x.hand){x.hand.link=x.hand.link||{[F]:true,[S]:true};for(const f of FACES)x.hand.pg[f]=x.hand.pg[f].filter(l=>l.t!=='r');if(!x.raw&&!x.hOld&&!(x.hErr&&x.hErr.length)&&healCorner(x.hand))derive(x);if(!x.hOld&&!x.hand.fx)midOld(x);x.hand.fx=1;if(!x.raw&&!x.hOld&&!(x.hErr&&x.hErr.length))for(const f of['앞',mainF(x,S)])if((x.hand.pg[f]||[]).some(l=>pairH(x.hand,f,l)))pairBr(x.hand,f)}
  reRail(x);go(x.home||F)}
 const fileName=()=>'폰스케치_'+(d.loc.trim().replace(/[\\/:*?"<>|]/g,'_')||'이름없음')+'_'+(()=>{const x=new Date,p=n=>String(n).padStart(2,'0');return`${x.getFullYear()}${p(x.getMonth()+1)}${p(x.getDate())}_${p(x.getHours())}${p(x.getMinutes())}`})()+'.txt';
-function sent(){d.sent=Date.now();all[d.id]=d;store.set('d:'+d.id,d);go('보내기')}
-function saveFile(){const u=URL.createObjectURL(new Blob([outText(d)],{type:'text/plain;charset=utf-8'})),a=h('a',{href:u,download:fileName()});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3)}
+/* 보낸 때만 고쳐 적음. 화면을 통째로 다시 그리면 사진도 새로 만들어야 해서, 그 사이에 사진이 깨질 수 있음 */
+function sent(){d.sent=Date.now();all[d.id]=d;store.set('d:'+d.id,d);const e=$('#sentAt');if(e){e.textContent=sentText();e.hidden=false}}
+const sentText=()=>d.sent?'마지막으로 보낸 때: '+when(d.sent):'';
 /* 한 화면을 사진용으로 그림: 도구·고른 표시 없이 */
 function snap(t,md,w,hh,lw=.6){const was=[tab,tool,sel,zoom,htool,face,d.mode],hv={...HV},g=G,p=PIC={clientWidth:w,clientHeight:hh,lw,innerHTML:''};
  try{for(const k in HV)delete HV[k];tab=t;tool='';sel=null;zoom=1;htool='pen';face=t==='등각'&&d.hand.pg[nearF()].length?nearF():'앞';d.mode=md;draw()}
@@ -3426,8 +3426,15 @@ function sheetSVG0(){
  // 현장 정보의 메모: 도면 밑에 쓴 그대로 다 (사용자 2026-12-24)
  if(ML.length){s+=`<rect x="16" y="${y}" width="${W-32}" height="${MH}" rx="20" fill="#fff" stroke="#d5dde3" stroke-width="2"/>`+tx(36,y+71,'메모',50,'#0b4f8a',800);ML.forEach((t,i)=>s+=tx(176,y+71+i*68,t,50,'#0f1d28',600))}
  return{w:W,h:H0,s:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H0}" viewBox="0 0 ${W} ${H0}" font-family="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif">${s}</svg>`}}
+/* 다 쓴 캔버스는 바로 비움: 아이폰은 캔버스에 쓸 기억 자리가 적어, 차면 빈 그림("data:,")을 돌려줌. 빈 그림이면 만들지 못한 것으로 침 */
 async function photo(o=sheetSVG()){const im=new Image;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(o.s);await im.decode();
- const c=h('canvas',{width:o.w,height:o.h});c.getContext('2d').drawImage(im,0,0);return{url:c.toDataURL('image/png'),blob:await new Promise(r=>c.toBlob(r,'image/png'))}}
+ const c=h('canvas',{width:o.w,height:o.h});try{c.getContext('2d').drawImage(im,0,0);const url=c.toDataURL('image/png'),blob=await new Promise(r=>c.toBlob(r,'image/png'));if(url.length<1000||!blob)throw Error('빈 사진');return{url,blob}}finally{c.width=c.height=0}}
+/* 보내기 화면의 사진 미리보기. 깨지면 물음표를 보이지 않고 몇 번 다시 만들고, 그래도 안 되면 다시 그리는 단추를 보임 (사용자 2026-12-31 아이폰에서 파일로 저장한 뒤 사진이 깨짐).
+   got = 만든 사진을 받는 곳 */
+function shotView(got){const img=h('img',{class:'shot',alt:'스케치 사진 미리보기',style:'visibility:hidden'}),no=h('div',{class:'shotno',hidden:''},h('p',{role:'status'},'사진 미리보기를 못 그렸어요.'),btn('다시 그리기',()=>{n=0;no.hidden=true;img.hidden=false;make()}));let o,n=0;
+ const make=async()=>{try{o=o||sheetSVG();img.width=o.w;img.height=o.h;const p=await photo(o);got(p);img.src=n%2?URL.createObjectURL(p.blob):p.url}catch(e){console.error(e);fail()}},
+  fail=()=>{img.style.visibility='hidden';if(n<3)setTimeout(()=>{if(img.isConnected)make()},[400,1500,4000][n++]);else{img.hidden=true;no.hidden=false}};
+ img.onload=()=>{img.style.visibility=''};img.onerror=fail;make();return[img,no]}
 /* ---------------------------------------------------------------- 설치/해체계획서 PDF (이름은 사용자 2026-12-25, 도각 씌운 PDF. 사용자 2026-12-24 "앱에서 도각 끠운 pdf만들기 기능도 넣어줘")
    PC 프로그램의 도각(축척 1, 40206×26290, y 는 아래에서 위로)과 같은 선·글자·칸. DGL 선 [x1 y1 x2 y2]. 양식의 글은 밑의 DGP */
 const DGL='26726 25410 26726 880;879 23500 19191 23500;8234 25410 8234 23500;19191 25410 19191 23500;26726 24860 39326 24860;26726 24310 39326 24310;26726 22660 39326 22660;28926 25410 28926 22660;28002 22108 28002 7352;32219 22658 32219 7352;26726 23760 39326 23760;26726 23210 39326 23210;31699 23760 31699 23210;35468 23760 35468 23210;26726 22108 39326 22108;26726 20710 39326 20710;26726 19838 39326 19838;26726 19272 39326 19272;26726 18612 39326 18612;26726 17952 39326 17952;26726 17410 39326 17410;28002 16464 39326 16464;28002 15456 39326 15456;26726 14440 39326 14440;29192 17410 29192 14440;26726 13041 39326 13041;26726 11972 39326 11972;26726 11312 39326 11312;28002 10762 38092 10762;28002 10212 38092 10212;28002 9662 38092 9662;28002 9112 38092 9112;28002 8562 38092 8562;26726 8012 39326 8012;26726 6802 39326 6802;26726 5592 39326 5592;26726 4932 39326 4932;33026 6802 33026 880;25767 25410 25767 20460;19937 25410 19937 20460;25767 24860 19937 24860;25767 24310 19937 24310;25767 22660 19937 22660;25767 22110 19937 22110;25767 20460 19937 20460;21502 24860 21502 20460;38092 22658 38092 7352;28991 6802 28991 5592;35291 6802 35291 4932;35526 25410 35526 23760;37226 25410 37226 23760;33043 23760 33043 23210;36704 23760 36704 23210;26726 6197 39326 6197;26726 7352 39326 7352;33026 4272 39326 4272',
@@ -4141,7 +4148,7 @@ const dgOx=(841.89/PTU-DGW)/2,dgOy=(595.28/PTU-DGH)/2,dgPen=(w,f)=>w===1?PEN:w<1
   o.push('Q');return o.join('\n')};
 /* PDF: 기본 A4 가로, 도면이 커서 도각이 늘어났거나 등각이 많이 작아지면 A3 가로 (사용자 2026-12-24). 선과 글자가 모두 선·윤곽이라 키워도 안 뭉개지고, 휴대폰에 든 글꼴과 상관없이 늘 같은 모양 */
 async function makePdf(){const w=d,enc=new TextEncoder,pg=[];d=cutEnds(d);let S0;try{S0=[dgPage(false)];if(isoOut(d))S0.push(dgPage(true))}finally{d=w}const A3=S0.some(o=>o.big),PW=A3?1190.55:841.89,PH=A3?841.89:595.28,f=PW/841.89;
- for(const o of S0){const q={};if(!pg.length){const im=new Image,t=h('canvas',{width:1400,height:990}),g=t.getContext('2d');im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="990" viewBox="0 0 ${841.89/PTU} ${595.28/PTU}">${dgSvg(o,f)}</svg>`);await im.decode();g.fillStyle='#fff';g.fillRect(0,0,1400,990);g.drawImage(im,0,0,1400,990);q.v=t.toDataURL('image/png')}
+ for(const o of S0){const q={};if(!pg.length){const im=new Image,t=h('canvas',{width:1400,height:990}),g=t.getContext('2d');im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="990" viewBox="0 0 ${841.89/PTU} ${595.28/PTU}">${dgSvg(o,f)}</svg>`);await im.decode();g.fillStyle='#fff';g.fillRect(0,0,1400,990);g.drawImage(im,0,0,1400,990);q.v=t.toDataURL('image/png');t.width=t.height=0}
   q.c=enc.encode(dgPdf(o,f));q.z='';if(window.CompressionStream)try{q.c=new Uint8Array(await new Response(new Blob([q.c]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());q.z='/Filter/FlateDecode'}catch{}pg.push(q)}
  const out=[],off=[];let at=0;const add=b=>{if(typeof b==='string')b=enc.encode(b);out.push(b);at+=b.length},obj=(n,b,st)=>{off[n]=at;add(`${n} 0 obj\n${b}`);if(st){add('\nstream\n');add(st);add('\nendstream')}add('\nendobj\n')};
  add('%PDF-1.4\n%\u00e2\u00e3\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Count ${pg.length}/Kids[${pg.map((_,i)=>`${3+i*2} 0 R`).join(' ')}]>>`);
@@ -4151,9 +4158,9 @@ async function makePdf(){const w=d,enc=new TextEncoder,pg=[];d=cutEnds(d);let S0
 const pdfName=()=>{const x=new Date,p=n=>String(n).padStart(2,'0'),mt=v=>+(v/1000).toFixed(4);return`설치해체계획서_${d.loc.trim().replace(/[\\/:*?"<>|]/g,'_')||'이름없음'}_${mt(liveW(d,F))}x${mt(liveW(d,S))}x${mt(HOf(d))}_${x.getFullYear()}${p(x.getMonth()+1)}${p(x.getDate())}.pdf`};
 let pdfOn=false;
 async function pdfGo(){if(pdfOn)return;pdfOn=true;toast('PDF를 만드는 중이에요.');let o;await new Promise(r=>setTimeout(r,60));try{o=await makePdf()}catch(e){toast('PDF를 못 만들었어요. [사진으로 저장]을 써 주세요.');console.error(e);return}finally{pdfOn=false}
- gotFile('PDF',pdfName(),o.blob,'설치/해체계획서 PDF를 만들었어요',h('img',{class:'shot',alt:'PDF 첫 장 미리보기',src:o.v}),h('p',{class:'hint'},`${o.p} 가로 ${o.n}장${o.n>1?' (설치도면, 등각투상도)':''}, ${(o.blob.size/1048576).toFixed(1)}MB.${o.p==='A3'?' 도면이 커서 A3로 했어요.':''}`))}
+ gotFile('PDF',pdfName(),o.blob,'설치/해체계획서 PDF를 만들었어요',h('img',{class:'shot',alt:'PDF 첫 장 미리보기',src:o.v,onerror:e=>{e.target.hidden=true}}),h('p',{class:'hint'},`${o.p} 가로 ${o.n}장${o.n>1?' (설치도면, 등각투상도)':''}, ${(o.blob.size/1048576).toFixed(1)}MB.${o.p==='A3'?' 도면이 커서 A3로 했어요.':''}`))}
 /* 폰에서 바로 DWG: PC 프로그램이 만드는 DWG 와 같은 도각·블록 (사용자 2026-12-28) */
-async function dwgGo(){if(pdfOn)return;pdfOn=true;toast('DWG를 만드는 중이에요.');let b;await new Promise(r=>setTimeout(r,60));try{b=dwgSheet(toJSON(cutEnds(d)),await dwgBase())}catch(e){toast(e.message==='old'?'이 휴대폰은 인터넷 앱이 오래되어 DWG를 못 만들어요. 휴대폰을 업데이트하거나 [값 복사]를 써 주세요.':'DWG를 못 만들었어요. [값 복사]로 PC에서 만들어 주세요.');console.error(e);return}finally{pdfOn=false}
+async function dwgGo(){if(pdfOn)return;pdfOn=true;toast('DWG를 만드는 중이에요.');let b;await new Promise(r=>setTimeout(r,60));try{b=dwgSheet(toJSON(cutEnds(d)),await dwgBase())}catch(e){toast(e.message==='old'?'이 휴대폰은 인터넷 앱이 오래되어 DWG를 못 만들어요. 휴대폰을 업데이트해 주세요.':'DWG를 못 만들었어요. 다시 눌러 보고, 그래도 안 되면 PDF로 보내 주세요.');console.error(e);return}finally{pdfOn=false}
  gotFile('DWG',pdfName().replace(/^설치해체계획서/,isoOut(d)?'등각투상도면':'설치도면').replace(/pdf$/,'dwg'),new Blob([b],{type:'application/acad'}),'DWG 도면을 만들었어요',h('p',{class:'hint'},`도각을 씌운 설치도면${isoOut(d)?'과 등각투상도':''}, ${Math.max(1,Math.round(b.length/1024))}KB. AutoCAD에서 바로 열려요. 낼 도면이면 CAD에서 한 번 확인하고 보내세요.`))}
 /* 만든 파일을 보내거나 저장하는 창. k = PDF / DWG, n 파일 이름, body 가운데에 보일 것 */
 function gotFile(k,n,blob,ttl,...body){
@@ -4176,19 +4183,11 @@ function askSend(name,run,any){const c=check(d);if(!any&&c.some(x=>x.bad))return
  const old=document.activeElement,box=h('div',{id:'ask',onclick:e=>{if(e.target===box)shut()},onkeydown:e=>{if(e.key==='Escape')shut()}}),shut=()=>{box.remove();if(old&&old.isConnected)old.focus()},ok=btn('확인했어요. '+name,()=>{shut();run()},'main big');
  box.append(h('div',{role:'alertdialog','aria-modal':'true','aria-labelledby':'askt'},h('h2',{id:'askt'},`보내기 전에 ${c.length}가지를 확인하세요`),h('ul',{class:'chk'},c.map(x=>h('li',{},h('span',{},any&&x.t.startsWith('설치위치를 적어야')?'설치위치를 안 적었어요.':x.t),x.to?btn('고치기',()=>{box.remove();fixGo(x)}):null))),ok,btn('돌아가서 고치기',shut,'big')));
  document.body.append(box);ok.focus({preventScroll:true})}
-/* 사진 바로 보내기: 보내기 화면의 도면 사진을 카톡 등으로 곧장 공유 (사용자 2026-12-24). PC 로 줄 값은 [값 복사]·[파일로 저장] */
+/* 사진 바로 보내기: 보내기 화면의 도면 사진을 카톡 등으로 곧장 공유 (사용자 2026-12-24). [값 복사]·[파일로 저장]은 사용자가 지움 (2026-12-31) */
 async function sharePhoto(p){if(!p)return toast('사진을 만드는 중이에요. 잠시 뒤에 다시 눌러 주세요.');
  const f=new File([p.blob],fileName().replace(/\.txt$/,'.png'),{type:'image/png'});
  if(!(navigator.canShare&&navigator.canShare({files:[f]})))return toast('이 브라우저는 사진 공유가 안 돼요. [사진으로 저장]을 써 주세요.');
  try{await navigator.share({files:[f]});sent()}catch(e){if(e.name!=='AbortError')toast('공유가 안 돼요. [사진으로 저장]을 써 주세요.')}}
-/* PC 브라우저에서 [값 복사]를 누르면 PC 도면 프로그램을 띄움 (사용자 2026-12-24). 프로그램을 한 번 직접 켜면 윈도우에 bigye: 주소가 등록되고, 뜬 프로그램이 복사한 값을 스스로 채움.
-   주소에는 값을 싣지 않음 */
-const WIN=/Windows NT/.test(navigator.userAgent);
-function openPc(){let b=false;const f=()=>{b=true};addEventListener('blur',f);if(/Firefox/.test(navigator.userAgent)){const e=h('iframe',{hidden:'',src:'bigye:paste'});document.body.append(e);setTimeout(()=>e.remove(),3e3)}else location.href='bigye:paste';
- toast('복사했어요. PC 도면 프로그램을 여는 중이에요.');setTimeout(()=>{removeEventListener('blur',f);if(!b&&document.hasFocus())toast('프로그램이 안 떴으면 PC에 있는 비계 도면 프로그램을 한 번만 직접 켜 주세요. 그다음부터는 저절로 떠요.',9e3)},3e3)}
-async function copy(){const t=outText(d);let ok=false;
- try{await navigator.clipboard.writeText(t);ok=true}catch{const a=h('textarea',{value:t,style:'position:fixed;top:0'});document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}
- if(ok)sent();if(ok&&WIN)return openPc();toast(ok?'복사했어요. 카톡 나에게 보내기 등에 붙여넣으세요.':'복사가 안 돼요. [파일로 저장]을 써 주세요.')}
 /* 브라우저가 스스로 띄우는 설치 안내도 막음 (사용자 2026-12-23: 홈 화면에 추가 안내 삭제) */
 addEventListener('beforeinstallprompt',e=>e.preventDefault());
 /* 이름·위치 추천: 앱에는 넣지 않음. 폰_도각정보.txt 를 고른 휴대폰에만 저장 */
@@ -4345,20 +4344,16 @@ const PAGES={
   return[h('h1',{},'현장 정보'),guBox(),baseBox(),...f('loc','설치위치','예: V1L 2F 3bay A5'),...f('owner','원청사'),...f('user','사용업체','비우면 원청사와 같아요'),...f('man','업체 담당자'),...f('dept','SEC 부서','비우면 시공그룹으로 나와요'),...f('sec','SEC 담당자','비워도 돼요'),
    h('label',{for:'imemo'},'메모'),h('textarea',{id:'imemo',rows:3,placeholder:'예시) 철거재설치, 수정비계, 긴급 사용',value:d.memo,onchange:e=>{const v=e.target.value;commit(()=>{d.memo=v},1)}}),h('p',{class:'hint'},'메모는 보내는 사진에만 나와요. PDF와 도면에는 안 나와요.'),
    book]},
- '보내기':()=>{withIso();const c=check(d),bad=c.some(x=>x.bad),img=h('img',{class:'shot',alt:'스케치 사진 미리보기'});let ph=null;
-  try{const o=sheetSVG();img.width=o.w;img.height=o.h;photo(o).then(p=>{ph=p;img.src=p.url}).catch(()=>{img.hidden=true})}catch{img.hidden=true}
-  return[img,guBox(),d.gu?h('div',{class:'row'},h('span',{style:'flex:1'},`하부구조물: ${d.mx?'섞임, ':''}${d.base?bZ(d).map(pltName).join(' · ')+(q=>q?`, 기둥 ${q}`:'')(flText(d)):FLR[0]}`),btn('고치기',toBase)):null,
+ '보내기':()=>{withIso();const c=check(d),bad=c.some(x=>x.bad);let ph=null;
+  return[...shotView(p=>{ph=p}),guBox(),d.gu?h('div',{class:'row'},h('span',{style:'flex:1'},`하부구조물: ${d.mx?'섞임, ':''}${d.base?bZ(d).map(pltName).join(' · ')+(q=>q?`, 기둥 ${q}`:'')(flText(d)):FLR[0]}`),btn('고치기',toBase)):null,
    h('ul',{class:'chk'},c.length?c.map(x=>h('li',{class:x.bad?'bad':''},h('span',{},x.t),x.to?btn('고치기',()=>fixGo(x)):null)):h('li',{class:'ok'},'빠진 것 없이 준비됐어요.')),
    h('button',{type:'button',class:'main big',onclick:()=>askSend('사진 바로 보내기',()=>sharePhoto(ph),1)},'사진 바로 보내기'),
    h('button',{type:'button',class:'big',onclick:()=>savePhoto(ph)},'사진으로 저장'),
    h('button',{type:'button',class:'big',disabled:bad,onclick:()=>askSend('PDF 만들기',pdfGo)},'설치/해체계획서 PDF 만들기'),
    h('button',{type:'button',class:'big',disabled:bad,onclick:()=>askSend('DWG 만들기',dwgGo)},'도면 DWG 만들기'),
-   h('div',{class:'half'},h('button',{type:'button',class:'big',disabled:bad,onclick:()=>askSend('값 복사',copy)},'값 복사'),
-    h('button',{type:'button',class:'big',disabled:bad,onclick:()=>askSend('파일로 저장',()=>{saveFile();sent();toast('파일로 저장했어요.')})},'파일로 저장')),
-   bad?h('p',{class:'hint'},'위의 빨간 줄을 고치면 PDF 만들기, DWG 만들기, 값 복사, 파일로 저장이 켜져요.'):null,
-   d.sent?h('p',{class:'hint'},'마지막으로 보낸 때: '+when(d.sent)):null,
-   WIN?h('p',{class:'hint'},'이 PC에서는 [값 복사]를 누르면 도면 프로그램이 저절로 뜨고 값이 채워져요.'):null,
-   h('p',{class:'hint'},'[도면 DWG 만들기]는 PC 없이 이 휴대폰에서 바로 CAD 파일을 만들어요. PC 프로그램으로 만들 때는 사진 말고 [값 복사]나 [파일로 저장]으로 보내세요. 인터넷이 안 돼도 스케치는 휴대폰에 남아 있어요.')].filter(Boolean)}
+   bad?h('p',{class:'hint'},'위의 빨간 줄을 고치면 PDF 만들기와 DWG 만들기가 켜져요.'):null,
+   h('p',{id:'sentAt',class:'hint',...(d.sent?{}:{hidden:''})},sentText()),
+   h('p',{class:'hint'},'[도면 DWG 만들기]는 PC 없이 이 휴대폰에서 바로 CAD 파일을 만들어요. 인터넷이 안 돼도 스케치는 휴대폰에 남아 있어요.')].filter(Boolean)}
 };
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab)};
 $('#bHome').onclick=()=>go('목록');
