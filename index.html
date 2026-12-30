@@ -123,6 +123,7 @@ nav.two button{font-size:14px;padding:4px 2px;letter-spacing:-.03em}@media(max-w
 /* 보내기 */
 #base:empty{display:none}#base .sw{flex:0 0 32px;width:32px;height:32px;min-width:0;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #c3ced6}#base .sw.on{box-shadow:0 0 0 3.5px var(--ink)}#base{margin:0 auto 18px}#base .card{padding:12px 14px}#base .row{margin:10px 0 0}#base h2{margin:0;font-size:17px}#base svg{display:block;width:100%;height:auto;margin-top:8px;touch-action:manipulation}#base .pk{margin-top:8px;padding:12px;border-radius:12px;background:var(--soft)}
 .shot{display:block;width:100%;height:auto;margin:0 auto 16px;background:#eef2f5;color:transparent}@media(max-width:592px){.page>.shot{width:calc(100% + 32px);max-width:none;margin:-4px -16px 16px}}.shotno{padding:20px 16px;margin:0 0 16px;border-radius:12px;background:#eef2f5;text-align:center}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 ul.chk{padding:0;list-style:none;margin:14px auto}
 ul.chk li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 14px;margin:8px 0;border-radius:12px;background:#fff1cf;font-size:15px}
 ul.chk li button{flex:none;min-height:40px;font-size:14px;font-weight:600;color:var(--blue);border-color:#e6d3a0}
@@ -4161,13 +4162,20 @@ async function pdfGo(){if(pdfOn)return;pdfOn=true;toast('PDF를 만드는 중이
  gotFile('PDF',pdfName(),o.blob,'설치/해체계획서 PDF를 만들었어요',h('img',{class:'shot',alt:'PDF 첫 장 미리보기',src:o.v,onerror:e=>{e.target.hidden=true}}),h('p',{class:'hint'},`${o.p} 가로 ${o.n}장${o.n>1?' (설치도면, 등각투상도)':''}, ${(o.blob.size/1048576).toFixed(1)}MB.${o.p==='A3'?' 도면이 커서 A3로 했어요.':''}`))}
 /* 폰에서 바로 DWG: PC 프로그램이 만드는 DWG 와 같은 도각·블록 (사용자 2026-12-28) */
 async function dwgGo(){if(pdfOn)return;pdfOn=true;toast('DWG를 만드는 중이에요.');let b;await new Promise(r=>setTimeout(r,60));try{b=dwgSheet(toJSON(cutEnds(d)),await dwgBase())}catch(e){toast(e.message==='old'?'이 휴대폰은 인터넷 앱이 오래되어 DWG를 못 만들어요. 휴대폰을 업데이트해 주세요.':'DWG를 못 만들었어요. 다시 눌러 보고, 그래도 안 되면 PDF로 보내 주세요.');console.error(e);return}finally{pdfOn=false}
- gotFile('DWG',pdfName().replace(/^설치해체계획서/,isoOut(d)?'등각투상도면':'설치도면').replace(/pdf$/,'dwg'),new Blob([b],{type:'application/acad'}),'DWG 도면을 만들었어요',h('p',{class:'hint'},`도각을 씌운 설치도면${isoOut(d)?'과 등각투상도':''}, ${Math.max(1,Math.round(b.length/1024))}KB. AutoCAD에서 바로 열려요. 낼 도면이면 CAD에서 한 번 확인하고 보내세요.`))}
+ gotFile('DWG',pdfName().replace(/^설치해체계획서/,isoOut(d)?'등각투상도면':'설치도면').replace(/pdf$/,'dwg'),new Blob([b],{type:'application/acad'}),'DWG 도면을 만들었어요',h('p',{class:'hint'},`도각을 씌운 설치도면${isoOut(d)?'과 등각투상도':''}, ${Math.max(1,Math.round(b.length/1024))}KB. AutoCAD에서 바로 열려요. 제출 도면이면 CAD에서 한 번 확인하고 보내세요.`))}
+/* [캐드뷰에서 확인] (사용자 2026-12-31): 만든 DWG 를 업무 포털의 새 창(app-window.html)에서 회사 캐드뷰로 엶. 도면은 이 브라우저의 저장소(가도면 생성기와 같은 자리)로만 넘김.
+   캐드뷰가 업무 포털 주소에서 보낸 도면만 받으므로 포털에서만 단추를 보임. 새 창이 열리면 이 화면이 멈출 수 있어, 누르기 전에 미리 넣어 둠 */
+const PORTAL=location.hostname==='sejong-workspace.szibit.workers.dev';
+const cadPut=(id,name,blob)=>blob.arrayBuffer().then(data=>new Promise((ok,no)=>{const q=indexedDB.open('gadomyeon-cad',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no(q.error);
+ q.onsuccess=()=>{const b=q.result,t=b.transaction('f','readwrite');t.objectStore('f').put({id,name,data},'last');t.oncomplete=()=>{b.close();ok()};t.onerror=t.onabort=()=>{b.close();no(t.error)}}}));
+function cadBtn(name,blob){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8),b=btn('캐드뷰에서 확인',()=>{const a=h('a',{href:'./app-window.html?app=cad&from=sketch&dwg='+id,target:'_blank',rel:'opener'});document.body.append(a);a.click();a.remove()},'big');
+ b.disabled=true;cadPut(id,name,blob).then(()=>{b.disabled=false}).catch(e=>{console.error(e);b.textContent='캐드뷰로 넘기지 못했어요'});return b}
 /* 만든 파일을 보내거나 저장하는 창. k = PDF / DWG, n 파일 이름, body 가운데에 보일 것 */
 function gotFile(k,n,blob,ttl,...body){
  $('#toast').hidden=true;const f=new File([blob],n,{type:blob.type}),can=!!(navigator.canShare&&navigator.canShare({files:[f]})),old=document.activeElement,box=h('div',{id:'ask',onclick:e=>{if(e.target===box)shut()},onkeydown:e=>{if(e.key==='Escape')shut()}}),shut=()=>{box.remove();if(old&&old.isConnected)old.focus()};
  const share=async()=>{try{await navigator.share({files:[f]});shut()}catch(e){if(e.name!=='AbortError')toast(`공유가 안 돼요. [${k} 저장]을 써 주세요.`)}},save=()=>{const u=URL.createObjectURL(blob),a=h('a',{href:u,download:n});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);shut();toast(k+'로 저장했어요. 다운로드에 있어요.')};
  const b=IOS&&can?[btn(k+' 보내기·저장',share,'main big')]:[btn(k+' 저장',save,'main big'),can?btn(k+' 바로 보내기',share,'big'):null];
- box.append(h('div',{role:'dialog','aria-modal':'true','aria-labelledby':'askt'},h('h2',{id:'askt'},ttl),...body,...b.filter(Boolean),btn('닫기',shut,'big')));document.body.append(box);b[0].focus({preventScroll:true})}
+ box.append(h('div',{role:'dialog','aria-modal':'true','aria-labelledby':'askt'},h('h2',{id:'askt'},ttl),...body,...b.filter(Boolean),k==='DWG'&&PORTAL?cadBtn(n,blob):null,btn('닫기',shut,'big')));document.body.append(box);b[0].focus({preventScroll:true})}
 /* 아이폰은 공유 창의 [이미지 저장]이라야 사진 앱에 들어감. 갤럭시는 바로 내려받기 */
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 async function savePhoto(p){if(!p)return toast('사진을 만드는 중이에요. 잠시 뒤에 다시 눌러 주세요.');
@@ -4183,11 +4191,15 @@ function askSend(name,run,any){const c=check(d);if(!any&&c.some(x=>x.bad))return
  const old=document.activeElement,box=h('div',{id:'ask',onclick:e=>{if(e.target===box)shut()},onkeydown:e=>{if(e.key==='Escape')shut()}}),shut=()=>{box.remove();if(old&&old.isConnected)old.focus()},ok=btn('확인했어요. '+name,()=>{shut();run()},'main big');
  box.append(h('div',{role:'alertdialog','aria-modal':'true','aria-labelledby':'askt'},h('h2',{id:'askt'},`보내기 전에 ${c.length}가지를 확인하세요`),h('ul',{class:'chk'},c.map(x=>h('li',{},h('span',{},any&&x.t.startsWith('설치위치를 적어야')?'설치위치를 안 적었어요.':x.t),x.to?btn('고치기',()=>{box.remove();fixGo(x)}):null))),ok,btn('돌아가서 고치기',shut,'big')));
  document.body.append(box);ok.focus({preventScroll:true})}
-/* 사진 바로 보내기: 보내기 화면의 도면 사진을 카톡 등으로 곧장 공유 (사용자 2026-12-24). [값 복사]·[파일로 저장]은 사용자가 지움 (2026-12-31) */
+/* 사진 바로 보내기: 보내기 화면의 도면 사진을 카톡 등으로 곧장 공유 (사용자 2026-12-24). [파일로 저장]은 사용자가 지움 (2026-12-31) */
 async function sharePhoto(p){if(!p)return toast('사진을 만드는 중이에요. 잠시 뒤에 다시 눌러 주세요.');
  const f=new File([p.blob],fileName().replace(/\.txt$/,'.png'),{type:'image/png'});
  if(!(navigator.canShare&&navigator.canShare({files:[f]})))return toast('이 브라우저는 사진 공유가 안 돼요. [사진으로 저장]을 써 주세요.');
  try{await navigator.share({files:[f]});sent()}catch(e){if(e.name!=='AbortError')toast('공유가 안 돼요. [사진으로 저장]을 써 주세요.')}}
+/* [JSON 값 복사] (사용자 2026-12-31 다시 넣음): PC 도면 프로그램의 왼쪽 칸에 붙여넣는 값. 프로그램이 켜져 있으면 그 창으로 돌아갈 때 스스로 채움. 구조 사전점검은 붙여넣기를 받지 않음 */
+async function copyJson(){const t=JSON.stringify(toJSON(cutEnds(d)));let ok=false;
+ try{await navigator.clipboard.writeText(t);ok=true}catch{const a=h('textarea',{value:t,readonly:'',style:'position:fixed;top:0'});document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}
+ if(ok)sent();toast(ok?'JSON 값을 복사했어요. PC 비계 도면 프로그램에 붙여넣으세요.':'복사가 안 돼요. 다시 눌러 주세요.')}
 /* 브라우저가 스스로 띄우는 설치 안내도 막음 (사용자 2026-12-23: 홈 화면에 추가 안내 삭제) */
 addEventListener('beforeinstallprompt',e=>e.preventDefault());
 /* 이름·위치 추천: 앱에는 넣지 않음. 폰_도각정보.txt 를 고른 휴대폰에만 저장 */
@@ -4350,8 +4362,10 @@ const PAGES={
    h('button',{type:'button',class:'main big',onclick:()=>askSend('사진 바로 보내기',()=>sharePhoto(ph),1)},'사진 바로 보내기'),
    h('button',{type:'button',class:'big',onclick:()=>savePhoto(ph)},'사진으로 저장'),
    h('button',{type:'button',class:'big',disabled:bad,onclick:()=>askSend('PDF 만들기',pdfGo)},'설치/해체계획서 PDF 만들기'),
-   h('button',{type:'button',class:'big',disabled:bad,onclick:()=>askSend('DWG 만들기',dwgGo)},'도면 DWG 만들기'),
-   bad?h('p',{class:'hint'},'위의 빨간 줄을 고치면 PDF 만들기와 DWG 만들기가 켜져요.'):null,
+   h('div',{class:'half'},h('button',{type:'button',class:'big',disabled:bad,onclick:()=>askSend('DWG 만들기',dwgGo)},'도면 DWG 만들기'),
+    h('button',{type:'button',class:'big',disabled:bad,onclick:()=>askSend('JSON 값 복사',copyJson)},'JSON 값 복사')),
+   h('p',{class:'hint'},'[JSON 값 복사]는 그린 치수와 부재를 글자로 복사해요. PC 비계 도면 프로그램의 왼쪽 칸에 붙여넣으면 값이 채워져요.'+(PORTAL?' 구조 사전점검에는 붙여넣을 수 없어요. 개별구조검토 대상을 체크하고 [구조 사전점검으로 보내기]를 쓰세요.':'')),
+   bad?h('p',{class:'hint'},'위의 빨간 줄을 고치면 PDF 만들기, DWG 만들기, JSON 값 복사가 켜져요.'):null,
    h('p',{id:'sentAt',class:'hint',...(d.sent?{}:{hidden:''})},sentText()),
    h('p',{class:'hint'},'[도면 DWG 만들기]는 PC 없이 이 휴대폰에서 바로 CAD 파일을 만들어요. 인터넷이 안 돼도 스케치는 휴대폰에 남아 있어요.')].filter(Boolean)}
 };
