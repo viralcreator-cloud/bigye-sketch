@@ -1015,7 +1015,7 @@ function baseBox(){const box=h('div',{id:'base'});
      BSZ[z]?null:row('색',...BPAL.map(([n,c,nm])=>h('button',{type:'button',class:'sw'+(bCols(g)[z]===n?' on':''),style:'background:'+c,'aria-label':z+' '+nm,'aria-pressed':bCols(g)[z]===n,onclick:()=>run(b=>{b.col={...b.col,[z]:n}})}))),
      row('',btn(`${nm} 모두 이 규격으로`,()=>run(b=>{b[bs]=b[bs].map(()=>z)})),last>1?btn('이 보 지우기',()=>run(b=>{b[bs].splice(i,1);if(!i){const q=b[gs].shift(),a=y?0:1;b.at[a]-=q}else if(i===last)b[gs].pop();else b[gs].splice(i-1,2,b[gs][i-1]+b[gs][i]);bSel=null}),'del'):null))}
    c.push(e)}
-  else c.push(h('p',{class:'hint'},'보를 누르면 규격, 파란 숫자를 누르면 간격을 고쳐요. 주황 칸이 비계 자리예요. '+g.p+' 밖의 기둥은 콘크리트 위에 서요.'));
+  else c.push(h('p',{class:'hint'},'보를 누르면 규격, 파란 숫자를 누르면 간격을 고쳐요. 주황 칸이 비계 자리예요. '+(d.base2?'두 구역':g.p)+' 밖의 기둥은 콘크리트 위에 서요.'));
   const add=(gs,bs)=>run(b=>{b[gs].push(b[gs][b[gs].length-1]);b[bs].push(b[bs][b[bs].length-1])}),cut=(gs,bs)=>run(b=>{if(b[gs].length<2)return toast('보는 두 개 이상이어야 해요.');b[gs].pop();b[bs].pop()});
   const stp=(l,gs,bs)=>h('div',{class:'step'},h('span',{},l),h('button',{type:'button','aria-label':l+' 줄이기',onclick:()=>cut(gs,bs)},'－'),h('output',{},g[bs].length),h('button',{type:'button','aria-label':l+' 늘리기',onclick:()=>add(gs,bs)},'＋'));
   const pos=(a,l,id)=>{const v=g.at[a],s=v<0?-1:1,e=tight(l,numMm(id,Math.abs(v),0,30000,x=>run(b=>{b.at[a]=s*x})),...[['비계 밖',1],['비계 안',-1]].map(([t,q])=>btn(t,()=>{if(q!==s||!v)v?run(b=>{b.at[a]=-v}):toast('거리를 먼저 적어 주세요. 0 이면 비계 끝 기둥과 같은 줄이에요.')},v&&q===s?'on':'')));e.classList.add('bpos');return e};
