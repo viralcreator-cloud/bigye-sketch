@@ -989,9 +989,11 @@ const baseOn=()=>!!(d&&d.gu&&d.base&&!d.raw&&!(d.hErr&&d.hErr.length));
 /* 비계 mm → 모눈 칸. 비계 밖은 전체 비율로 늘림 */
 function axMap(hd){const X=postsIn(hd,'앞'),Y=postsIn(hd,sideOf(hd)),mk=(P,a)=>{const C=cum(a),n=C.length-1;if(P.length!==n+1)return null;const e=(P[n]-P[0])/C[n];return v=>v<0?P[0]+v*e:v>C[n]?P[n]+(v-C[n])*e:along(C,P,v)},U=mk(X,d.bay[F]),V=mk(Y,d.bay[S]);return U&&V?{U,V}:null}
 function baseAx(hd,g=d.base){const q=axMap(hd);if(!q)return null;const{U,V}=q;return{x:cum(g.xs).map(v=>U(v-g.at[0])),y:cum(g.ys).map(v=>V(v-g.at[1]))}}
+/* 받침과 철제구조물이 차지한 바닥 자리 [x0,x1,y0,y1] (모눈 칸) */
+function gndBox(hd){const r=[];if(baseSee())for(const g of bZ(d)){const q=baseAx(hd,g);if(q)r.push([q.x[0],q.x[q.x.length-1],q.y[0],q.y[q.y.length-1]])}const M=hd===d.hand&&strSee()&&axMap(hd);if(M)for(const b of strBox3(d))r.push([M.U(b.x[0]),M.U(b.x[1]),M.V(b.y[0]),M.V(b.y[1])]);return r}
 /* 가까운 두 면의 아래 모서리에서 받침이 앞으로 나온 만큼 (칸) */
-function baseOv(hd){const r=[];if(baseSee())for(const g of bZ(d)){const q=baseAx(hd,g);if(q)r.push([q.x[0],q.x[q.x.length-1],q.y[0],q.y[q.y.length-1]])}const M=hd===d.hand&&strSee()&&axMap(hd);if(M)for(const b of strBox3(d))r.push([M.U(b.x[0]),M.U(b.x[1]),M.V(b.y[0]),M.V(b.y[1])]);
- return r.reduce((a,[x0,x1,y0,y1])=>[Math.max(a[0],nearF()==='앞'?-y0:y1-dep(hd)),Math.max(a[1],nearS()==='왼쪽'?-x0:x1-extOf(hd,F))],[0,0])}
+function baseOv(hd){
+ return gndBox(hd).reduce((a,[x0,x1,y0,y1])=>[Math.max(a[0],nearF()==='앞'?-y0:y1-dep(hd)),Math.max(a[1],nearS()==='왼쪽'?-x0:x1-extOf(hd,F))],[0,0])}
 const baseIso=hd=>baseSee()?bZ(d).map(g=>baseIso1(hd,g)).join(''):'';
 function baseIso1(hd,g){const q=baseAx(hd,g);if(!q)return'';const P=(x,y)=>proj('앞',HV[tab],y).p(x,0),x1=q.x[q.x.length-1],y1=q.y[q.y.length-1],w=lw(6);
  return pltFill(g,[P(q.x[0],y1),P(x1,y1),P(x1,q.y[0]),P(q.x[0],q.y[0])],HV[tab].s)+g.xb.map((z,i)=>L(...P(q.x[0],q.y[i]),...P(x1,q.y[i]),bCol(z,g),w,'stroke-linecap="round"')).join('')+g.yb.map((z,i)=>L(...P(q.x[i],q.y[0]),...P(q.x[i],y1),bCol(z,g),w,'stroke-linecap="round"')).join('')}
@@ -1519,10 +1521,12 @@ function plLim(b,a,i,v){if(b.t!=='bs')return Math.max(-30000,Math.min(60000,v));
  for(const k of['touchstart','touchmove'])box.addEventListener(k,e=>{if(P&&e.cancelable)e.preventDefault()},{passive:false})}
 /* 평면에서 누른 것에 맞춰 아래 단추가 저절로 옮겨 감 (사용자 2026-12-24). via = 그렇게 옮겨 온 단추: 단추를 직접 누르기 전에는 칸을 눌러도 새로 놓거나 빼지 않음 */
 let via=false;const planTool=()=>via&&!PIC?'size':tool,TAPT={hatsel:'hat',nopost:'nopost',gl:'fp',fps:'fp',pc:'size',bay:'size',sbay:'size',pls:'size'};
+/* 평면과 등각에 적는 측면 글자: 오른쪽·왼쪽 */
+const sideTxt=d=>{const R=d.two?'우측면':ladFace(d,{v:S})==='왼쪽'?'':'측면';return{R,L:d.two?'좌측면':R?'':'측면'}};
 function drawPlan(){const T0=tool;{const tool=planTool();
  const W=sheet().clientWidth,Hh=sheet().clientHeight,fb=d.bay[F],sb=d.bay[S],nf=fb.length,ns=sb.length;
  // 측면도가 어느 쪽에서 본 그림인지 옆에 적음. 좌측면도를 따로 그리면 양쪽에 (사용자 2026-12-24)
- const sR=d.two?'우측면':ladFace(d,{v:S})==='왼쪽'?'':'측면',sL=d.two?'좌측면':sR?'':'측면',sw=PIC?26:20;let ml=22+(sL?sw-4:0);
+ const{R:sR,L:sL}=sideTxt(d),sw=PIC?26:20;let ml=22+(sL?sw-4:0);
  const DQ=dbls(d);let eX=DQ.some(o=>o.s==='R'&&o.i===nf)?12:0,eY=DQ.some(o=>o.s==='F'&&!o.j)?12:0;   // 바깥으로 나온 쌍대 점만큼 치수를 비킴
  // 철제·하부구조물은 화면에만 (사진과 도면 평면에는 안 나옴). 비계 밖으로 나온 만큼 여백을 넓히고, 끄는 동안에는 그대로 둠
  PLB=PIC?[]:plBox();const OV=PLV?PLV.ex:plOver(PLB),tg=PLB.length?26*Math.max(1,plTags(PLB,cum(fb).map(v=>ml+v*(W-ml-70)/sum(fb)),W).rows):0;
@@ -2347,8 +2351,8 @@ function fitHand(){const W=sheet().clientWidth,Hh=sheet().clientHeight,iso=tab==
  {const P=proj(iso?'앞':hf(),U).p;pt.push(P(0,0));if(pt.length<4){pt.push(P(9,0),P(0,9));if(iso)pt.push(proj('왼쪽',U).p(6,0))}}
  if(iso){pt.push(...faceBox(face,U));if(!d.hand.pg[nearS()].length)pt.push(...faceBox(nearS(),U))}   // 옆면을 아직 안 그렸으면 그을 자리도
  if(iso&&(baseSee()||strSee())){const M=strSee()&&axMap(d.hand);if(baseSee())for(const g of bZ(d)){const q=baseAx(d.hand,g);if(q)for(const x of[q.x[0],q.x[q.x.length-1]])for(const y of[q.y[0],q.y[q.y.length-1]])pt.push(proj('앞',U,y).p(x,0))}if(M)for(const b of strBox3(d))for(const x of b.x)for(const y of b.y)for(const z of b.z)pt.push(proj('앞',U,M.V(y)).p(M.U(x),cellZ(d.hand,z)));const v=baseOv(d.hand);[[nearF(),v[0],extOf(d.hand,F)],[nearS(),v[1],dep(d.hand)]].forEach(([f,o,e])=>{const p=proj(f,U).p;pt.push(p(0,-o),p(e,-o))})}
- const x0=Math.min(...pt.map(p=>p[0])),x1=Math.max(...pt.map(p=>p[0])),y0=Math.min(...pt.map(p=>p[1])),y1=Math.max(...pt.map(p=>p[1]));
- const ml=iso?PIC?30:46:PIC?14:22,mr=PIC?picHw(rulers(d.hand)[2].gap.map(o=>o.mm)):iso?74:84,mt=(PIC?iso?26:12:iso?42:50)+(tg?PIC?26:24:0),mb=PIC?22+picRows(W)*(iso?32:28):iso?baseOn()||strOn()?98:74:66,s=Math.max(PIC?1.5:7,Math.min(PIC?90:34,(W-ml-mr)/Math.max(1,x1-x0),(Hh-mt-mb)/Math.max(1,y1-y0)));
+ const x0=Math.min(...pt.map(p=>p[0])),x1=Math.max(...pt.map(p=>p[0])),y0=Math.min(...pt.map(p=>p[1])),y1=Math.max(...pt.map(p=>p[1])),dm=iso&&!PIC?dirFar():[0,0];
+ const ml=iso?PIC?30:Math.max(46,dm[0]):PIC?14:22,mr=PIC?picHw(rulers(d.hand)[2].gap.map(o=>o.mm)):iso?74+dm[1]:84,mt=(PIC?iso?26:12:iso?42:50)+(tg?PIC?26:24:0),mb=PIC?22+picRows(W)*(iso?32:28):iso?baseOn()||strOn()?98:74:66,s=Math.max(PIC?1.5:7,Math.min(PIC?90:34,(W-ml-mr)/Math.max(1,x1-x0),(Hh-mt-mb)/Math.max(1,y1-y0)));
  const ox=ml+((W-ml-mr)-(x1-x0)*s)/2-x0*s;HV[tab]={s,x:ox,r:ox+x1*s,y:Hh-mb-y1*s-(PIC?(Hh-mt-mb-(y1-y0)*s)*(iso?.5:.4):0)}}
 /* 등각에서 네모가 아닐 때(solid) 면의 선을 실제로 선 자리(벽)에 나눠 놓음. HU[면] = 벽들 {b,x0,x1,z0,z1(드러난 높이),A,B,at(벽 자리)} 모두 칸 수. 네모면 HU = null */
 let HU=null,HS=null;
@@ -2725,7 +2729,7 @@ function drawHand0(){
  if(iso)s+=`<text x="${PIC?6:12}" y="${PIC?16:24}" font-size="${PIC?16:14}" font-weight="700" fill="#0b4f8a" stroke="#fff" stroke-width="4" paint-order="stroke">${nearF()}·${nearS()}에서 본 모습</text>`;
  // 치수: 눌러서 적기. 점선 = 모눈으로 짐작한 값
  const thru=htool==='dbl'||htool==='c'||htool==='s'||htool==='k';   // 비계 밖을 누르는 도구일 때는 치수가 손가락을 막지 않게
- const lab=(a,x,y,g,on)=>(DB.push(rectP(x-23,y-15,x+23,y+15)),1)&&`${thru?'<g opacity=".4">':''}<rect x="${x-23}" y="${y-15}" width="46" height="30" rx="8" fill="${on?'#ffe08a':g.typed?'#dfe9f1':'#fff'}" ${g.typed?'':'stroke="#4d606d" stroke-dasharray="3 3"'}/>`+T(x,y,m(g.mm),`font-size="15" font-weight="700" fill="${g.typed?'#10202b':'#4d606d'}"`)+(thru?'</g>':hit(a,x-25,y-20,50,40));
+ const lab=(a,x,y,g,on)=>(DB.push(Object.assign(rectP(x-23,y-15,x+23,y+15),{k:a[3]})),1)&&`${thru?'<g opacity=".4">':''}<rect x="${x-23}" y="${y-15}" width="46" height="30" rx="8" fill="${on?'#ffe08a':g.typed?'#dfe9f1':'#fff'}" ${g.typed?'':'stroke="#4d606d" stroke-dasharray="3 3"'}/>`+T(x,y,m(g.mm),`font-size="15" font-weight="700" fill="${g.typed?'#10202b':'#4d606d'}"`)+(thru?'</g>':hit(a,x-25,y-20,50,40));
  const cutR=k=>{const v=k===3?LS:k===2?0:[F,S][k],P=v&&HG&&R[k].gap.length===d.bay[v].length?liveR(d,v):null;return P&&P[1]-P[0]<d.bay[v].length?v===LS?[d.bay[v].length-P[1],d.bay[v].length-P[0]]:P:null},
   liveX=k=>{const c=cutR(k),g=R[k].gap;return c&&[g[c[0]].a,g[c[1]-1].b]};
  const place=(k,at,out,gapMin,ov=0)=>{const last=[],G2=R[k].gap,ct=cutR(k);
@@ -2748,6 +2752,7 @@ function drawHand0(){
  // 기둥도메·빔클램프 글자: 치수까지 놓은 다음, 도면과 치수를 비켜서
  let gh='';const tf=iso?[f,...FACES.filter(g=>g!==f)]:ax(hd,f)===ax(hd,OPP[f])?[f,OPP[f]]:[f];if(tf.some(g=>hd.pg[g].some(l=>(iso||g===f)&&l.t==='k'||l.t==='c'&&l.txt))){DB.forEach(o=>o.dim=1);const O=[...tagObs(hd,f),...DB,...(iso?[rectP(0,0,176,PIC?22:34),...(PIC?[]:[rectP(W-140,0,W,50)])]:[])],bd=[2,2,iso?W-4:W-(PIC?4:60),iso?Hh-4:p(0,0)[1]];
   for(const g of tf){const a=lab2(g,O,bd),v=a.map(q=>q[0]).join('');s+=g===f||!iso?v:dim(v,PIC||full()?.75:.38);gh+=a.map(q=>q[1]).join('')}}
+ if(iso)s+=dirIso(hd,W,Hh-cov,DB,s+sH);
  s+='<g id="live"></g>'+gh;
  if(!iso)s+=elLads(tab,SA);s+=sH;if(!PIC)s+=mvHand(f);
  if(sel&&(sel.t==='hc'||sel.t==='hv')&&!PIC){const g=sel.k[1]||f,l=hd.pg[g][sel.k[0]],o=l&&'cv'.includes(l.t)&&pieces(g,l)[0];if(o&&!o.no){const P=proj(g,V,o.at).p,a=P(l.x0,l.t==='v'?l.z1:l.z0),R=rowSpots(g,l);
@@ -2756,6 +2761,34 @@ function drawHand0(){
  if(sel&&sel.t==='hc'&&!PIC&&!MV){const g=sel.k[1]||f,l=hd.pg[g][sel.k[0]];if(l&&l.t==='c'){const o=pieces(g,l)[0],P=proj(g,V,o.at).p,a=P(l.x0,l.z0),q=clHand(hd,g,l);if(!o.no){s+=`<circle cx="${a[0]}" cy="${a[1]}" r="11" fill="none" stroke="#ffd34d" stroke-width="5"/>`;if(q.b>=0&&!q.up&&!vpH(hd,g,l))s+=clArms(a,q.o.map(e=>({to:e.to,q:P(e.x,e.y)})),l.to,'hcto')}}}
  box.innerHTML=`<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" font-family="inherit">${s}</svg>`;
 }
+/* 평면도의 정면·측면이 등각투상에서 어느 쪽인지: 비계 바깥 바닥에 그 면을 가리키는 화살표와 글자. 돌려 보면 같이 돌아감 (사용자 2026-12-31). 화면에만 (사진·도면에는 안 넣음)
+   dirs = [글자, 면, 바깥쪽(화면으로 돌린 바닥 방향)] */
+const dirs=()=>{const{R,L}=sideTxt(d);return[['정면','앞',0,-1],[R,'오른쪽',1,0],[L,'왼쪽',-1,0]].filter(q=>q[0]).map(([t,f,x,y])=>[t,f,rot(x,y)])};
+/* 비계 뒤쪽 바닥에 놓일 글자만큼 넓힐 왼쪽·오른쪽 여백 */
+const dirFar=()=>dirs().reduce((m,[t,,[a,b]])=>{if(a+b>0)m[a>b?1:0]=Math.max(m[a>b?1:0],tagW(t)+(a>b?6:20));return m},[0,0]);
+/* DB = 치수 자리, art = 여태 그린 그림(글자 자리를 읽음) */
+function dirIso(hd,W,H,DB,art){if(PIC)return'';const V=HV[tab],G=(x,y)=>proj('앞',V,y).p(x,0),EX=extOf(hd,F)||6,EY=dep(hd)||6,box=q=>({q,x0:Math.min(...q.map(a=>a[0])),x1:Math.max(...q.map(a=>a[0])),y0:Math.min(...q.map(a=>a[1])),y1:Math.max(...q.map(a=>a[1]))}),
+  rc=(e,o=e.offsetLeft)=>e.hidden?[]:[rectP(o-4,e.offsetTop-4,o+e.offsetWidth+4,e.offsetTop+e.offsetHeight+4)],GB=gndBox(hd);
+ const hq=DB.filter(q=>q.k==='2').flat(),hx=hq.map(q=>q[0]),hy=hq.map(q=>q[1]);   // 높이 치수 줄은 통째로 비킴
+ const T1=[...DB,...(hq.length?[rectP(Math.min(...hx),Math.min(...hy),Math.max(...hx),Math.max(...hy))]:[]),rectP(0,0,176,34),...rc($('#allln')),...rc($('#offs')),...rc($('#dblb')),...[...art.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)"([^>]*)>([^<]*)/g)].map(([,x,y,a,t])=>{const w=tagW(t)/2+2;return rectP(+x-w,+y-9,+x+w,+y+9)})].map(box),
+  S1=[...tagObs(hd,face),...GB.map(([a,b,c,e])=>[G(a,c),G(b,c),G(b,e),G(a,e)]),...FACES.flatMap(g=>hd.pg[g].filter(l=>l.t==='s').map(l=>{const P=proj(g).p;return[P(l.x0,l.z0),P(l.x0,0),P(l.x1,l.z1)]}))].map(box);
+ const SX=FACES.some(g=>hd.pg[g].length)?S1.flatMap(k=>[k.x0,k.x1]):[G(0,0)[0],G(EX,0)[0],G(0,EY)[0],G(EX,EY)[0]],sx0=Math.min(...SX),sx1=Math.max(...SX);
+ // 네모 r 이 볼록한 다각형 k 와 겹치는지
+ const over=(r,k)=>{if(r[0]>k.x1||r[2]<k.x0||r[1]>k.y1||r[3]<k.y0)return false;const C=rectP(...r);return!k.q.some((a,i)=>{const b=k.q[(i+1)%k.q.length],nx=b[1]-a[1],ny=a[0]-b[0];if(!nx&&!ny)return false;const D=q=>q.map(p=>(p[0]-a[0])*nx+(p[1]-a[1])*ny),A=D(k.q),B=D(C);return Math.max(...A)<=Math.min(...B)||Math.max(...B)<=Math.min(...A)})};
+ let s='';for(const[t,f,[ox,oy]]of dirs()){const fr=AX[f]===F,lo=f==='앞'||f==='왼쪽',K=HU&&HU[f]&&HU[f].length?HU[f]:null,at=K?Math[lo?'min':'max'](...K.map(q=>q.at)):lo?0:fr?EY:EX,E=K?K.filter(q=>q.at===at):[{x0:0,x1:fr?EX:EY}],a=Math.min(...E.map(q=>q.x0)),b=Math.max(...E.map(q=>q.x1)),mid=(a+b)/2,
+   P=(u,o)=>{const y=at+(lo?-o:o);return fr?G(u,y):G(y,u)},n=[(ox-oy)*K3,-(ox+oy)/2],w=tagW(t)/2,ov=Math.max(0,...GB.map(([x0,x1,y0,y1])=>f==='앞'?at-y0:f==='왼쪽'?at-x0:f==='뒤'?y1-at:x1-at));   // n = 화면에서 바깥쪽
+  // 화살촉 끝 c 에서 바깥으로 22 px, 글자는 그 바깥 위나 아래
+  const put=c=>{const e=[c[0]+n[0]*22,c[1]+n[1]*22],y=n[1]>0?Math.max(c[1],e[1])+14:Math.min(c[1],e[1])-14,x=(c[0]+e[0])/2;return{c,e,x,y,r:[[x-w-3,y-9,x+w+3,y+9],[Math.min(c[0],e[0])-4,Math.min(c[1],e[1])-6,Math.max(c[0],e[0])+4,Math.max(c[1],e[1])+6]]}},
+   inn=o=>o.r.every(r=>r[0]>=2&&r[1]>=2&&r[2]<=W-2&&r[3]<=H-2),free=(o,B)=>!B.some(k=>o.r.some(r=>over(r,k))),first=(L,B)=>L.sort((a,b)=>a.k-b.k).find(o=>free(o,B));
+  // 뒤쪽 면은 비계 위로 비쳐 보이는 자리보다 옆으로 비킨 자리를 먼저
+  const A=[],st=Math.max(8/V.s,(b-a+12)/70);for(let u=a-6;u<=b+6;u+=st)for(let q=0;q<=280;q+=6){const o=put(P(u,ov+(q+8)/V.s));if(inn(o))A.push({...o,k:q+Math.max(0,a-u,u-b)*V.s*2.2+Math.abs(u-mid)*V.s*.15+(n[1]<0&&o.x>sx0&&o.x<sx1?150:0)})}
+  let o=first(A,[...T1,...S1]);
+  // 그 면이 화면 밖이거나 빈 바닥이 없으면 화면 안에서 가장 가까운 빈 자리
+  if(!o){const g=P(mid,ov+30/V.s),B=[];for(let y=8;y<H;y+=10)for(let x=8;x<W;x+=10){const o=put([x,y]);if(inn(o))B.push({...o,k:Math.hypot(x-g[0],y-g[1])})}o=first(B,[...T1,...S1])||first(B,T1)}
+  if(!o)continue;T1.push(...o.r.map(r=>box(rectP(...r))));
+  const{c,e}=o,q=[-n[1],n[0]],I=(k,v)=>[c[0]+n[0]*k+q[0]*v,c[1]+n[1]*k+q[1]*v].map(v=>v.toFixed(1)).join();
+  s+=`<g class="dir" data-f="${f}" pointer-events="none"><path d="M${I(0,0)}L${I(12,7)}L${I(12,2.5)}L${I(22,2.5)}L${I(22,-2.5)}L${I(12,-2.5)}L${I(12,-7)}Z" fill="#0b4f8a" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"/>`+T(o.x,o.y,t,'font-size="14" font-weight="700" fill="#0b4f8a" stroke="#fff" stroke-width="4" paint-order="stroke"')+'</g>'}
+ return s}
 /* 기둥도메 네모의 화면 자리 [왼위, 오른위, 왼아래] */
 function domeR(g,o){const P=proj(g,HV[tab],o.at).p,u=o.x0+o.s*DG,[a,b]=[u,u+o.s*(o.g||2)].sort((a,b)=>P(a,0)[0]-P(b,0)[0]);return[P(a,o.z1),P(b,o.z1),P(a,o.z0)]}
 /* 글자가 비켜야 할 도면 자리: 정면·측면은 칸마다, 등각은 보이는 벽과 윗면 */
