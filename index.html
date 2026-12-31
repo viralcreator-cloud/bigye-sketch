@@ -2667,14 +2667,15 @@ function ladBars0(d,all){const out={p:[],v:[]};if(d.raw||d.hErr&&d.hErr.length||
    ladMm = 해치 n 에 이어진 사다리의 평면 자리 mm, ladAt = 사다리마다 {i 번호, l 값, q 이어진 해치, x, y 평면 자리} */
 const ladMm=(H,e)=>{const[a,b,p,q]=H.rect,g=(s,t)=>e?t-(t-s)*.13:s+(t-s)*.13;return H.dir==='x'?{x:g(a,b),y:(p+q)/2}:{x:(a+b)/2,y:g(p,q)}};
 const ladOwn=(d,l,p)=>l.v===F?{x:ladPos(d,l),y:p.y}:{x:p.x,y:ladPos(d,l)};   // 제 그림에서는 칸의 왼쪽·오른쪽 자리
-function ladAt(d){if(d.raw||d.hErr&&d.hErr.length)return[];const A=d.hat.length?hatAll(d):[],W=sum(d.bay[F]),D=sum(d.bay[S]),so=solid(d),
-  // 앞 칸이 낮거나 없는 데서는 등각처럼 그 사다리 높이의 벽에
-  wall=(l,f,o)=>{const K=so&&!d.fown[f]&&so.skin[f],s=K&&K.length&&homeOf(K,l.v===LS?d.bay[LS].length-1-l.b:l.b,l.y0,l.y1);return s?cum(d.bay[AX[f]===F?S:F])[s.k]:o};
- return d.lads.map((l,i)=>{const q=A.find(a=>a.l===l)||null,f=ladFace(d,l),p=q?ladMm(hatPlace(d,q.o),q.e):{x:f==='왼쪽'?wall(l,f,0)+150:wall(l,f,W)-150,y:f==='뒤'?wall(l,f,D)-150:wall(l,f,0)+150};return{i,l,q,...ladOwn(d,l,p)}})}
+// 해치 없는 사다리의 옆모습 자리: 앞 칸이 낮거나 없는 데서는 등각처럼 그 사다리 높이의 벽에
+function ladWall(d,W,D){const so=solid(d),wall=(l,f,o)=>{const K=so&&!d.fown[f]&&so.skin[f],s=K&&K.length&&homeOf(K,l.v===LS?d.bay[LS].length-1-l.b:l.b,l.y0,l.y1);return s?cum(d.bay[AX[f]===F?S:F])[s.k]:o};
+ return(l,f)=>({x:f==='왼쪽'?wall(l,f,0)+150:wall(l,f,W)-150,y:f==='뒤'?wall(l,f,D)-150:wall(l,f,0)+150})}
+function ladAt(d){if(d.raw||d.hErr&&d.hErr.length)return[];const A=d.hat.length?hatAll(d):[],W=sum(d.bay[F]),D=sum(d.bay[S]),wp=ladWall(d,W,D);
+ return d.lads.map((l,i)=>{const q=A.find(a=>a.l===l)||null,f=ladFace(d,l),p=q?ladMm(hatPlace(d,q.o),q.e):wp(l,f);return{i,l,q,...ladOwn(d,l,p)}})}
 /* 사다리 하나를 옮길 수 있는 자리들 {l 놓일 칸·쪽, x, y, n 해치에 넣을 값, top 평면 해치 번호(중간 층이면 -1), w 덜 맞는 정도 mm} */
-function ladSpots(i){const c=ladAt(d)[i],out=[];if(!c)return out;const l=c.l,on=deckOn(d),T=topDeck(d),D=sum(d.bay[S]),W=sum(d.bay[F]),far=(p,e)=>Math.abs(p.x-c.x)+Math.abs(p.y-c.y)+e;
+function ladSpots(i){const c=ladAt(d)[i],out=[];if(!c)return out;const l=c.l,on=deckOn(d),T=topDeck(d),D=sum(d.bay[S]),W=sum(d.bay[F]),wp=ladWall(d,W,D),far=(p,e)=>Math.abs(p.x-c.x)+Math.abs(p.y-c.y)+e;
  if(!c.q){   // 해치가 없는 그림: 제 그림에서는 발판이 있는 칸, 옆모습에서는 앞뒤(좌우) 면
-  for(const k of decksOf(d,l.v))if(near(k.h,l.y1))for(const side of['L','R'])for(const f of l.v===F?['앞','뒤']:l.v===LS||d.two?[ladFace(d,l)]:['왼쪽','오른쪽']){const m={v:l.v,b:k.b,side,y0:l.y0,y1:l.y1,mid:l.mid||false,...faceKey(d,l.v,f)},p=ladOwn(d,m,{x:f==='왼쪽'?150:W-150,y:f==='뒤'?D-150:150});out.push({l:m,...p,w:0})}
+  for(const k of decksOf(d,l.v))if(near(k.h,l.y1))for(const side of['L','R'])for(const f of l.v===F?['앞','뒤']:l.v===LS||d.two?[ladFace(d,l)]:['왼쪽','오른쪽']){const m={v:l.v,b:k.b,side,y0:l.y0,y1:l.y1,mid:l.mid||false,...faceKey(d,l.v,f)},p=ladOwn(d,m,wp(m,f));out.push({l:m,...p,w:0})}
   return out}
  const o=c.q.o,a=d.hat.indexOf(o),top=a>=0&&near(T(o.f,o.s),l.y1),rest=top?d.hat.filter(q=>q!==o):d.hat,D1=top?{...d,hat:rest}:d,o1=top?o:hmOf(c.q),e0=c.q.e,lo=l.y0>0?[l.y0]:[],seen1=new Set,X=cum(d.bay[F]),Y=cum(d.bay[S]);
  // 해치 길이와 나란하지 않은 사다리(정면 사다리 + 세로 해치 등)도 그대로 그 그림의 사다리로 둠
