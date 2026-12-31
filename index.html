@@ -3096,8 +3096,16 @@ function inBr(A,B){const hd=d.hand,C=tab==='등각'&&Math.hypot(B[0]-A[0],B[1]-A
    const l={t:'b',rw:k,x0:u.x,z0:u.z,x1:v.x,z1:v.z},m=Math.max(a.r,b.r);if(!hd.pg[f].some(o=>o.t==='b'&&o.rw===k&&eqXZ(o,l))&&(!r||m<r.e))r={f,l,A,B,at:R[k],e:m}}}
  return r}
 /* 바깥 면이 먼저. 거기 안 맞거나, 안쪽 줄에 훨씬 잘 맞을 때만 안쪽 줄로 */
-function choose(t,A,B){const c=choose1(t,A,B),l=c.l;if(t!=='p'||tab!=='등각'||l===HAVE)return c;const q=inBr(A,B);if(!q)return c;if(!l||typeof l==='string')return q;
- const s=HV[tab].s,{p}=projAt(c.f,c.A,c.B),D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),a=p(l.x0,l.z0),b=p(l.x1,l.z1),e=Math.min(Math.max(D(c.A,a),D(c.B,b)),Math.max(D(c.A,b),D(c.B,a)));const P=postsIn(d.hand,c.f),out=!isD(l)&&P.length>1&&(Math.min(l.x0,l.x1)<P[0]-.05||Math.max(l.x0,l.x1)>P[P.length-1]+.05);return q.e<e-s*(isD(l)?c.f===nearF()||c.f===nearS()||c.f===hf()?.8:.3:out?.3:1)?q:c}
+function choose(t,A,B){let c=choose1(t,A,B);const iso=t==='p'&&tab==='등각',P=iso&&c.l&&isP(c.l)&&postsIn(d.hand,c.f);
+ // 새 칸이 될 수 없는 선: 앞·왼쪽 바깥의 맨 위보다 높은 허공
+ if(iso&&(!c.l&&Math.hypot(B[0]-A[0],B[1]-A[1])>10||P&&P.length>1&&Math.min(c.l.x0,c.l.x1)<P[0]-.05&&Math.min(c.l.z0,c.l.z1)>Math.max(...lvls(d.hand))+1.2))c={...c,l:LOOSE};
+ const l=c.l;if(!iso||l===HAVE)return c;const q=inBr(A,B);if(!q)return c;if(!l||typeof l==='string')return q;
+ const s=HV[tab].s,{p}=projAt(c.f,c.A,c.B),D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),a=p(l.x0,l.z0),b=p(l.x1,l.z1),e=Math.min(Math.max(D(c.A,a),D(c.B,b)),Math.max(D(c.A,b),D(c.B,a)));const P=postsIn(d.hand,c.f),x0=Math.min(l.x0,l.x1),x1=Math.max(l.x0,l.x1),n=P.length-1,out=!isD(l)&&n>0&&(x0<P[0]-.05||x1>P[n]+.05),inn=Math.min(x1,P[n])-Math.max(x0,P[0]);
+ // 있던 띠장을 따라가다 비계 밖으로 조금 나간 것으로 읽힌 선은, 안쪽 줄의 기둥 둘에 딱 걸리면 그 가새
+ return q.e<e-s*(isD(l)?c.f===nearF()||c.f===nearS()||c.f===hf()?.8:.3:out?inn>.3*(x1-x0)?-.5:.3:1)?q:c}
+/* 그은 선이 처음부터 끝까지 화면에 있는 같은 방향 파이프 위에 놓이는지 */
+function onPipe(A,B){const C=isoCtx(d.hand),dx=B[0]-A[0],dy=B[1]-A[1],n=Math.hypot(dx,dy);if(!C||n<10)return false;const r=Math.max(9,.8*HV[tab].s),G=isoSegs(C).filter(g=>g.k!=='m'&&g.k!=='pr').map(g=>g.p).filter(([a,b])=>{const x=b[0]-a[0],y=b[1]-a[1],m=Math.hypot(x,y);return m>1&&Math.abs(dx*y-dy*x)<.12*n*m});
+ return[0,.25,.5,.75,1].every(k=>G.some(g=>segD(g,[A[0]+dx*k,A[1]+dy*k])[0]<r))}
 function choose1(t,A,B){const nb=t==='p'&&newBay(A,B);if(nb)return nb;let c=choose0(t,A,B);const hd=d.hand;if(tab!=='등각'||t!=='p'||!c.l||typeof c.l==='string'||!isP(c.l)||Math.hypot(B[0]-A[0],B[1]-A[1])<=10||!isoCtx(hd))return c;
  const s=HV[tab].s,top=Math.max(...lvls(hd)),
   // 띠장·장선 끝이 기둥에서 한 칸(300)쯤 모자라거나 지나친 것은 기둥에, 맨 위보다 한 칸쯤 위는 맨 위에
@@ -3111,6 +3119,8 @@ function choose1(t,A,B){const nb=t==='p'&&newBay(A,B);if(nb)return nb;let c=choo
  // 비계 밖이나 위로 나간 선: 보이는 면 안에 그은 것으로 볼 수 있으면 그 면에 (안 그러면 허공에 뜸)
  if((far||bad)&&!isD(c.l)&&!ext){const R=(full()?[nearF(),nearS()]:[hf()]).filter(g=>canFace(g)&&hd.pg[g].length).map(g=>{let l=mkLine(g,'p',A,B,1);if(!l||typeof l==='string'||!isP(l))return null;l=end(g,l);if(out(g,l)||isD(l)&&!held(g,l)||drawn(A,g,l))return null;const o=off(g,l,A,B);return o>1.6?null:{f:g,l,A,B,k:o-touch(hd,g,l)}}).filter(Boolean).sort((a,b)=>a.k-b.k)[0];if(R)return R;
   }
+ // 안쪽 줄의 띠장·장선을 그대로 따라 그은 선은, 앞·왼쪽으로 튀어나온 긴 선처럼 읽혀도 이미 있는 것
+ if(far&&!isD(c.l)&&isH(c.l)){const P=postsIn(hd,c.f);if(c.l.x0<P[0]-.05&&c.l.x1>P[0]+.6&&onPipe(A,B))return{...c,l:HAVE}}
  // 이미 있는 선에서 이어 나간 것은 가려진 면보다 먼저
  if(ext)return c;
  if(L.length)return L[0];
@@ -3118,11 +3128,13 @@ function choose1(t,A,B){const nb=t==='p'&&newBay(A,B);if(nb)return nb;let c=choo
   const lim=Math.max(15,1.3*s),R=(full()?[...new Set([hf(),nearF(),nearS()])]:[hf()]).filter(g=>canFace(g)&&hd.pg[g].length).map(g=>{const{p}=projAt(g,A,B),P=postsIn(hd,g),zs=lvls(hd),N=P.flatMap((x,i)=>[...zs.map(z=>[x,z,0]),...handDecks(hd,g).filter(o=>o.x0===x||o.x1===x).flatMap(o=>o.rails.map(z=>[x,z,5]))]),e=q=>N.map(([x,z,w])=>({x,z,r:D(p(x,z),q),k:D(p(x,z),q)+w})).filter(o=>o.r<lim).sort((a,b)=>a.k-b.k)[0],a=e(A),b=e(B);
    if(!a||!b||a.x===b.x||Math.abs(a.z-b.z)<=2.5)return null;const[u,v]=a.x<b.x?[a,b]:[b,a],l={t:'p',x0:u.x,z0:u.z,x1:v.x,z1:v.z};return drawn(A,g,l)?null:{f:g,l,A,B,k:a.k+b.k}}).filter(Boolean).sort((a,b)=>a.k-b.k)[0];if(R)return R}
  // 다른 면의 선에서 비계 밖으로 이어 나간 것
- if(dup||bad||c.mid&&!tc){const E=(full()&&!dup?FACES:[...new Set([hf(),nearF(),nearS()])]).filter(g=>canFace(g)&&hd.pg[g].length).map(g=>{let l=mkLine(g,'p',A,B,1);if(!l||typeof l==='string'||!isP(l)||isD(l))return null;l=end(g,l);const o=off(g,l,A,B);return o>1.3||!out(g,l)||!touch(hd,g,l)?null:{f:g,l,A,B,k:o+(near2(g)?0:1)}}).filter(Boolean).sort((a,b)=>a.k-b.k)[0];if(E)return E}
+ if(dup||bad||c.mid&&!tc){const E=(full()&&!dup?FACES:[...new Set([hf(),nearF(),nearS()])]).filter(g=>canFace(g)&&hd.pg[g].length).map(g=>{let l=mkLine(g,'p',A,B,1);if(!l||typeof l==='string'||!isP(l)||isD(l))return null;l=end(g,l);const o=off(g,l,A,B),Q=postsIn(hd,g),n=Q.length-1;
+   // 안쪽의 이미 있는 선을 따라 그은 것은, 비계 안에 걸치면 밖으로 나간 선으로 안 봄
+   if(dup&&(isV(l)?l.x0>Q[0]-.05&&l.x0<Q[n]+.05:Math.min(l.x1,Q[n])-Math.max(l.x0,Q[0])>.6))return null;return o>1.3||!out(g,l)||!touch(hd,g,l)?null:{f:g,l,A,B,k:o+(near2(g)?0:1)}}).filter(Boolean).sort((a,b)=>a.k-b.k)[0];if(E)return E}
  if(loose||bad){// 거의 곧은 선이면 곧게 펴서 다시
   const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,dx=B[0]-A[0],dy=B[1]-A[1],n=Math.hypot(dx,dy),{p}=projAt(c.f,A,B),o=p(0,0),h=p(1,0),hx=h[0]-o[0],hy=h[1]-o[1],hn=Math.hypot(hx,hy),k=(dx*hx+dy*hy)/hn;
   const Q=Math.abs(dy)/n>.9?[[mx,A[1]],[mx,B[1]]]:Math.abs(k)/n>.9?[[mx-hx/hn*k/2,my-hy/hn*k/2],[mx+hx/hn*k/2,my+hy/hn*k/2]]:null;if(Q){const q=choose0(t,...Q);if(q.l&&typeof q.l!=='string'&&!isD(q.l)&&!drawn(A,q.f,q.l)&&!out(q.f,q.l))return q}}
- return dup?{...c,l:HAVE}:loose?{...c,l:'가새는 기둥과 기둥 사이, 단이나 난간대에 걸리게 그어 주세요.'}:bad||c.mid&&far&&!tc?{...c,l:'기둥이나 띠장·장선과 나란하게, 이미 있는 선에 이어서 그어 주세요.'}:c}
+ return dup?{...c,l:HAVE}:loose?{...c,l:'가새는 기둥과 기둥 사이, 단이나 난간대에 걸리게 그어 주세요.'}:bad||c.mid&&far&&!tc?{...c,l:LOOSE}:c}
 function choose0(t,A,B){const f=hf(),hd=d.hand,base=()=>({f,l:mkLine(f,t,A,B),A,B}),dx=B[0]-A[0],dy=B[1]-A[1];
  // 빔클램프: 누른 자리가 놓이는 보이는 면에. 그래야 앞뒤 면이면 정면, 옆면이면 측면에 들어감 (사용자 2026-12-24)
  if(tab==='등각'&&(t==='c'||t==='k'&&domeBy==='cl')){const G=[...new Set([f,nearF(),nearS()])].filter(g=>canFace(g)&&hd.pg[g].length);if(![nearF(),nearS()].includes(f)||!G.length)return base();
@@ -3447,7 +3459,7 @@ const segM=new WeakMap,segNow=A=>{let o=segM.get(A);if(!o){const C=isoCtx(d.hand
 /* 면 f 의 선 l 이 이미 다 그려져 보이는지 */
 function drawn(A,f,l){const e=(a,b)=>Math.abs(a-b)<.05;if(isD(l))return l.t==='p'&&d.hand.pg[f].some(o=>o.t==='p'&&isD(o)&&['x0','x1','z0','z1'].every(k=>e(o[k],l[k])));if(!isP(l))return false;
  const v=isV(l),[c,a,b]=v?['x0','z0','z1']:['z0','x0','x1'];let R=[[Math.min(l[a],l[b]),Math.max(l[a],l[b])]];const G=segNow(A).filter(g=>AX[g.f]===AX[f]&&isV(g.l)===v&&e(g.q[c],l[c])&&(!g.q.in||g.f===f)),near1=G.filter(g=>g.f===f);R=subR(R,near1.map(g=>[g.q[a],g.q[b]]));return!R.length}
-const HAVE='그 자리에는 이미 파이프가 있어요.';
+const LOOSE='기둥이나 띠장·장선과 나란하게, 이미 있는 선에 이어서 그어 주세요.',HAVE='그 자리에는 이미 파이프가 있어요.';
 /* 등각에서 부분만 더하기. null 이면 여느 때처럼 면에 그림. 문자열이면 알림 */
 function isoAdd(t,A,B){const hd=d.hand,C='rdp'.includes(t)&&isoCtx(hd);if(!C||t==='p'&&newBay(A,B))return null;
  if(t==='p'&&HS){const len=Math.hypot(B[0]-A[0],B[1]-A[1]),un=len<14?[]:[F,S].flatMap(v=>HS[v].map(h=>{const P=proj(v===F?'앞':'왼쪽',HV[tab],h.at).p,p=h.v?[P(h.c,h.a),P(h.c,h.b)]:[P(h.a,h.c),P(h.b,h.c)],x=p[1][0]-p[0][0],y=p[1][1]-p[0][1],n=Math.hypot(x,y),c=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2],[r,k]=segD([A,B],c);return{h,p,n,r,ok:n>3&&Math.abs(x*(B[0]-A[0])+y*(B[1]-A[1]))/(n*len)>.94&&k>=0&&k<=1&&r<16&&len>n*.5}})).filter(o=>o.ok),m1=Math.min(...un.map(o=>o.r)),os=un.filter(o=>o.r<m1+4);
@@ -3706,7 +3718,7 @@ const rowMates=(hd,f,l)=>{const p=l.t==='v'?l:vpH(hd,f,l);return p?[p,...hd.pg[f
 const brMates=(hd,f,l)=>[l,...hd.pg[f].filter(o=>o!==l&&o.t===l.t&&(o.rw||0)===(l.rw||0)&&isB(o)&&(o.z1>o.z0)!==(l.z1>l.z0)&&['x','z'].every(k=>Math.abs(Math.min(o[k+0],o[k+1])-Math.min(l[k+0],l[k+1]))<.3&&Math.abs(Math.max(o[k+0],o[k+1])-Math.max(l[k+0],l[k+1]))<.3))],
  brOn=(hd,f,m,k)=>{const n=rowsH(hd,f).length-1,mid=k>0&&k<n;return hd.pg[faceOfRow(hd,f,k)].some(o=>(mid?o.t==='b'&&o.rw===k:isD(o))&&eqXZ(o,m))};
 function brPut(f,i,k,more){const hd=d.hand,l=hd.pg[f][i],n=rowsH(hd,f).length-1,g=faceOfRow(hd,f,k),mid=k>0&&k<n;if(rowK(hd,f,l)===k)return redraw2();const M=brMates(hd,f,l);if(M.every(m=>brOn(hd,f,m,k)))return toast('그 줄에는 이미 같은 가새가 있어요.'),redraw2();
- hc(()=>{const hd=d.hand,N=M.filter(m=>!brOn(hd,f,m,k)).map(m=>{const q={...m};for(const e of['rw','solo','tw','tn'])delete q[e];return mid?{...q,t:'b',rw:k}:{...q,t:'p',solo:1}});if(!more){for(const m of M)brAlone(hd,f,m);hd.pg[f]=hd.pg[f].filter(o=>!M.includes(o))}hd.pg[g].push(...N);sel=more?{t:'hx',k:[hd.pg[f].indexOf(l),f]}:{t:'hx',k:[hd.pg[g].indexOf(N[0]),g]}},0,()=>null);toast(`${rowNm(f,k,n)}${mid||AX[f]!==F?'':'쪽'}${more?'에도 넣었어요.':'으로 옮겼어요.'}`)}
+ hc(()=>{const hd=d.hand,N=M.filter(m=>!brOn(hd,f,m,k)).map(m=>{const q={...m};for(const e of['rw','solo','tw','tn'])delete q[e];return mid?{...q,t:'b',rw:k}:{...q,t:'p',solo:1}});if(!more){for(const m of M)brAlone(hd,f,m);hd.pg[f]=hd.pg[f].filter(o=>!M.includes(o))}hd.pg[g].push(...N);sel=more?{t:'hx',k:[hd.pg[f].indexOf(l),f]}:{t:'hx',k:[hd.pg[g].indexOf(N[0]),g]}},0,()=>null);toast(`${rowNm(f,k,n)}${mid||AX[f]!==F?'':'쪽'}${more?'에도 넣었어요.':(mid?'로':'으로')+' 옮겼어요.'}`)}
 const brRow=(f,i)=>{const hd=d.hand,l=hd.pg[f][i],K=rowsOk(hd,f),n=rowsH(hd,f).length-1,c=rowK(hd,f,l),R=K.filter(k=>k!==c&&!brOn(hd,f,l,k));return K.length<2?[]:[tight(AX[f]===F?'앞뒤':'좌우',...K.map(k=>btn(rowNm(f,k,n),()=>brPut(f,i,k),k===c?'on':''))),R.length?tight('더 넣기',...R.map(k=>btn('+ '+rowNm(f,k,n),()=>brPut(f,i,k,1)))):null]};
 function rowPut(f,i,k){if(isB(d.hand.pg[f][i]))return brPut(f,i,k);const hd=d.hand,l=hd.pg[f][i],n=rowsH(hd,f).length-1,g=faceOfRow(hd,f,k);if(rowK(hd,f,l)===k)return redraw2();const M=rowMates(hd,f,l),mid=k>0&&k<n,to=o=>{const q={...o};delete q.rw;if(mid)q.rw=k;return q},c=M.find(o=>o.t==='c');
  if(hd.pg[g].some(o=>!M.includes(o)&&M.some(m=>o.t===m.t&&(o.rw||0)===(mid?k:0)&&Math.abs(o.x0-m.x0)<.02&&Math.abs(o.z0-m.z0)<.02)))return toast('그 자리에는 이미 있어요.'),redraw2();
