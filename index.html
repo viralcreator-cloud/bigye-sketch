@@ -3024,9 +3024,11 @@ function mkLine(f,t,A,B,raw){
  if(!raw&&tab==='등각'&&FACES.some(q=>AX[q]!==AX[f]&&d.hand.pg[q].length)){const g=n.U;n.U=q=>Math.max(0,g(q))}
  const oz=P.length>1&&Math.abs(B[1]-A[1])<Math.abs(B[0]-A[0])*.6&&(Math.max(u0,u1)<=P[0]+.6||Math.min(u0,u1)>=P[P.length-1]-.6),x0=n.U(u0),y0=oz?n.R(u0<=P[0]+.6?P[0]:P[P.length-1],z0):n.Z(z0),dx=B[0]-A[0],dy=B[1]-A[1],o=pr.p(0,0),h1=pr.p(1,0);
  const ang=(x,y)=>Math.acos(Math.min(1,Math.abs(dx*x+dy*y)/(Math.hypot(dx,dy)*Math.hypot(x,y))))*180/Math.PI,ah=ang(h1[0]-o[0],h1[1]-o[1]),av=ang(0,1);
- const ep=n.P(u1),yr=n.R(x0,z0),ez=n.T(ep??u1,z1),tol=tab==='등각'?15:22,diag=ah>8&&av>8&&(ep!=null&&ez!=null&&ep!==x0&&ez!==yr&&n.ps.includes(x0)||ah>tol&&av>tol);
+ const ep=n.P(u1),yr=n.R(x0,z0),ez=n.T(ep??u1,z1),tol=tab==='등각'?15:22;let diag=ah>8&&av>8&&(ep!=null&&ez!=null&&ep!==x0&&ez!==yr&&n.ps.includes(x0)||ah>tol&&av>tol);
  // 가새는 두 끝이 발판·난간대에도 걸림 (사용자 2026-12-24)
- if(diag){const x1=n.U(u1),y1=n.R(x1,z1);if(x1!==x0&&y1!==yr)return x0<x1?{t:'p',x0,z0:yr,x1,z1:y1}:{t:'p',x0:x1,z0:y1,x1:x0,z1:yr}}
+ if(diag){const x1=n.U(u1),y1=n.R(x1,z1);const low=tab==='등각'&&Math.abs(y1-yr)<=2.5&&Math.abs(y1-yr)<.7*Math.abs(x1-x0);if(x1!==x0&&y1!==yr&&!low)return x0<x1?{t:'p',x0,z0:yr,x1,z1:y1}:{t:'p',x0:x1,z0:y1,x1:x0,z1:yr};
+  // 거의 눕혀 그은 띠장이 난간대 두 줄에 걸려 가새가 되던 것 (2027-01-01 검사)
+  if(low&&ah<30)diag=false}
  const x1=diag||ah<=av?n.U(u1):x0,y1=diag||av<ah?n.Z(z1):y0;
  if(x0===x1&&y0===y1)return null;
  if(x0===x1){const inn=P.length>1&&x0>P[0]&&x0<P[P.length-1]&&!P.includes(x0)&&Math.min(y0,y1)>0,[a,b]=inn?[n.R(x0,z0),n.R(x0,z1)]:[y0,y1];return a===b?null:{t:'p',x0,x1,z0:Math.min(a,b),z1:Math.max(a,b)}}
@@ -3037,7 +3039,33 @@ function mkLine(f,t,A,B,raw){
 const touch=(hd,f,l)=>{const W=extOf(hd,ax(hd,f)),a=seen(hd,f).filter(o=>(isP(o)||o.t==='d')&&!isD(o)).map(o=>[o.x0,o.x1,o.z0,o.z1]);
  [0,1].forEach(e=>{const c=corner(hd,f,e),x=e?W:0;hd.pg[c.f].forEach(o=>{if((isP(o)||o.t==='d')&&!isD(o)&&o.x0<=c.x+.1&&o.x1>=c.x-.1)a.push([x,x,o.z0,o.z1])})});
  return[[l.x0,l.z0],[l.x1,l.z1]].filter(([x,z])=>a.some(o=>x>o[0]-.3&&x<o[1]+.3&&z>o[2]-.3&&z<o[3]+.3)).length};
-function choose(t,A,B){const f=hf(),hd=d.hand,base=()=>({f,l:mkLine(f,t,A,B),A,B}),dx=B[0]-A[0],dy=B[1]-A[1];
+/* 펜으로 그은 선을 넣을 면. choose0 이 고른 것이 이미 있는 선이거나 비계 밖 허공이면, 두 끝이 기둥과 단에 다 걸리는 다른 면을 다시 찾음. 그런 면도 없으면 알림 (전에는 아무것도 안 바뀌거나 허공에 선이 생겼음) */
+function choose(t,A,B){let c=choose0(t,A,B);const hd=d.hand;if(tab!=='등각'||t!=='p'||!c.l||typeof c.l==='string'||!isP(c.l)||Math.hypot(B[0]-A[0],B[1]-A[1])<=10||!isoCtx(hd))return c;
+ const s=HV[tab].s,top=Math.max(...lvls(hd)),
+  // 띠장·장선 끝이 기둥에서 한 칸(300)쯤 모자라거나 지나친 것은 기둥에, 맨 위보다 한 칸쯤 위는 맨 위에
+  end=(f,l)=>{if(!isP(l)||!isH(l)||l.x0===l.x1)return l;const P=postsIn(hd,f),e=x=>{const p=P.reduce((a,q)=>Math.abs(q-x)<Math.abs(a-x)?q:a,1e9);return Math.abs(p-x)<=1.2?p:x},a=e(l.x0),b=e(l.x1),z=l.z0>top&&l.z0<=top+1.2?top:l.z0;return{...l,...(a<b?{x0:a,x1:b}:{}),z0:z,z1:z}},
+  D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),off=(f,l,P,Q)=>{const{p}=projAt(f,P,Q),a=p(l.x0,l.z0),b=p(l.x1,l.z1);return Math.min(Math.max(D(P,a),D(Q,b)),Math.max(D(P,b),D(Q,a)))/s},
+  out=(f,l)=>{const P=postsIn(hd,f);return P.length<2||Math.min(l.x0,l.x1)<P[0]-.05||Math.max(l.x0,l.x1)>P[P.length-1]+.05||Math.max(l.z0,l.z1)>top+.05},
+  held=(f,l)=>{const P=postsIn(hd,f),on=(x,z)=>P.some(p=>Math.abs(p-x)<.05)&&(lvls(hd).some(q=>Math.abs(q-z)<.05)||handDecks(hd,f).some(o=>o.rails.some(q=>Math.abs(q-z)<.05)));return isD(l)?on(l.x0,l.z0)&&on(l.x1,l.z1):touch(hd,f,l)===2};
+ c={...c,l:end(c.f,c.l)};const dup=drawn(A,c.f,c.l),far=out(c.f,c.l),loose=isD(c.l)&&!held(c.f,c.l),oc=off(c.f,c.l,c.A,c.B),bad=oc>2.2,tc=touch(hd,c.f,c.l),ext=far&&!isD(c.l)&&tc&&oc<=1.6;if(!dup&&!far&&!loose&&!bad)return c;
+ const near2=g=>g===nearF()||g===nearS(),L=(full()?FACES:[...new Set([hf(),nearF(),nearS()])]).filter(g=>canFace(g)&&hd.pg[g].length&&(g!==c.f||!dup)).map(g=>{let l=mkLine(g,'p',A,B,1);if(!l||typeof l==='string')return null;l=end(g,l);const o=off(g,l,A,B);
+   return o>1.3||l.t==='p'&&(out(g,l)||!held(g,l)||drawn(A,g,l))||l.t!=='p'&&l.t!=='s'?null:{f:g,l,A,B,k:o+(near2(g)?0:dup?9:.6)}}).filter(q=>q&&(!dup||q.k<9)).sort((a,b)=>a.k-b.k);
+ // 비계 밖이나 위로 나간 선: 보이는 면 안에 그은 것으로 볼 수 있으면 그 면에 (안 그러면 허공에 뜸)
+ if((far||bad)&&!isD(c.l)&&!ext){const R=(full()?[nearF(),nearS()]:[hf()]).filter(g=>canFace(g)&&hd.pg[g].length).map(g=>{let l=mkLine(g,'p',A,B,1);if(!l||typeof l==='string'||!isP(l))return null;l=end(g,l);if(out(g,l)||isD(l)&&!held(g,l)||drawn(A,g,l))return null;const o=off(g,l,A,B);return o>1.6?null:{f:g,l,A,B,k:o-touch(hd,g,l)}}).filter(Boolean).sort((a,b)=>a.k-b.k)[0];if(R)return R;
+  }
+ // 이미 있는 선에서 이어 나간 것은 가려진 면보다 먼저
+ if(ext)return c;
+ if(L.length)return L[0];
+ if(loose||dup){// 작게 보이는 그림에서는 손가락이 조금만 빗나가도 한 칸(300) 넘게 어긋나서, 가새 끝을 가까운 기둥과 단으로 (난간대는 단보다 조금 뒤로)
+  const lim=Math.max(15,1.3*s),R=(full()?[...new Set([hf(),nearF(),nearS()])]:[hf()]).filter(g=>canFace(g)&&hd.pg[g].length).map(g=>{const{p}=projAt(g,A,B),P=postsIn(hd,g),zs=lvls(hd),N=P.flatMap((x,i)=>[...zs.map(z=>[x,z,0]),...handDecks(hd,g).filter(o=>o.x0===x||o.x1===x).flatMap(o=>o.rails.map(z=>[x,z,5]))]),e=q=>N.map(([x,z,w])=>({x,z,r:D(p(x,z),q),k:D(p(x,z),q)+w})).filter(o=>o.r<lim).sort((a,b)=>a.k-b.k)[0],a=e(A),b=e(B);
+   if(!a||!b||a.x===b.x||Math.abs(a.z-b.z)<=2.5)return null;const[u,v]=a.x<b.x?[a,b]:[b,a],l={t:'p',x0:u.x,z0:u.z,x1:v.x,z1:v.z};return drawn(A,g,l)?null:{f:g,l,A,B,k:a.k+b.k}}).filter(Boolean).sort((a,b)=>a.k-b.k)[0];if(R)return R}
+ // 다른 면의 선에서 비계 밖으로 이어 나간 것
+ if(dup||bad||c.mid&&!tc){const E=(full()&&!dup?FACES:[...new Set([hf(),nearF(),nearS()])]).filter(g=>canFace(g)&&hd.pg[g].length).map(g=>{let l=mkLine(g,'p',A,B,1);if(!l||typeof l==='string'||!isP(l)||isD(l))return null;l=end(g,l);const o=off(g,l,A,B);return o>1.3||!out(g,l)||!touch(hd,g,l)?null:{f:g,l,A,B,k:o+(near2(g)?0:1)}}).filter(Boolean).sort((a,b)=>a.k-b.k)[0];if(E)return E}
+ if(loose||bad){// 거의 곧은 선이면 곧게 펴서 다시
+  const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,dx=B[0]-A[0],dy=B[1]-A[1],n=Math.hypot(dx,dy),{p}=projAt(c.f,A,B),o=p(0,0),h=p(1,0),hx=h[0]-o[0],hy=h[1]-o[1],hn=Math.hypot(hx,hy),k=(dx*hx+dy*hy)/hn;
+  const Q=Math.abs(dy)/n>.9?[[mx,A[1]],[mx,B[1]]]:Math.abs(k)/n>.9?[[mx-hx/hn*k/2,my-hy/hn*k/2],[mx+hx/hn*k/2,my+hy/hn*k/2]]:null;if(Q){const q=choose0(t,...Q);if(q.l&&typeof q.l!=='string'&&!isD(q.l)&&!drawn(A,q.f,q.l)&&!out(q.f,q.l))return q}}
+ return dup?{...c,l:HAVE}:loose?{...c,l:'가새는 기둥과 기둥 사이, 단이나 난간대에 걸리게 그어 주세요.'}:bad||c.mid&&far&&!tc?{...c,l:'기둥이나 띠장·장선과 나란하게, 이미 있는 선에 이어서 그어 주세요.'}:c}
+function choose0(t,A,B){const f=hf(),hd=d.hand,base=()=>({f,l:mkLine(f,t,A,B),A,B}),dx=B[0]-A[0],dy=B[1]-A[1];
  // 빔클램프: 누른 자리가 놓이는 보이는 면에. 그래야 앞뒤 면이면 정면, 옆면이면 측면에 들어감 (사용자 2026-12-24)
  if(tab==='등각'&&(t==='c'||t==='k'&&domeBy==='cl')){const G=[...new Set([f,nearF(),nearS()])].filter(g=>canFace(g)&&hd.pg[g].length);if(![nearF(),nearS()].includes(f)||!G.length)return base();
   const over=g=>{const u=projAt(g,B).q(...B)[0],P=postsIn(hd,g);return P.length<2?1e9:Math.max(0,P[0]-.6-u,u-P[P.length-1]-.6)},g=G.reduce((a,g)=>over(g)<over(a)?g:a);return{f:g,l:mkLine(g,t,A,B),A,B}}
@@ -3349,11 +3377,19 @@ function isoLine(C,A,B,ok){const nf=C.X.length-1,ns=C.Y.length-1,dx=B[0]-A[0],dy
  return best}
 const edgeOf=(C,o,b,h)=>C.E.find(e=>e.a===o.a&&near(e.h,h)&&(o.a==='x'?e.i===b&&e.j===o.j:e.j===b&&e.i===o.i));
 /* 고른 면의 가새로 보면 두 끝이 수직재와 단·발판·난간대에서 얼마나 떨어졌나 (칸 수). 가새가 아니면 큰 수 */
-function braceFit(A,B){const hd=d.hand,f=hf(),l=mkLine(f,'p',A,B,1);if(!l||typeof l==='string'||!isP(l)||!isD(l))return 99;const P=postsIn(hd,f),zs=[...lvls(hd),...handDecks(hd,f).flatMap(o=>o.rails)];
+function braceFit(A,B,f=hf()){const hd=d.hand,l=mkLine(f,'p',A,B,1);if(!l||typeof l==='string'||!isP(l)||!isD(l))return 99;const P=postsIn(hd,f),zs=[...lvls(hd),...handDecks(hd,f).flatMap(o=>o.rails)];
  if(![l.x0,l.x1].every(x=>P.includes(x))||![l.z0,l.z1].every(z=>zs.includes(z)))return 99;const{p}=projAt(f,A,B),a=p(l.x0,l.z0),b=p(l.x1,l.z1),D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);return Math.min(D(A,a)+D(B,b),D(A,b)+D(B,a))/HV[tab].s}
 /* 가장자리 e 에서 난간이 들어갈 수 있는 위 끝: 그 칸의 다음 발판이나 꼭대기(lim). 발판 위 600 부터는 그 면에 보이는 파이프도. 바로 위 가로선(ny)이 옆 칸 발판 높이일 뿐이면 ny 보다 높음 */
 function railTop(C,e){if(!(e.lim>e.ny+1))return e.ny;const x=e.a==='x',U=x?C.X:C.Y,b=x?e.i:e.j,q=(U[b]+U[b+1])/2,at=x?C.Y[e.j]:C.X[e.i];
  return Math.min(e.lim,...isoSegs(C).flatMap(g=>g.k==='ip'?sameE(g,e)?[g.h]:[]:pipeS(g)&&!isV(g.l)&&(AX[g.f]===F)===x&&Math.abs(g.at-at)<.02&&g.q.x0<q&&g.q.x1>q?[C.Z1(g.q.z0)]:[]).filter(y=>y>e.h+599))}
+/* 등각에서 그 칸의 그 높이가 비계의 바깥 벽인지 (ㄱ자·T자나 바닥이 뜬 칸 옆은 가운데 줄도 바깥 벽) */
+const wallAt=(C,a,i,j,b,z)=>{const x=a==='x',at=x?C.Y[j]:C.X[i];return HU?(x?['앞','뒤']:['왼쪽','오른쪽']).some(f=>(HU[f]||[]).some(s=>s.b===b&&Math.abs(s.at-at)<.02&&z>s.z0-.6&&z<s.z1+.6)):x?j===0||j===C.Y.length-1:i===0||i===C.X.length-1};
+/* 지금 등각에 보이는 파이프. 한 번 긋는 동안은 센 것을 다시 씀 (열쇠 = 그은 첫 점) */
+const segM=new WeakMap,segNow=A=>{let o=segM.get(A);if(!o){const C=isoCtx(d.hand);segM.set(A,o=C?isoSegs(C).filter(pipeS):[])}return o};
+/* 면 f 의 선 l 이 이미 다 그려져 보이는지 */
+function drawn(A,f,l){const e=(a,b)=>Math.abs(a-b)<.05;if(isD(l))return l.t==='p'&&d.hand.pg[f].some(o=>o.t==='p'&&isD(o)&&['x0','x1','z0','z1'].every(k=>e(o[k],l[k])));if(!isP(l))return false;
+ const v=isV(l),[c,a,b]=v?['x0','z0','z1']:['z0','x0','x1'];let R=[[Math.min(l[a],l[b]),Math.max(l[a],l[b])]];const G=segNow(A).filter(g=>AX[g.f]===AX[f]&&isV(g.l)===v&&e(g.q[c],l[c])&&(!g.q.in||g.f===f)),near1=G.filter(g=>g.f===f);R=subR(R,near1.map(g=>[g.q[a],g.q[b]]));return!R.length}
+const HAVE='그 자리에는 이미 파이프가 있어요.';
 /* 등각에서 부분만 더하기. null 이면 여느 때처럼 면에 그림. 문자열이면 알림 */
 function isoAdd(t,A,B){const hd=d.hand,C='rdp'.includes(t)&&isoCtx(hd);if(!C)return null;
  if(t==='p'&&HS){const len=Math.hypot(B[0]-A[0],B[1]-A[1]),un=len<14?[]:[F,S].flatMap(v=>HS[v].map(h=>{const P=proj(v===F?'앞':'왼쪽',HV[tab],h.at).p,p=h.v?[P(h.c,h.a),P(h.c,h.b)]:[P(h.a,h.c),P(h.b,h.c)],x=p[1][0]-p[0][0],y=p[1][1]-p[0][1],n=Math.hypot(x,y),c=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2],[r,k]=segD([A,B],c);return{h,p,n,r,ok:n>3&&Math.abs(x*(B[0]-A[0])+y*(B[1]-A[1]))/(n*len)>.94&&k>=0&&k<=1&&r<16&&len>n*.5}})).filter(o=>o.ok),m1=Math.min(...un.map(o=>o.r)),os=un.filter(o=>o.r<m1+4);
@@ -3369,9 +3405,13 @@ function isoAdd(t,A,B){const hd=d.hand,C='rdp'.includes(t)&&isoCtx(hd);if(!C)ret
   if(b.a==='x')return null;if(es.every(e=>e&&e.f))return'이미 발판이 있어요.';if(!b.out)return'발판은 정면 쪽으로 그어 주세요.';
   const q=b.i?C.X.length-2:0;return{seg:seg(b,b.r.z),t:'d',g:'앞',run(){addLine('앞',{t:'d',x0:C.X[q],x1:C.X[q+1],z0:b.r.z,z1:b.r.z})}}}
  // 펜: 안쪽 줄일 때만. 단 높이면 안쪽 수평재, 발판 위 사이면 난간
- const b=isoLine(C,A,B,o=>{const z=nz(o.z),dz=Math.abs(z-o.z),r=rail(o);if(o.out)return dz<1.2||r?{c:Math.min(dz,r?.5:9)}:null;return r&&dz>.8?{...r,c:.5}:{z:dz<=.8?z:null,c:Math.min(dz,.8)}});
- if(!b||b.out||b.ends>2.6||braceFit(A,B)<Math.min(1,b.ends-.3))return null;if(b.r.es)return railRun(b);
- const z=b.r.z??Math.round(b.z*2)/2,h=C.Z1(z);if(z<0)return null;
+ const top=C.zs[C.zs.length-1],b=isoLine(C,A,B,o=>{const z=nz(o.z),dz=Math.abs(z-o.z),r=rail(o);if(o.out||o.bs.every(b=>wallAt(C,o.a,o.i,o.j,b,o.z)))return dz<1.2||r||!o.out?{c:Math.min(dz,r?.5:.8),out:1}:null;if(o.z>top+.6)return null;return r&&dz>.8?{...r,c:.5}:{z:dz<=.8?z:null,c:Math.min(dz,.8)}});
+ if(!b||b.r.out||b.ends>2.6)return null;
+ const z=b.r.z??Math.round(b.z*2)/2,h=C.Z1(z);if(!b.r.es&&z<0)return null;
+ // 보이는 면의 가새와 화면에서 겹치는 자리: 안쪽 줄에 이미 있거나 난간·단 사이로 들어갈 것이면 가새가 먼저 (전체 선 보기에서는 고른 면 말고 다른 보이는 면도)
+ const fits=[...new Set(full()?[hf(),nearF(),nearS()]:[hf()])].filter(f=>canFace(f)&&hd.pg[f].length).map(f=>braceFit(A,B,f)),fit=Math.min(...fits),I=inner(d).e,has=b.r.es?b.r.es.every(e=>e.z.some(q=>Math.abs(C.Z(q)-b.z)<.6)):b.bs.every(q=>I.some(w=>w.x===(b.a==='x')&&w.i===(w.x?q:b.i)&&w.j===(w.x?b.j:q)&&w.h.some(y=>near(y,h))));
+ if(braceFit(A,B)<Math.min(1,b.ends-.3)||(b.r.es||b.r.z==null)&&full()&&FACES.some(f=>canFace(f)&&hd.pg[f].length&&braceFit(A,B,f)<.5)||fit<(has?Math.max(1.6,15/HV[tab].s):b.r.es||b.r.z==null?Math.min(1.6,b.ends+.5):Math.min(1,b.ends-.3)))return null;
+ if(has){const c=choose('p',A,B),l=c.l,P=l&&l.t&&!c.mid&&projAt(c.f,c.A,c.B).p,D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),e=P&&[P(l.x0,l.z0),P(l.x1,l.z1)];return e&&(c.f===nearF()||c.f===nearS()||c.f===hf())&&Math.min(Math.max(D(A,e[0]),D(B,e[1])),Math.max(D(A,e[1]),D(B,e[0])))<Math.max(15,1.3*HV[tab].s)?null:HAVE}if(b.r.es)return railRun(b);
  return{seg:seg(b,z),t:'p',run(){for(const q of b.bs){const e={a:b.a,i:b.a==='x'?q:b.i,j:b.a==='x'?b.j:q,h},was=inner({...d,ov:d.ov.filter(o=>o.k!=='p')}).e.some(w=>w.x===(e.a==='x')&&w.i===e.i&&w.j===e.j&&w.h.some(y=>near(y,h)));setOv('p',e,was?null:1)}}}}
 /* 손가락: 하나 = 그리기, 둘 = 옮기기·키우기 */
 const PT=new Map;let sk=null,pin=null,raf=0;
