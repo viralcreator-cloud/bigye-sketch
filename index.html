@@ -1298,6 +1298,10 @@ function strDrag(v,i,k,was,dx,dy){const g=SGEO[i];if(!g)return null;const{A,B,C,
 function pilX(o){const{xs,k}=G,b=pilBay(o),bay=d.bay[o.v],q=b>=0&&b<bay.length?xs[b+1]-xs[b]:0,w=q?Math.min(q-14,Math.max(12,o.w*q/bay[b])):Math.max(14,Math.min(40,o.w*k));return[o.side==='R'?xs[o.c]+6:xs[o.c]-6-w,w]}
 /* 지면 글자: 등각투상과 정면·측면의 지면 선 끝 밑에 (사용자 2026-12-29). 보내는 사진에는 안 넣고, 하부구조물이 있으면 비계 밑이 지면이 아니라 안 씀 */
 const gndT=(x,y)=>PIC||baseOn()?'':T(x,y,'지면','font-size="14" font-weight="700" fill="#4d606d" stroke="#fff" stroke-width="4" paint-order="stroke" pointer-events="none"');
+/* 지면 기호: 회색 지면 선 밑에 짧은 빗금을 달아 비계 파이프와 구별 (사용자 2026-12-31 "지면 선이 헷갈리니", "빗금 지면 기호" 고름). 늘 화면 아래쪽으로.
+   하부구조물이 있으면 그 선이 지면이 아니라 안 넣음. a, b = 선의 두 끝, e = 양 끝에서 비울 길이, o = 첫 빗금 자리. 그림만 (안 눌림) */
+const GH=6,gndH=(a,b,e=5,o=0)=>{if(baseOn())return'';if(a[0]>b[0])[a,b]=[b,a];const n=Math.hypot(b[0]-a[0],b[1]-a[1]),x=(b[0]-a[0])/n,y=(b[1]-a[1])/n,g=y<-.1?GH:-GH;let s='';
+ for(let q=e+o;q<=n-e;q+=9)s+=`M${(a[0]+x*q).toFixed(1)} ${(a[1]+y*q).toFixed(1)}l${g} ${GH}`;return`<path class="gnd" d="${s}" fill="none" stroke="#8a9aa5" stroke-width="${lw(2.6)}" stroke-linecap="round" pointer-events="none"/>`};
 function drawElev(v){
  const box=sheet(),W=box.clientWidth,Hh=box.clientHeight,bay=d.bay[v],lv=lvOf(d),H=HOf(d),n=bay.length;
  const cT=tool==='cl'||tool==='dome'&&domeBy==='cl',pT=tool==='dome'&&domeBy==='pil',LB=[],tx=[];let lb='';
@@ -1306,7 +1310,8 @@ function drawElev(v){
   tg=[...d.pil,...d.cl.filter(o=>o.txt)].filter(o=>o.v===v),far=sd=>Math.max(0,...tg.filter(o=>o.lb).map(o=>{const X=cum(bay)[o.c]+(o.off||0)+(o.w?(o.side==='R'?.5:-.5)*o.w:0)+o.lb[0]*CELL,q=sd==='L'?-X:X-sum(bay);return q>0?Math.min(W*.28,q*(W-190)/sum(bay)+tagW(o.txt||DOME)/2+6):0})),sB=strIn(d,v).map(a=>strBoxV(d,a.o,v)),exL=MV&&!PIC?MV.ex[0]:Math.max(ext('L'),far('L'),...sB.map(q=>-q.x0*kq)),exR=MV&&!PIC?MV.ex[1]:Math.max(ext('R'),far('R'),...sB.map(q=>(q.x1-sum(bay))*kq)),
   cUp=[...d.cl.filter(o=>o.v===v&&o.y>H).map(o=>o.y),...(d.vp||[]).filter(o=>o.v===v&&o.y1>H).map(o=>o.y1)],Ht=MV&&!PIC?MV.Ht:GR&&GR.k==='H'&&!PIC?GR.Ht:Math.max(H,...cUp,...tg.map(o=>o.y1??o.y));
  let sH='';SGEO={};const LEG=strLegs(d,v);
- const mr=(PIC?picHw(d.lift):64)+exR,mt0=(PIC?14:tool==='cl'?70:d.gu?60:34)+(tg.length?PIC?30:12:0),mb=PIC?22+picPack(bay,bay.map(q=>q*(W-48-exL-mr)/sum(bay)),-46-exL,W-50-exL).n*28:52,k0=Math.min((W-48-exL-mr)*(PIC?1:.86)/sum(bay),(Hh-mt0-mb-4)*(PIC?1:.92)/Ht)*zoom,mt=mt0+(Ht-H)*k0;   // 폭과 높이를 같은 비율로, 둘레는 비워 둠
+ const gH=PIC||baseOn()?0:GH+1,mr=(PIC?picHw(d.lift):64)+exR,   // gH = 지면 빗금만큼 폭 숫자를 내림
+  mt0=(PIC?14:tool==='cl'?70:d.gu?60:34)+(tg.length?PIC?30:12:0),mb=PIC?22+picPack(bay,bay.map(q=>q*(W-48-exL-mr)/sum(bay)),-46-exL,W-50-exL).n*28:52+gH,k0=Math.min((W-48-exL-mr)*(PIC?1:.86)/sum(bay),(Hh-mt0-mb-4)*(PIC?1:.92)/Ht)*zoom,mt=mt0+(Ht-H)*k0;   // 폭과 높이를 같은 비율로, 둘레는 비워 둠
  const bw=fit(bay,sum(bay)*k0,PIC?8:46*zoom),k=sum(bw)/sum(bay),lh=fit(d.lift,H*k0,PIC?8:50*zoom),ml=48+exL;
  const xs=cum(bw).map(x=>x+ml),yp=cum(lh),base=mt+yp[yp.length-1];
  const yT=yp[yp.length-1],Y=y=>y>H?base-yT-(y-H)*k0:base-along(lv,yp,y),iY=p=>base-p>yT?H+(base-p-yT)/k0:along(yp,lv,base-p),w=xs[n]+mr,hh=base+mb;
@@ -1317,7 +1322,7 @@ function drawElev(v){
  // 고른 칸·단
  if(sel&&sel.t==='bay')s+=`<rect x="${xs[sel.k[0]]}" y="${mt}" width="${bw[sel.k[0]]}" height="${base-mt}" fill="#ffe08a66"/>`;
  if(sel&&sel.t==='lift')s+=`<rect x="${ml}" y="${Y(lv[sel.k[0]+1])}" width="${xs[n]-ml}" height="${lh[sel.k[0]]}" fill="#ffe08a66"/>`;
- s+=L(x0-exL-26,base+2,x9+exR+20,base+2,'#8a9aa5',lw(3.6));
+ s+=L(x0-exL-26,base+2,x9+exR+20,base+2,'#8a9aa5',lw(3.6))+gndH([x0-exL-26,base+2],[x9+exR+(PIC?20:10),base+2]);
  // 철제구조물 (파이프 뒤에)
  if(sB.length){const C=cum(bay),PX=q=>q<0?xs[0]+q*k:q>C[n]?xs[n]+(q-C[n])*k:along(C,xs,q);s+=STP;const A=[-9e3,...C,C[n]+9e3],B=A.map(PX);strIn(d,v).forEach(({o,i})=>{const[a,b]=strDraw(o,i,A,B,lv,lv.map(Y),tool==='str',w,v);s+=a;sH+=b})}
  // 기둥도메 (파이프 뒤에)
@@ -1406,8 +1411,8 @@ function drawElev(v){
   if(near(y,topOf(d,v,b)))return;const gone=!bl[b].some(q=>near(q,y));
   s+=hit(`off|${b}|${y}`,xs[b]+4,Y(y)-13,bw[b]-8,26,gone?'fill="#c0153018" stroke="#c01530" stroke-width="1.5" stroke-dasharray="4 4" rx="8"':GHOST)+hit(`off|${b}|${y}`,xs[b],Y(y)-23,bw[b],46)}));
  // 폭·높이 숫자는 그림을 옆으로 밀어도 늘 화면 끝에 보이게 (stick)
- s+=`<g id="gB"><rect x="0" y="${base+5}" width="${w}" height="${mb}" fill="#ffffffe6"/>`;
- if(PIC)s+=picWid(xs.map(x=>[x,base]),bay,41,8,w);else bay.forEach((q,b)=>!lb9(b)?0:s+=label('bay|'+b,xs[b],base+5,bw[b],44,m(q),isSel('bay',b)));
+ s+=`<g id="gB"><rect x="0" y="${base+(PIC?9:5+gH)}" width="${w}" height="${mb}" fill="#ffffffe6"/>`;
+ if(PIC)s+=picWid(xs.map(x=>[x,base]),bay,41,8,w);else bay.forEach((q,b)=>!lb9(b)?0:s+=label('bay|'+b,xs[b],base+5+gH,bw[b],44,m(q),isSel('bay',b)));
  s+=`</g><g id="gR" data-e="${xs[n]-x9}"><rect ${PIC?'display="none"':''} x="${x9+exR+10}" y="0" width="${mr+xs[n]-x9}" height="${hh}" fill="#ffffffe6"/>`;
  if(PIC)s+=picHgt(lv.map(Y),d.lift,xs[n]+exR,xs[n]+exR+24,hh);else d.lift.forEach((q,i)=>s+=label('lift|'+i,x9+exR+12,Y(lv[i+1])+(lh[i]-44)/2,52,44,m(q),isSel('lift',i)));if(gndT(0,0))s+=`<rect x="${x9+exR+11}" y="${base+5}" width="56" height="${mb-5}" fill="#fff"/>`+gndT(x9+exR+29,base+16);s+='</g>';
  s+=gh+sH+mh+dist;if(PIC)PIC.m={k,fw:w-sum(bw),fh:hh-Ht*k0,base};paint(w,hh,s);
@@ -2724,10 +2729,11 @@ function drawHand0(){
  const tw=iso?2*K3*s0:s0,th=s0;
  s+=DOMEP+`<defs><pattern id="gd" width="${tw}" height="${th}" patternUnits="userSpaceOnUse" patternTransform="translate(${V.x} ${V.y})"><path d="${iso?`M0 0V${th}M${tw/2} 0V${th}M${tw} 0V${th}M0 ${th}L${tw} 0M0 0L${tw} ${th}`:`M0 0V${th}M0 0H${tw}`}" fill="none" stroke="${iso?'#a9cfe0':'#c3dbe8'}" stroke-width="1"/></pattern></defs><rect width="${W}" height="${Hh}" fill="url(#gd)" ${full()?'opacity=".45"':''}/>`;
  const ex=extOf(hd,ax(hd,f)),far=Math.max(ex,6);
- if(!iso){const y=p(0,0)[1];if(y<Hh)s+=`<rect y="${y}" width="${W}" height="${Hh-y}" fill="#ffffffb0"/>`;s+=L(0,y,W,y,'#8a9aa5',lw(4));
+ if(!iso){const y=p(0,0)[1];if(y<Hh)s+=`<rect y="${y}" width="${W}" height="${Hh-y}" fill="#ffffffb0"/>`;s+=L(0,y,W,y,'#8a9aa5',lw(4));if(y<Hh)s+=gndH([0,y],[W,y],0,((p(0,0)[0]+4)%9+9)%9);
   R[2].ps.slice(1).forEach(z=>s+=L(0,p(0,z)[1],W,p(0,z)[1],'#0b4f8a',1,'stroke-dasharray="3 6" opacity=".5"'))}
  else{const H=Math.max(6,...R[2].ps),q=[p(0,0),p(far,0),p(far,H),p(0,H)];
   s+=(PIC?[]:HU&&HU[f]?HU[f].map(w=>{const P=proj(f,V,w.at).p;return[P(w.x0,w.z0),P(w.x1,w.z0),P(w.x1,w.z1),P(w.x0,w.z1)]}):[q]).map(q=>`<polygon points="${q.map(a=>a.join()).join(' ')}" fill="#0b4f8a12"/>`).join('')+L(...p(-1,0),...p(far+1.5,0),'#8a9aa5',lw(4),'stroke-linecap="round"')+((a,b)=>{const[q,o]=a[1]<b[1]?[a,b]:[b,a];return gndT(q[0]+(q[0]>o[0]?8:-8),q[1]+15)})(p(far+1.5,0),p(-1,0));
+  s+=gndH(p(-1,0),p(far+1.5,0),11);
   s+=baseIso(hd);{const[a,b]=strIso(hd);s+=a;sH+=b}sH+=baseGapIso(hd,W)}
  // 구조물에 가린 곳 (strCut): 선마다 기둥·가새·나머지로 나눠서
  const SA=iso?null:strHandCut(hd,f),cutL=(l,g)=>!SA?g:!l||!isP(l)?SA.bay(g):isV(l)?SA.post(SA.col(l.x0),g):isD(l)?SA.face(g):SA.bay(g);
@@ -2787,7 +2793,7 @@ const dirFar=()=>dirs().reduce((m,[t,,[a,b]])=>{if(a+b>0)m[a>b?1:0]=Math.max(m[a
 function dirIso(hd,W,H,DB,art){if(PIC)return'';const V=HV[tab],G=(x,y)=>proj('앞',V,y).p(x,0),EX=extOf(hd,F)||6,EY=dep(hd)||6,box=q=>({q,x0:Math.min(...q.map(a=>a[0])),x1:Math.max(...q.map(a=>a[0])),y0:Math.min(...q.map(a=>a[1])),y1:Math.max(...q.map(a=>a[1]))}),
   rc=(e,o=e.offsetLeft)=>e.hidden?[]:[rectP(o-4,e.offsetTop-4,o+e.offsetWidth+4,e.offsetTop+e.offsetHeight+4)],GB=gndBox(hd);
  const hq=DB.filter(q=>q.k==='2').flat(),hx=hq.map(q=>q[0]),hy=hq.map(q=>q[1]);   // 높이 치수 줄은 통째로 비킴
- const T1=[...DB,...(hq.length?[rectP(Math.min(...hx),Math.min(...hy),Math.max(...hx),Math.max(...hy))]:[]),rectP(0,0,176,34),...rc($('#allln')),...rc($('#offs')),...rc($('#dblb')),...[...art.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)"([^>]*)>([^<]*)/g)].map(([,x,y,a,t])=>{const w=tagW(t)/2+2;return rectP(+x-w,+y-9,+x+w,+y+9)})].map(box),
+ const T1=[...DB,...(hq.length?[rectP(Math.min(...hx),Math.min(...hy),Math.max(...hx),Math.max(...hy))]:[]),rectP(0,0,176,34),...rc($('#allln')),...rc($('#offs')),...rc($('#dblb')),...[...art.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)"([^>]*)>([^<]*)/g)].map(([,x,y,a,t])=>{const w=tagW(t)/2+2;return rectP(+x-w,+y-9,+x+w,+y+9)}),...(baseOn()?[]:[((a,b)=>[a,b,[b[0],b[1]+GH*1.6],[a[0],a[1]+GH*1.6]])(proj(face).p(-1,0),proj(face).p(Math.max(extOf(hd,ax(hd,face)),6)+1.5,0))])].map(box),
   S1=[...tagObs(hd,face),...GB.map(([a,b,c,e])=>[G(a,c),G(b,c),G(b,e),G(a,e)]),...FACES.flatMap(g=>hd.pg[g].filter(l=>l.t==='s').map(l=>{const P=proj(g).p;return[P(l.x0,l.z0),P(l.x0,0),P(l.x1,l.z1)]}))].map(box);
  const SX=FACES.some(g=>hd.pg[g].length)?S1.flatMap(k=>[k.x0,k.x1]):[G(0,0)[0],G(EX,0)[0],G(0,EY)[0],G(EX,EY)[0]],sx0=Math.min(...SX),sx1=Math.max(...SX);
  // 네모 r 이 볼록한 다각형 k 와 겹치는지
