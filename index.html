@@ -2768,7 +2768,7 @@ const thruDraw=(hd,f,k)=>{if(!isE(tab)||!d||hd!==d.hand||d.raw||d.hOld||d.hErr&&
 /* 한 면: 난간, 파이프, 정면에서 이어진 발판, 나머지 순서로 겹침. one = 선 하나 그리기 */
 const faceDraw=(hd,f,k,a,one,cut=(l,g)=>g)=>{const ord='pvkdrlsc',q=a.slice().sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)),n=q.filter(isP).length,C=isoCtx(hd);
  // 등각: 발판 표시와 난간은 발판 가장자리마다 (edges). 아직 도면 값이 안 된 발판 선만 그대로
- if(C){const live=l=>C.hs.some(h=>near(h,C.Z1(l.z0)));return q.filter(l=>l.t==='d'&&live(l)).map(l=>stroke2(f,{...l,t:'p'},undefined,k)).join('')+q.slice(0,n).map(one).join('')+FAINT(bareIso(hd,C,f).map(o=>stroke2(f,o.l,undefined,k)).join('')+q.slice(n).filter(l=>l.t==='d'&&!live(l)).map(one).join(''))+q.slice(n).filter(l=>l.t!=='d').map(one).join('')+edgeDraw(C,C.E.filter(e=>e.ext&&e.f===f),k)}
+ if(C){const live=l=>C.hs.some(h=>near(h,C.Z1(l.z0))),E=C.E.filter(e=>e.ext&&e.f===f);return edgeBand(C,E,k)+q.filter(l=>l.t==='d'&&live(l)).map(l=>stroke2(f,{...l,t:'p'},undefined,k)).join('')+q.slice(0,n).map(one).join('')+FAINT(bareIso(hd,C,f).map(o=>stroke2(f,o.l,undefined,k)).join('')+q.slice(n).filter(l=>l.t==='d'&&!live(l)).map(one).join(''))+q.slice(n).filter(l=>l.t!=='d').map(one).join('')+edgeRail(C,E,k)}
  // 1단 밑 발판은 띠 없이 파이프만 (lowDk)
  const Q=tab==='등각'?new Set:lowZ(hd),dim1=(z,g)=>!Q.has(z)?g:lowOn()?`<g ${LOWO}>${g}</g>`:'';
  const live=isE(tab)&&hd===d.hand&&!d.raw&&!d.hOld&&!(d.hErr&&d.hErr.length),one0=one;if(live)one=l=>elCut(hd,f,l).map(q=>q.dim?FAINT(one0(q.l)):one0(q.l)).join('');
@@ -2780,7 +2780,9 @@ function isoCtx(hd){if(tab!=='등각'||!d||d.raw||hd!==d.hand||d.hErr&&d.hErr.le
 const lineP=(C,a,i,j)=>a==='x'?{P:proj('앞',HV[tab],C.Y[j]),U:C.X,b:i}:{P:proj('왼쪽',HV[tab],C.X[i]),U:C.Y,b:j};
 /* 꼭대기에 깔린(위에 난간 없는) 발판의 옆면 표시. 부분만 지운 것(d.ov 'm')은 뺌 */
 const bareIso=(hd,C,f)=>bareTop(hd,f).map(o=>({l:{t:'d',auto:1,dz:o.z,x0:o.x0,x1:o.x1,z0:o.z,z1:o.z},a:'y',i:f==='왼쪽'?0:C.X.length-1,j:hd.two&&f==='왼쪽'?C.Y.length-2-o.b:o.b,h:C.Z1(o.z)})).filter(o=>!d.ov.some(w=>w.k==='m'&&w.a==='y'&&w.i===o.i&&w.j===o.j&&near(w.h,o.h)));
-const edgeDraw=(C,E,k=1)=>{const one=(e,t,z)=>{const{P,U,b}=lineP(C,e.a,e.i,e.j);return strokeOf({t,x0:U[b],x1:U[b+1],z0:C.Z(z),z1:C.Z(z)},P.p,k)};return E.map(e=>e.z.map(z=>one(e,'r',z)).join('')).join('')+E.filter(e=>e.mark).map(e=>one(e,'d',e.h)).join('')};
+const edgeLn=(C,e,t,z,k)=>{const{P,U,b}=lineP(C,e.a,e.i,e.j);return strokeOf({t,x0:U[b],x1:U[b+1],z0:C.Z(z),z1:C.Z(z)},P.p,k)},edgeRail=(C,E,k=1)=>E.map(e=>e.z.map(z=>edgeLn(C,e,'r',z,k)).join('')).join(''),
+ // 발판 띠는 파이프 밑에 조금 넓게: 띠와 파이프가 같이 보이게 (사용자 2026-12-31)
+ edgeBand=(C,E,k=1)=>E.filter(e=>e.mark).map(e=>edgeLn(C,e,'d',e.h,k*1.3)).join('');
 /* 선 굵기: 화면에서는 가늘게, 확대·축소해도 그대로. 보내는 사진에서는 그림마다 배율이 달라도 같은 굵기로 (사용자 2026-12-24) */
 const lw=w=>+(w*(PIC?PIC.lw||.6:.6)).toFixed(2);
 const HC={s:'#6a3d9a',st:'#6a3d9a',p:'#10202b',v:'#10202b',d:'#d35400',r:'#6d808c',l:'#08734a',c:'#0a5cff',k:'#6b4423'};
@@ -2811,10 +2813,10 @@ function drawHand0(){
  const HD=handDecks(hd,f),mine=(k=1)=>faceDraw(hd,f,k,iso?hd.pg[f]:seen(hd,f),l=>(sel&&(sel.t==='hs'||sel.t==='hk')&&hd.pg[f][sel.k[0]]===l?(([a,b],[c,e])=>L(a,b,c+.01,e,'#ffd34d',l.t==='k'?domeW(hd,f,l)*s0*(iso?K3:1)+8:14,l.t==='k'?'':'stroke-linecap="round"'))(...(P=>{const x=l.t==='k'?domeC(vis(hd,f,HD,l)):null;return[P(x??l.x0,l.z0),P(x??l.x1,l.z1)]})(proj(f,V,pieces(f,l)[0].at).p)):'')+stroke2(f,l,vis(hd,f,HD,l),k),cutL),other=(g,k,ok=()=>true)=>(D=>faceDraw(hd,g,k,hd.pg[g].filter(ok),l=>stroke2(g,l,vis(hd,g,D,l),k)))(handDecks(hd,g)),
   // 다른 면의 사다리는 어느 면을 골라도 잘 보이게
   ladsOf=g=>(D=>hd.pg[g].filter(l=>l.t==='l').map(l=>stroke2(g,l,vis(hd,g,D,l),.9)).join(''))(handDecks(hd,g));
- const inEdge=()=>(C=>C?edgeDraw(C,C.E.filter(e=>!e.ext),.9):'')(isoCtx(hd));
+ const inE=fn=>(C=>C?fn(C,C.E.filter(e=>!e.ext),.9):'')(isoCtx(hd));
  if(full()){const nr=g=>g===nearF()||g===nearS(),one=(g,k)=>(g===f?mine(k):other(g,k))+(iso||g===f?propHand(hd,g,k):'');
-  const lg=iso?strLegIso(hd):['',''];s+=FACES.filter(g=>!nr(g)).map(g=>backLn(one(g,.95))).join('')+backLn(lg[0]+innerDraw(hd)+fpDraw(hd)+lbDraw(hd))+inEdge();const nl=FACES.filter(nr).map(g=>one(g,1.1)).join('')+lg[1];s+=halo(nl)+deckFill(hd)+nl.replaceAll(HC.r,'#43545f')}
- else{if(iso)s+=deckFill(hd)+dim(innerDraw(hd),.38)+dim(fpDraw(hd)+lbDraw(hd),.75)+dim(inEdge(),.7)+FACES.filter(g=>g!==f).map(g=>dim(other(g,.8,l=>l.t!=='l'),.38)+dim(ladsOf(g),.85)).join('');{const[a,b]=strHandArt(hd,f);s+=(iso?FACES.filter(g=>g!==f).map(g=>dim(propHand(hd,g,.8),.6)).join(''):'')+a;sH+=b}s+=mine()+(SA?SA.face(propHand(hd,f)):propHand(hd,f));if(!iso){const[a,b]=dblHandArt(hd,f,SA);s+=a;sH+=b}}
+  const lg=iso?strLegIso(hd):['',''];s+=FACES.filter(g=>!nr(g)).map(g=>backLn(one(g,.95))).join('')+inE(edgeBand)+backLn(lg[0]+innerDraw(hd)+fpDraw(hd)+lbDraw(hd))+inE(edgeRail);const nl=FACES.filter(nr).map(g=>one(g,1.1)).join('')+lg[1];s+=halo(nl)+deckFill(hd)+nl.replaceAll(HC.r,'#43545f')}
+ else{if(iso)s+=deckFill(hd)+dim(inE(edgeBand),.7)+dim(innerDraw(hd),.38)+dim(fpDraw(hd)+lbDraw(hd),.75)+dim(inE(edgeRail),.7)+FACES.filter(g=>g!==f).map(g=>dim(other(g,.8,l=>l.t!=='l'),.38)+dim(ladsOf(g),.85)).join('');{const[a,b]=strHandArt(hd,f);s+=(iso?FACES.filter(g=>g!==f).map(g=>dim(propHand(hd,g,.8),.6)).join(''):'')+a;sH+=b}s+=mine()+(SA?SA.face(propHand(hd,f)):propHand(hd,f));if(!iso){const[a,b]=dblHandArt(hd,f,SA);s+=a;sH+=b}}
  if(iso){const[a,b]=dblHandArt(hd,f);s+=a;sH+=b}
  // 빔클램프 글·기둥도메의 지시선과 글자는 모든 선 위에
  const LB=[],DB=[],lab2=(g,O,bd)=>{const t=[],D=handDecks(hd,g);hd.pg[g].forEach((l,i)=>{if((l.t!=='k'||!iso&&g!==f)&&!(l.t==='c'&&l.txt))return;const o=pieces(g,l,vis(hd,g,D,l))[0];if(o.no)return;t.push({o:l,t:l.t==='k'?DOME:l.txt,c:HC[l.t],u:V.s,id:`${l.t}|${i}|${FACES.indexOf(g)}`,on:l.t==='c'?isSel('hc',i)&&(sel.k[1]||f)===g:g===f&&isSel('hk',i),...(l.t==='k'?{R:domeR(g,o)}:{q:proj(g,V,o.at).p(l.x0,l.z1)})})});
