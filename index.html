@@ -2869,10 +2869,13 @@ function otPipes(D){if(!(D.ot||[]).length||D.raw||D.hErr&&D.hErr.length)return[]
 /* 지지대에서 나란한 지지대로 그은 선. 두 끝이 두 지지대에 가까우면 그 높이에 (손이 흔들려도 가로선·지면에 먼저 걸림). null 이면 지지대끼리 그은 것이 아님, 글이면 알림 */
 function otPen(t,A,B){const hd=d.hand;if(tab!=='등각'||!otOk(hd)||Math.hypot(B[0]-A[0],B[1]-A[1])<20)return null;const C=isoCtx(hd);if(!C)return null;const s=HV[tab].s,tol=Math.max(24,Math.min(32,1.3*s)),D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),fit=([a,b])=>Math.min(Math.max(D(A,a),D(B,b)),Math.max(D(A,b),D(B,a)));let r=null;
  for(const a of['y','x'])for(const sd of['L','R'])for(let k=0;k<9;k++){const E=otEnd(hd,a,sd,k);if(!E)break;const top=Math.min(...E.map(e=>e.l.z0)),Z=[[0,0],...E.flatMap(e=>stOf(hd,e.f,e.l).map(z=>[z,0])),...C.zs.map(z=>[z,6]),...Array.from({length:Math.ceil(top*2)},(_,i)=>[i/2,Math.min(14,1.2*s)])];
-  for(const[z,w]of Z){if(z<0||z>top-.1||E.some(({l})=>Math.abs(l.x1-l.x0)*(1-z/l.z0)<.6))continue;const p=otIso(E,z),e=p?fit(p):1e9;if(e<=tol&&(!r||e+w<r.c))r={c:e+w,e,o:{a,sd,...(k?{k}:{}),h:C.Z1(z)},p,E}}}
+  for(const[z,w]of Z){if(z<0||z>top-.1||E.some(({l})=>Math.abs(l.x1-l.x0)*(1-z/l.z0)<.6))continue;const p=otIso(E,z),e=p?fit(p):1e9;if(e<=tol&&(!r||e+w<r.c))r={c:e+w,e,w,o:{a,sd,...(k?{k}:{}),h:C.Z1(z)},p,E}}}
  if(!r)return null;
- // 비계에 그은 것으로 볼 때 더 잘 맞으면 비계에
- if(t==='p'){const q=isoAdd0(t,A,B);if(q&&q.seg&&fit(q.seg)<r.e-3)return null;const c=q?{}:choose('p',A,B),l=c.l;if(l&&l.t==='p'){const P=postsIn(hd,c.f),on=x=>P.some(p=>Math.abs(p-x)<.05),{p}=projAt(c.f,c.A,c.B);if(on(l.x0)&&on(l.x1)&&fit([p(l.x0,l.z0),p(l.x1,l.z1)])<r.e-3)return null}}
+ // 비계의 기둥 사이에 그은 것으로 볼 때 더 잘 맞으면 비계에 (가까운 두 면은 어느 높이든, 가려진 줄은 단 높이만). 가로선·지면 높이가 아니면 비계 쪽을 조금 더 앞세움
+ if(t==='p'){const lim=r.w?r.e+6:r.e-3,row=(P,U,Z)=>U.some((u,i)=>U.slice(i+1).some(v=>Z.some(z=>fit([P(u,z),P(v,z)])<lim))),top=C.zs[C.zs.length-1],G=Array.from({length:Math.ceil(top*2)+1},(_,i)=>i/2);
+  for(const f of lim>0?[nearF(),nearS()]:[])for(const at of new Set([plane0(hd,f),...(HU&&HU[f]||[]).map(w=>w.at)]))if(row(proj(f,HV[tab],at).p,postsIn(hd,f),G))return null;
+  if(lim>0&&(C.Y.some(y=>row(proj('앞',HV[tab],y).p,C.X,C.zs))||C.X.some(x=>row(proj('왼쪽',HV[tab],x).p,C.Y,C.zs))))return null;
+  const q=isoAdd0(t,A,B);if(q&&q.seg&&fit(q.seg)<lim)return null}
  if(!otMm(hd,r.o,r.E))return'두 지지대의 폭이나 높이가 달라서 나란히 이을 수 없어요. 폭과 높이를 같게 맞춘 뒤 그어 주세요.';
  if(d.ot.some(o=>otSame(o,r.o)))return HAVE;
  return{seg:r.p,t:'s',run(){d.ot.push(r.o)}}}
@@ -3935,7 +3938,7 @@ INSP.hk=i=>{const hd=d.hand,f=hf(),l=hd.pg[f][i];if(!l||l.t!=='k')return null;co
 INSP.hx=(i,g0)=>{const f=g0||hf(),l=d.hand.pg[f][i];if(!l||!isB(l))return null;return[ttl(`가새, ${l.t==='b'?rowNm(f,l.rw,99):tab==='등각'?FN[f]:vn(tab,d)}`,()=>{sel=null;hc(()=>d.hand.pg[f].splice(i,1),0,f)}),...brRow(f,i),h('p',{class:'hint'},'가운데를 끌면 통째로, 끝 동그라미를 끌면 그 끝만 옮겨져요.')].filter(Boolean)};
 INSP.hs=i=>{const hd=d.hand,f=hf(),l=hd.pg[f][i];if(!l||l.t!=='s'||postsIn(hd,f).length<2)return null;const cx=()=>d.hand.pg[f][i],L=l.x1<l.x0,rz=rulers(hd)[2],mz=cumW(rz.ps,rz.w),Z=q=>conv(rz.ps,mz,q),lv=endLv(hd,f,L?'L':'R'),st=stOf(hd,f,l),y1=l.e&&l.e.y0!=null?l.e.y0:Z(l.z0);
  return[ttl(`지지대, ${tab==='등각'?FN[f]:vn(tab,d)} ${outNm(tab==='등각',f,tab==='등각'&&AX[f]===S?L:L!==(uS(hd,f)<0))}`,()=>{sel=null;hc(()=>d.hand.pg[f].splice(i,1))}),
-  ...tieRows(st.map(Z),lv.map(Z),y1,a=>hc(()=>{cx().st=a.map(y=>cellZ(d.hand,y))})),otRow(f,l,srt([0,...st.map(Z)])),
+  otRow(f,l,srt([0,...st.map(Z)])),...tieRows(st.map(Z),lv.map(Z),y1,a=>hc(()=>{cx().st=a.map(y=>cellZ(d.hand,y))})),
   row('폭',num('ow',l.e&&l.e.w||Math.round(Math.abs(l.x1-l.x0)*CELL),100,20000,v=>hc(()=>{const o=cx();o.x1=o.x0+(L?-1:1)*Math.max(1,Math.round(v/30)/10);o.e={...o.e,w:v}})),h('small',{class:'hint'},'수직재에서 발까지 (m)')),
   lv.some(z=>z>0)?heights('oy','위',y1,lv.filter(z=>z>0).map(Z),v=>hc(()=>setZ(d.hand,cx(),v)),100,Z(lv[lv.length-1])):null].filter(Boolean)};
 /* 치수 적기(v 없으면 지움). 좌·우측면도의 칸이 같으면 둘 다 */
