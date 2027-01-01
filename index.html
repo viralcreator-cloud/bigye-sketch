@@ -3404,7 +3404,8 @@ function isoSegs(C){const pp=l=>isP(l)&&!isD(l),hd=d.hand,o=[],S=o,V=HV[tab],nea
  const I=inner(d);for(const e of I.e){const a=e.x?'x':'y',{P,U,b}=lineP(C,a,e.i,e.j);e.h.forEach(h=>o.push({k:'ip',a,i:e.i,j:e.j,h,w:3,fb:3,p:[P.p(U[b],C.Z(h)),P.p(U[b+1],C.Z(h))]}))}
  for(const a of I.p){const P=proj('앞',V,C.Y[a.j]).p;o.push({k:'iv',i:a.i,j:a.j,lo:a.lo,hi:a.hi,w:3,fb:3,p:[P(C.X[a.i],C.Z(a.lo)),P(C.X[a.i],C.Z(a.hi))]})}
  if(fpOk(hd))d.fp.forEach(o=>{const p=fpIso(hd,fpGet(d,o));if(p)S.push({k:'fp',o,w:1,fb:1,p})});
- if(otOk(hd))d.ot.forEach(o=>{const p=otPts(hd,o);if(p)S.push({k:'ot',o,...(otNear(o)?{w:-6,fb:-4}:{w:0,fb:2}),p})});
+ // 지지대끼리 잇는 파이프도 더 그은 수평재 (종류 이름을 새로 두면 구조 사전점검이 모르는 그림으로 봄)
+ if(otOk(hd))d.ot.forEach(o=>{const p=otPts(hd,o);if(p)S.push({k:'fp',ot:1,o,...(otNear(o)?{w:-6,fb:-4}:{w:0,fb:2}),p})});
  // 저절로 그려지는 것들도 지울 수 있게: 구조물 때문에 내려온 기둥, 쌍대, 내민 칸 받침 사선, 사다리 걸치는 파이프 (사용자 2026-12-31 "안지워짐")
  for(const g of legIso(hd)){const P=proj('앞',V,C.Y[g.j]).p;o.push({k:'leg',...g,w:3,fb:3,p:[P(C.X[g.i],C.Z(g.lo)),P(C.X[g.i],C.Z(g.hi))]})}
  {const a=[];dblHandArt(hd,face,null,a);a.forEach(g=>o.push({...g,w:2,fb:2}))}
@@ -3430,7 +3431,7 @@ function isoErase(C,pts,G=isoSegs(C)){const A=pts[0],B=pts[pts.length-1],len=Mat
   for(let k=0;k<=N;k++){const q=[A[0]+(B[0]-A[0])*k/N,A[1]+(B[1]-A[1])*k/N];let b=isoHit(par,q,19,t=>t>=-.02&&t<=1.02);if(b&&b.l&&b.l.t==='l'){const c=isoHit(par.filter(g=>!(g.l&&g.l.t==='l')),q,19,t=>t>=-.02&&t<=1.02);if(c&&segD(c.p,q)[0]<=segD(b.p,q)[0])b=c}   // 기둥을 따라 문질렀는데 겹쳐 보이는 뒤쪽 사다리가 대신 지워지지 않게
    if(b)cnt.set(b,(cnt.get(b)||0)+1)}
   // 지지대를 잇는 파이프를 따라 길게 문지르면 그것만 (겹쳐 보이는 짧은 토막들이 같이 지워지지 않게)
-  for(const g of cnt.keys())if(g.k==='ot'&&len>=.6*Math.hypot(g.p[1][0]-g.p[0][0],g.p[1][1]-g.p[0][1])&&[0,.2,.4,.6,.8,1].filter(t=>segD(g.p,[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t])[0]<9).length>4)return[g];
+  for(const g of cnt.keys())if(g.ot&&len>=.6*Math.hypot(g.p[1][0]-g.p[0][0],g.p[1][1]-g.p[0][1])&&[0,.2,.4,.6,.8,1].filter(t=>segD(g.p,[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t])[0]<9).length>4)return[g];
   for(const[g,n]of cnt){const gl=Math.hypot(g.p[1][0]-g.p[0][0],g.p[1][1]-g.p[0][1]);if(n*len/N>=Math.min(gl*.35,len*.5))hit.set(g,1)}}
  // 선에 붙지 않고 발판 면 안에서만 문지르면 그 칸 발판 (테두리 표시를 다 지워 면만 남은 발판도. 사용자 2026-12-31 "맨하단 발판만 남은거 안지워짐")
  if(!hit.size&&off()){const a=dkCells(C,pts);if(a.length)return a}
@@ -3533,7 +3534,7 @@ function isoSee(C){const o=new Set,put=(a,x,y,z)=>o.add([a,x,y,z].map(v=>typeof 
   else if(g.k==='iv'||g.k==='leg')run(C.Z(g.lo),C.Z(g.hi),z=>put('z',C.X[g.i],C.Y[g.j],z));
   else if(g.k==='dbl'||g.k==='pr'||g.k==='lb')o.add(g.k+JSON.stringify(g.x??g.n));
   else if(pipeS(g)){const q=g.q,fr=AX[g.f]===F,at=(a,u,z)=>fr?put(a,u,g.at,z):put(a,g.at,u,z);isV(g.l)?run(q.z0,q.z1,z=>at('z',q.x0,z)):run(q.x0,q.x1,u=>at(fr?'x':'y',u,q.z0))}
-  else if(g.k==='fp'||g.k==='ot')o.add(g.k+JSON.stringify(g.o));
+  else if(g.k==='fp')o.add('fp'+JSON.stringify(g.o));
   else o.add([g.k,g.l?g.l.t+(g.l.rw||''):'',g.f,...(g.q?[g.q.x0,g.q.z0,g.q.x1,g.q.z1]:[]),g.x??''].join())}
  return o}
 /* fn 으로 손그림을 고쳐도 등각에 보이는 것이 그대로일 때만 고침 (맨 위 파이프를 자르면 단이 통째로 없어지는 것처럼 다른 것까지 바뀌면 안 함. 도면을 다시 열 때의 healCorner 로 되살아날 것도) */
@@ -3554,8 +3555,7 @@ function isoDel(C,hits){const hd=d.hand,rm=new Map,hid=[],kh=[],posts=[],stubs=[
   else if(g.k==='m'){const e=g.e;if(e.a==='x'&&e.ext&&twinE(C,e).length){const k=Math.round(e.h);dkh.set(k,[...(dkh.get(k)||[]),...d.bay[S].map((_,j)=>[e.i,j])]);bay1=`${e.i+1}번 칸 발판을 앞뒤 모두 지웠어요. 한쪽 표시만 지우려면 [${FN[OPP[e.f]]}도 같이 바꾸기]를 끄세요.`}else{setOv('m',e,0);if(e.ext!==undefined)ms.push(e)}}
   else if(g.k==='ip'){const o=d.ov.find(o=>o.k==='p'&&o.n&&o.a===g.a&&o.i===g.i&&o.j===g.j&&near(o.h,g.h));setOv('p',g,o?null:0)}
   else if(g.k==='iv')d.nopost.push([g.i,g.j]);
-  else if(g.k==='fp')d.fp=d.fp.filter(o=>o!==g.o);
-  else if(g.k==='ot')d.ot=d.ot.filter(o=>o!==g.o);
+  else if(g.k==='fp'){const k=g.ot?'ot':'fp';d[k]=d[k].filter(o=>o!==g.o)}
   else if(g.k==='leg'){d.ov.push({k:'h',a:'z',i:g.i,j:g.j,h:Math.round(g.lo),h2:Math.round(g.hi)});legs++}
   else if(g.k==='pr'||g.k==='lb')d.ov.push(g.x);
   else if(g.k==='dbl')dbs.push(d.dbl[g.n]);
